@@ -300,6 +300,7 @@ class TestACallable:
         assert raised.value.check is built.check
         assert raised.value.spec is built.spec
         assert raised.value.message == built.message
+        assert raised.value.stage == built.stage == "caller"
 
 
 def test_a_table_given_as_a_generator_is_read_as_the_same_table() -> None:

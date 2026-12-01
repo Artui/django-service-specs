@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-01
+
+### Added
+- **`PermissionCheckDenied.stage` names the question a check refused at**, a
+  `DenialStage`: `"caller"` from `authorize` (`has_permission`), `"target"` from
+  `authorize_target` (`has_object_permission`), `"scope"` from `authorize_scope`
+  (`has_scope_permission`). Only a caller's denial cannot reveal that a row exists, so a
+  transport can return it to the caller and treat the other two as final. It is a keyword
+  defaulting to `None`, so a denial built by hand without it still constructs; the kernel
+  always sets it. A check that raises `NotPermitted` itself still carries no stage.
+- **`spec_description(spec)` reads a spec's docstring.** It compiles `spec` with
+  `kernel_spec` and returns `inspect.getdoc` of its selector or service, stripped, or
+  `None` when there is no docstring or only whitespace. A `functools.partial` is read
+  through the function it wraps.
+- **`UntypedProviderWarning` warns when an untyped `kwargs` provider makes a read
+  optional.** A provider whose return is not a `TypedDict` (no annotation, a plain `dict`,
+  `dict[str, Any]`, a lambda) may fill any read of its seat, so dispatch does not demand
+  those reads and an MCP or agent caller's schema leaves them out of `required`: a
+  `(view, request) -> dict[str, Any]` provider on a target selector dropped `pk`, and
+  the caller that omitted it was refused. Building a `ServiceSpec` or `SelectorSpec`
+  with such a provider beside a read that is required with no default, and that the
+  provider (or, on a service spec's own reads, its `input_data`) does not take by name,
+  now warns, naming the spec, the provider and those reads, and saying to annotate the
+  return as a `TypedDict`. A `UserWarning`, exported from the root and
+  `django_service_specs.specs`; the semantics are unchanged. `derive()` never warns
+  again: the spec it derives from was warned of where it was declared.
+- **`spoken_choices(payload, projection)` replaces each choice's stored value with its
+  display, for a person to read.** The walk `project_payload` used to do, at every nested
+  depth and member by member in an array; a `HANDLE` and a formatted field keep what they
+  hold. A value matches a label as the output schema matches it, so `True` is not spoken
+  as the label of `1`. A human-facing transport calls it after `project_payload`; an
+  agent's payload never goes through it.
+
+### Changed
+- **The agent projection keeps a choice's stored value; the display moves to the schema.**
+  `project_payload` no longer replaces a choice's value with its display, and
+  `annotate_output_schema` no longer restates the schema in displays: each labelled value
+  stays a `oneOf` `{"const": value, "title": display}`, as `output_schema` writes it, and an
+  `enum` given labels becomes that `oneOf`. So a model that reads a choice from one tool can
+  send it to another whose input declares the same choices; before, the display it read
+  was refused there as not one of the available choices. Applies to every choice, marked
+  or not. django-spec-mcp and django-spec-agents output now carries stored values where it
+  carried displays, with the display in the output schema's `title`. A transport whose
+  reader is a person calls the new `spoken_choices(payload, projection)` after
+  `project_payload` to show displays: django-spec-html's pages did get displays from
+  `project_payload`, and show stored values until it does. REST, which never projected, is
+  unchanged.
+- **Docs: the README names the transports that exist, and a new page compares them.** The
+  README said no agent transport read a spec without DRF and pointed at packages that have
+  since been retired. It now names django-spec-rest, django-spec-html, django-spec-cli,
+  django-spec-mcp and django-spec-agents, and "The transports compared" lists, one row per
+  behaviour, where they answer the same spec differently.
+
 ## [0.38.0] — 2026-11-24
 
 ### Added
@@ -2989,7 +3042,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/Artui/django-service-specs/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/django-service-specs/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/Artui/django-service-specs/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/Artui/django-service-specs/compare/v0.35.0...v0.36.0

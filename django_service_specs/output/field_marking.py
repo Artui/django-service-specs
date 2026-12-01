@@ -52,19 +52,18 @@ class FieldMarking:
     payload and the schema move together. Unset, the default, changes
     nothing.
 
-    **An explicit formatter wins over the substitution of a choice's
-    display**, which is a real collision: a status field can have choices and
-    still be something an author wants spelled their own way. Only one
-    transform can apply, and the one written by hand is the one that was asked
-    for; a derived default losing to an explicit declaration is the ordinary
-    direction.
+    **An explicit formatter wins over a choice's display**, which is a real
+    collision: a status field can have choices and still be something an
+    author wants spelled their own way. A formatted field is neither titled in
+    the schema nor spoken by
+    [`spoken_choices`][django_service_specs.output.spoken_choices.spoken_choices];
+    the one written by hand is the one that was asked for.
 
-    **``HANDLE`` suppresses it**, exactly as it suppresses choice
-    substitution: a handle is another tool's input, and a formatted machine
-    identifier is a broken one. Declaring both is honoured as ``HANDLE`` and
-    the formatter never runs. A field a second tool takes as input therefore
-    wants [`handle`][django_service_specs.output.field_marking.FieldMarking.handle],
-    or that tool receives a display string its own input schema rejects.
+    **``HANDLE`` suppresses it**: a handle is another tool's input, and a
+    formatted machine identifier is a broken one. Declaring both is honoured
+    as ``HANDLE`` and the formatter never runs, and ``spoken_choices`` keeps a
+    handle's stored value too. A choice needs no ``HANDLE`` to stay sendable:
+    the agent payload keeps every choice's stored value.
     """
 
     @classmethod

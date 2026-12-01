@@ -77,7 +77,8 @@ def spec_output_schema(
     [`present_for_audience`][django_service_specs.dispatch.present_for_audience.present_for_audience]
     hands back rather than what ``present`` does, through
     [`annotate_output_schema`][django_service_specs.output.annotate_output_schema.annotate_output_schema]:
-    hidden fields left out, labelled choices restated in their displays, and a
+    hidden fields left out, labelled choices keeping their values with each
+    display as a ``title``, and a
     marking's wording as a field's ``"description"``. It lands on the
     **item**, wherever the item sits, because the array and the paging
     envelope are this function's own shapes and belong to no ``Output``. Omit

@@ -8,8 +8,6 @@ import pytest
 from django_service_specs.dispatch.audience_projection_for_spec import audience_projection_for_spec
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
-from django_service_specs.output.output import Output, OutputField
-from django_service_specs.output.presenter import Presenter
 from django_service_specs.output.project_payload import project_payload
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.types.field_audience import FieldAudience
@@ -30,7 +28,7 @@ def invoice_projection() -> AudienceProjection:
     return audience_projection_for_spec(spec)
 
 
-def test_drops_hidden_fields_and_speaks_labels_at_every_depth() -> None:
+def test_drops_hidden_fields_at_every_depth_and_keeps_choice_values() -> None:
     assert project_payload(ROW, invoice_projection()) == PROJECTED_ROW
 
 
@@ -46,42 +44,12 @@ def test_projects_each_row_of_a_list() -> None:
     assert project_payload([ROW, ROW], invoice_projection()) == [PROJECTED_ROW, PROJECTED_ROW]
 
 
-def test_a_handle_keeps_its_constant() -> None:
-    """The second condition of the substitution: a handle is another tool's input."""
-    projection = AudienceProjection(
-        fields={"kind": FieldMarking.handle()}, choice_labels={"kind": LABELS}
-    )
-
-    assert project_payload({"kind": "PENDING_REVIEW"}, projection) == {"kind": "PENDING_REVIEW"}
-
-
-def test_a_field_with_no_labels_is_passed_through() -> None:
-    """The first condition of the substitution."""
+@pytest.mark.parametrize("value", ["PENDING_REVIEW", ["PENDING_REVIEW"], "VOID"])
+def test_a_choice_keeps_its_stored_value(value: Any) -> None:
+    """The value another tool's input takes; the display is the schema's ``title``."""
     projection = AudienceProjection(choice_labels={"status": LABELS})
 
-    assert project_payload({"status": "PENDING_REVIEW", "other": "PENDING_REVIEW"}, projection) == {
-        "status": "Awaiting review",
-        "other": "PENDING_REVIEW",
-    }
-
-
-def test_an_unknown_constant_passes_through() -> None:
-    """A stale row naming a choice since removed is still reported."""
-    projection = AudienceProjection(choice_labels={"status": LABELS})
-
-    assert project_payload({"status": "VOID"}, projection) == {"status": "VOID"}
-
-
-@pytest.mark.parametrize(
-    "value",
-    [["PENDING_REVIEW"], ("PENDING_REVIEW",), {"PENDING_REVIEW"}, frozenset({"PENDING_REVIEW"})],
-    ids=["list", "tuple", "set", "frozenset"],
-)
-def test_each_member_of_a_collection_is_spoken(value: Any) -> None:
-    """A collection of constants is substituted member by member: looked up whole."""
-    projection = AudienceProjection(choice_labels={"tags": LABELS})
-
-    assert project_payload({"tags": value}, projection) == {"tags": ["Awaiting review"]}
+    assert project_payload({"status": value}, projection) == {"status": value}
 
 
 def test_an_empty_projection_returns_the_payload_itself() -> None:
@@ -144,31 +112,6 @@ class TestFormatters:
         )
 
         assert project_payload({"etag": "w/1"}, projection) == {}
-
-
-CANONICAL_UUID = "0b8a3c1e-5d2f-4e6a-9b7c-1d2e3f4a5b6c"
-
-
-class ProjectPresenter(Presenter):
-    """Declares a UUID choice listed upper case, and presents a mapping as it is."""
-
-    def output(self) -> Output:
-        choices = [(CANONICAL_UUID.upper(), "Ada")]
-        return Output((OutputField("project", "string", format="uuid", choices=choices),))
-
-    def present(self, value: Any) -> Any:
-        return dict(value)
-
-
-def test_a_uuid_choice_is_spoken_for_the_spelling_a_model_presents() -> None:
-    # The choice is held canonical, the spelling ``str()`` gives a model's UUID.
-    spec = SelectorSpec(
-        kind=SelectorKind.LIST, selector=notes_of, permissions=OPEN, presenter=ProjectPresenter()
-    )
-    projection = audience_projection_for_spec(spec)
-    assert project_payload({"project": CANONICAL_UUID}, projection) == {"project": "Ada"}
-    upper = CANONICAL_UUID.upper()
-    assert project_payload({"project": upper}, projection) == {"project": upper}
 
 
 def test_a_file_result_passes_through_a_projection() -> None:

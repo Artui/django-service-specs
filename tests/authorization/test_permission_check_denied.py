@@ -88,6 +88,7 @@ class TestACheckSDenialIsMarked:
         assert denied.check is check
         assert denied.spec is spec
         assert denied.message == "Members only."
+        assert denied.stage == "caller"
 
     def test_the_row_denial_carries_the_check_and_the_spec(self) -> None:
         check = _AdmitsTheClass("Not your row.")
@@ -98,6 +99,7 @@ class TestACheckSDenialIsMarked:
         assert denied.check is check
         assert denied.spec is spec
         assert denied.message == "Not your row."
+        assert denied.stage == "target"
 
     def test_the_scope_denial_carries_the_check_and_the_spec(self) -> None:
         check = _AdmitsTheClass("Not this scope.")
@@ -108,6 +110,10 @@ class TestACheckSDenialIsMarked:
         assert denied.check is check
         assert denied.spec is spec
         assert denied.message == "Not this scope."
+        assert denied.stage == "scope"
+
+    def test_a_denial_built_by_hand_without_a_stage_carries_none(self) -> None:
+        assert PermissionCheckDenied(check=_Denies(), spec=None).stage is None
 
     def test_a_check_with_no_message_says_the_default_wording(self) -> None:
         denied = _denied(lambda: authorize(_spec([_Denies()]), object()))

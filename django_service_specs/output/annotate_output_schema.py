@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from django_service_specs.output.audience_projection import AudienceProjection
+from django_service_specs.output.utils import choice_display
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
 
@@ -37,11 +38,6 @@ Both annotate the field rather than asserting anything about its value, so
 neither stops being true when the value is rendered differently.
 """
 
-_SCALAR_TYPES: Final = ((bool, "boolean"), (int, "integer"), (float, "number"), (str, "string"))
-"""JSON's name for each kind of value a choice can hold, ``bool`` before the
-``int`` it subclasses. ``None`` is handled apart, because ``"null"`` is stated
-last whatever position the value had."""
-
 
 def annotate_output_schema(
     schema: dict[str, Any] | None,
@@ -53,27 +49,23 @@ def annotate_output_schema(
     [`project_payload`][django_service_specs.output.project_payload.project_payload] applies to the
     payload.
 
-    Four changes, each the mirror of one the payload undergoes:
+    Four changes, each the mirror of what the payload undergoes:
 
     - hidden properties are removed, and dropped from ``required``, which is
       left out when nothing in it remains;
     - a marking's ``description`` becomes the property's ``"description"``, so
       a handle says what it is for in the schema a model reads without that
       wording reaching any other reader;
-    - a field with labelled choices is restated in its **displays**, because
-      that is what the projected payload carries: an ``enum``'s values are
-      replaced, and a ``oneOf``'s ``const``s are, each losing the ``title``
-      that annotated the value it now equals. A ``"type"`` stated beside them
-      is restated as the types of the values now listed, so a display string
-      is never described as the integer it replaced, with ``"null"`` named
-      last where the stated type admitted it and a null is still served -
-      not where the choices give ``None`` a display, which is served in its
-      place - and left as written beside a ``oneOf`` entry that admits more
-      than its constants. A display two
-      values share is listed once, so a row served it matches one ``oneOf``
-      entry rather than two, and an array of such choices no longer claims
-      ``uniqueItems``. Not on a ``HANDLE``, which keeps its values on both
-      sides: a field another tool takes as input should be marked one.
+    - a field with labelled choices keeps its **values**, which is what the
+      projected payload carries, and each labelled value carries its display
+      as a ``title``: a ``oneOf`` entry's ``const`` gains the ``title`` it
+      lacks, and an ``enum`` becomes the ``oneOf`` of ``{"const": value,
+      "title": display}`` that
+      [`output_schema`][django_service_specs.schema.output_schema.output_schema]
+      writes, the ``{const, title}`` entries an input schema gives a
+      labelled choice too. So a
+      model reads the display and sends the value back to a tool whose input
+      takes the same choices.
     - a formatted field is restated as the type its
       [`ValueFormatter`][django_service_specs.types.value_formatter.ValueFormatter]
       says it produces, plus whatever that declaration adds about the shape of
@@ -86,7 +78,7 @@ def annotate_output_schema(
       taken from the fragment, so a renderer cannot contradict its own
       advertisement, and a fragment's ``enum`` lists the null too, and its
       ``const`` becomes an ``enum`` of that value and a null, where the
-      property admitted one. Not on a ``HANDLE`` either.
+      property admitted one. Not on a ``HANDLE``, which another tool takes as input.
 
     Generating both sides from one declaration is the point: a schema that
     advertises a field the payload no longer carries is worse than either
@@ -133,8 +125,8 @@ def _annotate(
             resolved = (
                 _annotate(subschema, child, handle_description) if child is not None else subschema
             )
-            if audience is not FieldAudience.HANDLE and name in projection.choice_labels:
-                resolved = _spoken_schema(resolved, projection.choice_labels[name])
+            if name in projection.choice_labels:
+                resolved = _titled_schema(resolved, projection.choice_labels[name])
         description = _description(projection, name, audience, handle_description)
         annotated[name] = {**resolved, "description": description} if description else resolved
     result: dict[str, Any] = {**schema, "properties": annotated}
@@ -187,77 +179,29 @@ def _member_admits_null(member: Any) -> bool:
     return member is True
 
 
-def _spoken_schema(schema: dict[str, Any], labels: Mapping[Any, str]) -> dict[str, Any]:
-    """Restate a choice schema in the displays the payload now carries."""
+def _titled_schema(schema: dict[str, Any], labels: Mapping[Any, str]) -> dict[str, Any]:
+    """A choice schema whose labelled values carry their display as a ``title``."""
     items = schema.get("items")
     if isinstance(items, dict):
-        spoken_items = _spoken_schema(items, labels)
-        spoken = {**schema, "items": spoken_items}
-        if _listed_count(spoken_items) < _listed_count(items):
-            spoken.pop("uniqueItems", None)
-        return spoken
+        return {**schema, "items": _titled_schema(items, labels)}
     if "anyOf" in schema:
-        return {**schema, "anyOf": [_spoken_schema(member, labels) for member in schema["anyOf"]]}
-    if "enum" in schema:
-        values: list[Any] = []
-        for value in schema["enum"]:
-            display = labels.get(value, value)
-            if not _is_listed(display, values):
-                values.append(display)
-        return _retyped({**schema, "enum": values}, values)
+        return {**schema, "anyOf": [_titled_schema(member, labels) for member in schema["anyOf"]]}
+    if "enum" in schema and any(
+        choice_display(value, labels) is not None for value in schema["enum"]
+    ):
+        titled = {key: value for key, value in schema.items() if key != "enum"}
+        return {**titled, "oneOf": [_titled({"const": value}, labels) for value in schema["enum"]]}
     if "oneOf" in schema:
-        one_of: list[Any] = []
-        consts: list[Any] = []
-        for entry in schema["oneOf"]:
-            if "const" not in entry:
-                one_of.append(entry)
-                continue
-            display = labels.get(entry["const"], entry["const"])
-            if not _is_listed(display, consts):
-                consts.append(display)
-                one_of.append({"const": display})
-        spoken = {**schema, "oneOf": one_of}
-        if any("const" not in entry and entry.get("type") != "null" for entry in one_of):
-            return spoken
-        admits_null = any(entry.get("type") == "null" for entry in one_of)
-        return _retyped(spoken, [*consts, None] if admits_null else consts)
+        return {**schema, "oneOf": [_titled(entry, labels) for entry in schema["oneOf"]]}
     return schema
 
 
-def _listed_count(schema: dict[str, Any]) -> int:
-    """How many values a choice schema lists, across a union's members."""
-    members: list[Any] = schema.get("anyOf", [schema])
-    return sum(len(member.get("enum", ())) + len(member.get("oneOf", ())) for member in members)
-
-
-def _is_listed(value: Any, listed: list[Any]) -> bool:
-    """Whether ``value`` is already in ``listed``, as JSON Schema compares values."""
-    return any(
-        value == seen and isinstance(value, bool) is isinstance(seen, bool) for seen in listed
-    )
-
-
-def _retyped(schema: dict[str, Any], values: list[Any]) -> dict[str, Any]:
-    """``schema`` with any stated ``"type"`` restated as the types of ``values``."""
-    if "type" not in schema or not values:
-        return schema
-    names: list[str] = []
-    for value in values:
-        if value is None:
-            continue
-        name = next(
-            (json_name for kind, json_name in _SCALAR_TYPES if isinstance(value, kind)), None
-        )
-        if name is None:
-            return schema
-        if name not in names:
-            names.append(name)
-    stated = schema["type"]
-    if None in values and _states_null(stated):
-        names.append("null")
-    if not names:
-        return schema
-    return {**schema, "type": names[0] if len(names) == 1 else names}
+def _titled(entry: dict[str, Any], labels: Mapping[Any, str]) -> dict[str, Any]:
+    """A ``oneOf`` entry with the display of its ``const`` as its ``title``, unless it has one."""
+    if "const" not in entry or "title" in entry:
+        return entry
+    display = choice_display(entry["const"], labels)
+    return entry if display is None else {**entry, "title": display}
 
 
 def _description(

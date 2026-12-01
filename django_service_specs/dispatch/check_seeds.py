@@ -27,7 +27,7 @@ from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.pool.provider_keys import provider_keys
-from django_service_specs.selectors.utils import required_keywords
+from django_service_specs.pool.utils import required_keywords
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec

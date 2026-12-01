@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+import warnings
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import Field
 from typing import Any
 
@@ -9,11 +12,16 @@ from django.core.exceptions import ImproperlyConfigured
 from django_service_specs.output.presenter import Presenter
 from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.call_seeds import CALL_SEEDS
+from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
+from django_service_specs.pool.utils import return_unresolved, taken_keywords
+from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
+from django_service_specs.types.unset import UNSET
 from django_service_specs.types.utils import (
     CALL_SEEDS_NOTE,
     SHAPES,
     SHAPES_RENAME,
+    callable_name,
     check_callable,
 )
 
@@ -106,3 +114,51 @@ def check_call_seeds(parameters: Parameters, *, label: str, reflected_seated: bo
 def describe(value: Any) -> str:
     """A refusal's name for what was declared: ``the class X`` for a class, else its type's name."""
     return f"the class {value.__name__}" if isinstance(value, type) else type(value).__name__
+
+
+_DERIVING: ContextVar[bool] = ContextVar("deriving", default=False)
+
+
+@contextmanager
+def deriving() -> Generator[None]:
+    """Build a derived spec without warning again of the provider its source was warned of."""
+    token = _DERIVING.set(True)
+    try:
+        yield
+    finally:
+        _DERIVING.reset(token)
+
+
+def warn_untyped_provider(
+    run: Callable[..., Any],
+    provider: Callable[..., Any] | None,
+    reads: Parameters,
+    *,
+    label: str,
+    also_takes: Callable[..., Any] | None = None,
+) -> None:
+    """Warn when untyped ``provider`` relaxes a required read it and ``also_takes`` do not take."""
+    if (
+        _DERIVING.get()
+        or provider is None
+        or provider_keys(provider) is not None
+        or return_unresolved(provider)
+    ):
+        return
+    taken = taken_keywords(provider) | taken_keywords(also_takes)
+    relaxed = sorted(
+        read.name
+        for read in reads
+        if read.required and read.default is UNSET and read.name not in taken
+    )
+    if relaxed:
+        named = f"{label} of {callable_name(run)}, {callable_name(provider)},"
+        warnings.warn(
+            f"{named} does not annotate its return as a TypedDict, so it may fill any read of "
+            f"its seat: {relaxed} are no longer demanded of callers, and MCP and agent caller "
+            "schemas offer them as optional. Annotate its return as a TypedDict naming the keys "
+            "it fills, take a read by name to keep it the caller's, or silence this with "
+            "warnings.filterwarnings('ignore', category=UntypedProviderWarning).",
+            UntypedProviderWarning,
+            stacklevel=4,
+        )

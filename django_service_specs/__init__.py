@@ -88,6 +88,7 @@ from django_service_specs.output.output import Output, OutputField
 from django_service_specs.output.presentation_context import PresentationContext
 from django_service_specs.output.presenter import Presenter
 from django_service_specs.output.project_payload import project_payload
+from django_service_specs.output.spoken_choices import spoken_choices
 from django_service_specs.parameters.check_arguments import check_arguments
 from django_service_specs.parameters.clean_held_to_their_columns import (
     clean_held_to_their_columns,
@@ -159,10 +160,13 @@ from django_service_specs.specs.route_captures import route_captures
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.server_owned_keys import server_owned_keys
 from django_service_specs.specs.service_spec import ServiceSpec
+from django_service_specs.specs.spec_description import spec_description
 from django_service_specs.specs.spec_source import SpecSource
+from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
 from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.build_call_context import build_call_context
 from django_service_specs.types.call_transport import call_transport
+from django_service_specs.types.denial_stage import DenialStage
 from django_service_specs.types.dispatch_error import DispatchError
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.file_result import FileResult
@@ -223,6 +227,7 @@ __all__ = [
     "DataclassPresenter",
     "DataclassValidator",
     "DeleteService",
+    "DenialStage",
     "DispatchError",
     "DispatchResult",
     "FieldAudience",
@@ -284,6 +289,7 @@ __all__ = [
     "UnknownArguments",
     "Unrestricted",
     "UnsetType",
+    "UntypedProviderWarning",
     "UpdateService",
     "Validated",
     "ValidationContext",
@@ -379,8 +385,10 @@ __all__ = [
     "server_owned_keys",
     "shape_queryset",
     "spec_caller_input_schema",
+    "spec_description",
     "spec_input_schema",
     "spec_output_schema",
+    "spoken_choices",
     "string_lengths",
     "supplied_fields",
     "sync_answer",

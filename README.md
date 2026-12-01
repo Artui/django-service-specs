@@ -17,29 +17,22 @@ Django is the base and the only framework it depends on. Django REST Framework i
 **not a dependency**, and nothing in the package imports it, so a project with business
 logic and no API framework can hand its operations to an agent, a command or a
 queue with Django alone.
-[`djangorestframework-services`](https://github.com/Artui/djangorestframework-services)
-depends on this package and is its DRF adapter; this package will never depend
-on it.
 
-**No agent transport reads a spec without DRF yet.** The family's MCP server
-([`djangorestframework-mcp-server`](https://github.com/Artui/djangorestframework-mcp-server))
-and its Pydantic AI toolset
-([`djangorestframework-pydantic-ai`](https://github.com/Artui/djangorestframework-pydantic-ai))
-reach specs through `djangorestframework-services` today, so both still require
-DRF. What a tool-building transport reads off a spec besides dispatch -
-affordances, paging, the agent projection of an output, progress - is here, and
-transport distributions that read kernel specs with no DRF at all are planned.
-Until then a project without DRF can dispatch its specs from its own views,
-commands, tasks and agent tools, and no ready-made MCP server or agent toolset
-serves them.
+Each transport is a distribution of its own over this one:
 
-A spec as a management command is
-[`django-spec-cli`](https://github.com/Artui/django-spec-cli), a distribution
-of its own that depends on this one: one command per registry, one subcommand
-per spec, run through `dispatch` as a named user. A spec served from a plain
-Django view, as JSON or as the page its form renders, is
-[`django-spec-html`](https://github.com/Artui/django-spec-html), likewise its
-own distribution.
+- [django-spec-rest](https://artui.github.io/django-spec-rest/) serves a spec
+  over HTTP with DRF.
+- [django-spec-html](https://artui.github.io/django-spec-html/) serves it as
+  server-rendered pages and plain-Django JSON views.
+- [django-spec-cli](https://artui.github.io/django-spec-cli/) serves it as a
+  management command, run through `dispatch` as a named user.
+- [django-spec-mcp](https://artui.github.io/django-spec-mcp/) serves it as an
+  MCP tool, with no DRF.
+- [django-spec-agents](https://artui.github.io/django-spec-agents/) serves it as
+  a Pydantic AI tool, with no DRF.
+
+What they do differently with the same spec is on
+[one page](https://artui.github.io/django-service-specs/transports/).
 
 **Status:** early. The public API may still change between minor releases,
 and every change is recorded in the [changelog](CHANGELOG.md).

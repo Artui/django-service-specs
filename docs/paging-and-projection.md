@@ -4,8 +4,8 @@ A transport that serves an operation to an agent does two things to its output
 that an HTTP response does not. It serves a long list **a page at a time**, so
 one call cannot pour a whole table into a model's context. And it **shapes
 each row for its reader**: an identifier is passed to the next tool rather than
-read out, a choice is spoken by its display rather than its stored value, and
-plumbing is not shown at all.
+read out, a choice is named by its display in the schema while the row keeps
+the stored value, and plumbing is not shown at all.
 
 Both are functions a transport calls between dispatch and the wire. Neither is
 applied by [`dispatch`][django_service_specs.dispatch.dispatch.dispatch],
@@ -64,7 +64,10 @@ above:
           "title": {"type": "string"},
           "status": {
             "type": "string",
-            "oneOf": [{"const": "Draft"}, {"const": "Published"}]
+            "oneOf": [
+              {"const": "draft", "title": "Draft"},
+              {"const": "published", "title": "Published"}
+            ]
           },
           "price": {"type": "string", "examples": ["EUR 9.99"]},
           "published_on": {"type": ["string", "null"], "examples": ["31 January 2026"]}
@@ -83,19 +86,10 @@ above:
 Each change to the item is the mirror of one the payload undergoes:
 
 - `author_id` is gone from the properties and from `required`.
-- `status` is described in its displays, because that is what the payload
-  carries. The `title` that annotated each stored value is dropped, since the
-  value now equals it, and a stated `"type"` is restated as the type of the
-  displays, so an integer choice spoken as `"Low"` is never described as an
-  integer. `"null"` is named last where the stated type admitted it and a
-  null is still served: a `None` the choices give a display, as Django's
-  `(None, "Unknown")` does, is served as `"Unknown"`, so no null is named for
-  it. Beside a `oneOf` entry that admits more than its constants the type is
-  left as written, because narrowing it would refuse what that entry admits.
-  Two values sharing one display list it once, so a row served it matches one
-  entry of the `oneOf` rather than two, and an array of such choices stops
-  claiming `uniqueItems`: two values selected together are served as that
-  display twice.
+- `status` keeps its stored values, and each carries its display as a
+  `title`: a `oneOf` of `{"const": value, "title": display}`, the
+  `{const, title}` entries an input schema gives a labelled choice too. The row serves `"published"`, and
+  the schema tells the model to call it "Published".
 - `price` and `published_on` are described as what their formatters produce,
   and nothing they said about the value before survives: the `"format"` of a
   decimal and a date is gone, since `"EUR 9.99"` is neither. `"null"` stays
@@ -115,6 +109,30 @@ Each change to the item is the mirror of one the payload undergoes:
 
 The projection applies to the item, never to the array or the envelope around
 it, whose keys belong to no `Output`.
+
+## A choice that is also an input
+
+A choice an agent reads is often one it sends next: it lists the books, then
+calls a tool that sets a book's status. So the projection never replaces a
+choice's value with its display. The row carries the stored value, the value
+an input declaring the same choices accepts, and the schema carries the
+display as that value's `title`, which is how the input schema of such a tool
+names it too. A model reads "Published", sends `"published"`, and the call
+passes the choices check. A display-only value would be refused there as
+"not one of the available choices", since an input accepts values, never
+displays.
+
+This holds for every choice, marked or not; a `HANDLE` is not needed to keep
+one sendable.
+
+A transport whose reader is a person, a rendered page rather than a model,
+shows the display instead. It calls
+[`spoken_choices`][django_service_specs.output.spoken_choices.spoken_choices]
+on what `project_payload` returned, which replaces each choice's value with
+its display at every depth, an array member by member, and leaves a `HANDLE`
+and a formatted field as they are. Never on a payload an agent reads: no
+tool accepts a display as input. A formatted field is the exception, since its formatter decides
+what is served, so a field another tool takes as input is not formatted.
 
 ## Formatting a value
 
@@ -143,8 +161,8 @@ Both sides of the projection read one formatter, so the payload and the
 schema change together, and a formatter decides over the rest of the field's
 declaration:
 
-- it wins over a choice's display, being the transform an author wrote by
-  hand;
+- it wins over a choice's values and titles, being the transform an author
+  wrote by hand: the row serves what it produces;
 - it is never applied to a `HANDLE`, which another tool takes as input, so a
   marking that declares both is honoured as the handle;
 - a null passes through it unformatted.
@@ -201,7 +219,7 @@ then wraps them. With three books, page 2 at a limit of 2 is:
     {
       "id": 3,
       "title": "A Wizard of Earthsea",
-      "status": "Published",
+      "status": "published",
       "price": "EUR 9.99",
       "published_on": "01 November 1968"
     }
@@ -253,7 +271,7 @@ mount only. Here a tool whose callers go on to look up the author keeps
 {
   "id": 1,
   "title": "The Dispossessed",
-  "status": "Published",
+  "status": "published",
   "price": "EUR 9.99",
   "published_on": "01 May 1974",
   "author_id": 1

@@ -456,6 +456,7 @@ SURFACE: dict[str, Pin] = {
     "ProviderKeys": Pin("types.provider_keys", signature="filled, declinable", bases=(tuple,)),
     "UNSET": Pin("types.unset", instance_of="UnsetType"),
     "UnsetType": Pin("types.unset"),
+    "UntypedProviderWarning": Pin("specs.untyped_provider_warning", bases=(UserWarning,)),
     "ValueFormatter": Pin(
         "types.value_formatter",
         signature="render, produces, schema=",
@@ -617,10 +618,17 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # one itself during a call (django-spec-rest's rows of a ``many``
         # spec): djangorestframework-services neither wraps nor re-exports it.
         "validator_parameters",
+        # The docstring a transport may use as a tool's description:
+        # djangorestframework-services neither wraps nor re-exports it.
+        "spec_description",
         # A check's denial, marked so a transport can answer it with a
         # challenge: the transports that do read it from this package, and
         # djangorestframework-services neither wraps nor re-exports it.
         "PermissionCheckDenied",
+        # The question a check's denial was asked at, read off that denial.
+        "DenialStage",
+        # A choice's display for a person, after the agent projection kept its value.
+        "spoken_choices",
         # Readers of a partial input, for a service's own code: the mutation
         # helpers already drop UNSET, and djangorestframework-services neither
         # wraps nor re-exports them.

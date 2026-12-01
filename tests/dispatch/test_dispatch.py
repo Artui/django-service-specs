@@ -1914,6 +1914,7 @@ def test_a_create_s_kwargs_provider_reads_a_reads_argument(ada: Any) -> None:
     assert seen == [{"user": ada, "project_pk": 7}]
 
 
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
 def test_a_kwargs_provider_s_value_is_the_author_s_whatever_the_caller_sent(ada: Any) -> None:
     service = Record()
     spec = ServiceSpec(
@@ -1998,6 +1999,7 @@ def test_a_selector_spec_s_kwargs_provider_scopes_its_selector(ada: Any, bob: An
     assert [note.title for note in result.value] == ["Bob's"]
 
 
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
 def test_a_target_selector_s_kwargs_provider_scopes_the_lookup(ada: Any, bob: Any) -> None:
     note = Note.objects.create(owner=ada, title="Ada's")
 

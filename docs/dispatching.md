@@ -289,6 +289,18 @@ compiled spec, the one the check was handed, and
 [`kernel_spec`][django_service_specs.specs.kernel_spec.kernel_spec] answers
 the same one for a declaration every time.
 
+**A denial names its stage.** `stage`, a
+[`DenialStage`][django_service_specs.types.denial_stage.DenialStage], says
+which of the three questions the check answered `False` to: `"caller"` for
+`has_permission` (`authorize`), `"target"` for `has_object_permission`
+(`authorize_target`) and `"scope"` for `has_scope_permission`
+(`authorize_scope`). Only a caller's denial is answered before any row is
+looked up, so only it cannot reveal that a row exists: a transport may hand it
+back to the caller to act on, and treat a `"target"` or `"scope"` denial as
+final. The kernel always sets it; a denial built by hand without one carries
+`None`, which a transport treats as the stricter case. A check that raises
+`NotPermitted` itself is not a `PermissionCheckDenied` and carries no stage.
+
 **A check can read the call's arguments** by declaring a keyword `arguments`
 on any of its three methods. Dispatch then hands that method the call's
 shape-checked arguments as a read-only mapping - a route's captured `pk`, a

@@ -44,11 +44,12 @@ from django_service_specs.pool.utils import (
     only_seeds,
     resolve_progress,
     resolve_provider,
+    taken_keywords,
 )
 from django_service_specs.selectors.is_queryset import is_queryset
 from django_service_specs.selectors.materialize_retrieve import materialize_retrieve
 from django_service_specs.selectors.run_selector import run_selector
-from django_service_specs.selectors.utils import apply_shaping, call_keywords, required_keywords
+from django_service_specs.selectors.utils import apply_shaping, call_keywords
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.is_async import is_async
@@ -380,21 +381,11 @@ def server_filled(spec: ServiceSpec | SelectorSpec) -> tuple[frozenset[str], fro
         filled, may_fill = reach(provider, reads)
         owned |= filled
         reached |= may_fill
-        demanded |= (reads.names() - filled) & _requires(provider)
+        demanded |= (reads.names() - filled) & taken_keywords(provider)
     if isinstance(spec, ServiceSpec):
         filled, _ = reach(spec.kwargs, spec.reads)
-        demanded |= (spec.reads.names() - filled) & _requires(spec.input_data)
+        demanded |= (spec.reads.names() - filled) & taken_keywords(spec.input_data)
     return owned, reached - demanded
-
-
-def _requires(provider: Callable[..., Any] | None) -> frozenset[str]:
-    """The keywords ``provider`` takes by name with no default; none if unreadable."""
-    if provider is None:
-        return frozenset()
-    try:
-        return frozenset(required_keywords(provider))
-    except (ValueError, TypeError):
-        return frozenset()
 
 
 def read_seats(

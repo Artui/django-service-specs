@@ -44,8 +44,8 @@ class ValueFormatter:
 
     Attached to a
     [`FieldMarking`][django_service_specs.output.field_marking.FieldMarking]
-    and applied by the same walk that drops hidden fields and speaks choice
-    displays, on both sides at once:
+    and applied by the same walk that drops hidden fields, on both sides at
+    once:
     [`project_payload`][django_service_specs.output.project_payload.project_payload]
     gives the payload ``render``'s result, and
     [`annotate_output_schema`][django_service_specs.output.annotate_output_schema.annotate_output_schema]
@@ -69,7 +69,7 @@ class ValueFormatter:
     ```
 
     **The declaration carries what it produces, and the kernel writes that
-    into the schema.** Choice substitution cannot lie, because both sides are
+    into the schema.** A choice's ``title`` cannot lie, because both sides are
     derived from the same choices; a caller-supplied ``render`` can, so the
     type is declared next to it rather than inferred or left to a fragment.
     ``schema`` merges *over* the written type for ``description``,

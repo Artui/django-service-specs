@@ -38,6 +38,8 @@ from tests.specs.utils import Foreign
 REQUIRED = ["This field is required."]
 POLICIES = [UnknownArguments.REJECT, UnknownArguments.IGNORE]
 
+pytestmark = pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
+
 
 class Fields(Validator):
     """Declares the parameters it is given and passes its arguments through."""

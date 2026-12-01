@@ -37,6 +37,8 @@ output format is `SPEC_CLI_OUTPUT`, read by
 ::: django_service_specs.specs.selector_spec.SelectorSpec
 ::: django_service_specs.specs.spec_source.SpecSource
 ::: django_service_specs.specs.kernel_spec.kernel_spec
+::: django_service_specs.specs.spec_description.spec_description
+::: django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning
 
 ## Parameters
 
@@ -77,6 +79,7 @@ output format is `SPEC_CLI_OUTPUT`, read by
 ::: django_service_specs.output.audience_projection.AudienceProjection
 ::: django_service_specs.dispatch.audience_projection_for_spec.audience_projection_for_spec
 ::: django_service_specs.output.project_payload.project_payload
+::: django_service_specs.output.spoken_choices.spoken_choices
 ::: django_service_specs.output.annotate_output_schema.annotate_output_schema
 
 ## Files
@@ -182,6 +185,7 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.authorization.sync_answer.sync_answer
 ::: django_service_specs.authorization.not_permitted.NotPermitted
 ::: django_service_specs.authorization.permission_check_denied.PermissionCheckDenied
+::: django_service_specs.types.denial_stage.DenialStage
 ::: django_service_specs.authorization.principal_unavailable.PrincipalUnavailable
 
 ## Services
