@@ -551,7 +551,7 @@ mapping keyed by schema phase:
 SelectorSpec(
     kind=SelectorKind.LIST,
     selector=list_notes,
-    output_presenter=NoteOut,
+    presenter=NoteOut(),
     metadata={
         "json_schema": {
             "input": {"title": "List notes"},

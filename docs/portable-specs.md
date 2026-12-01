@@ -27,10 +27,11 @@ unchanged:
 - **A name** that matches
   [`PORTABLE_NAME`][django_service_specs.types.portable_name.PORTABLE_NAME],
   the pattern an agent tool name must match.
-- **A list read that declares no `page`, `limit` or `ordering`**: the names in
+- **A list read that declares no `page` or `limit`**: the names in
   [`PAGING_ARGUMENTS`][django_service_specs.types.paging_arguments.PAGING_ARGUMENTS]
-  are the paging a transport adds itself, so a read declaring one is refused on
-  MCP and agents.
+  are the paging a transport adds itself, so a read declaring one is refused by
+  MCP for a tool it pages and by agents for a list tool. `ordering` stays the
+  spec's to declare.
 - **No callable that declares `request` or `view`**, which the limits below
   explain.
 - **A declared `metadata["json_schema"]` fragment**, when the schema a client
