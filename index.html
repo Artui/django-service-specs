@@ -489,6 +489,33 @@
   
   
     <li class="md-nav__item">
+      <a href="transports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The transports compared
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="arguments/" class="md-nav__link">
         
   
@@ -970,16 +997,16 @@ into one, and a test fails if core imports anything classified outside it:</p>
   <a href="commands/">management command</a> is
   <a href="https://artui.github.io/django-spec-cli/">django-spec-cli</a>.</li>
 </ul>
-<p><strong>Where the transports stand.</strong>
-<a href="https://github.com/Artui/djangorestframework-services"><code>djangorestframework-services</code></a>
-depends on this package, never the reverse: its <code>ServiceSpec</code> is the DRF
-adapter over this kernel. The family's MCP server and Pydantic AI toolset reach
-specs through it today, so both still require DRF. What they read off a spec
-besides dispatch is here - see <a href="affordances/">affordances</a> and
-<a href="paging-and-projection/">paging and projection</a> - and transport
-distributions that read kernel specs with no DRF at all are planned. Until then
-a project without DRF dispatches its specs from its own views, commands, tasks
-and agent tools.</p>
+<p><strong>Where the transports stand.</strong> Each is a distribution of its own over this
+kernel: <a href="https://artui.github.io/django-spec-rest/">django-spec-rest</a> serves a
+spec over DRF, <a href="https://artui.github.io/django-spec-html/">django-spec-html</a> as
+pages and plain-Django JSON views,
+<a href="https://artui.github.io/django-spec-cli/">django-spec-cli</a> as management
+commands, <a href="https://artui.github.io/django-spec-mcp/">django-spec-mcp</a> as MCP
+tools and <a href="https://artui.github.io/django-spec-agents/">django-spec-agents</a> as
+Pydantic AI tools. Only django-spec-rest imports DRF. What the agent transports
+read off a spec besides dispatch is here - see <a href="affordances/">affordances</a>
+and <a href="paging-and-projection/">paging and projection</a>.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>django-service-specs
 </span></code></pre></div>

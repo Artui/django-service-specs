@@ -724,6 +724,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../transports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The transports compared
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../arguments/" class="md-nav__link">
         
   
@@ -1711,6 +1738,22 @@ as the same class, so a transport treats it as its own call's only where
 compiled spec, the one the check was handed, and
 <a class="autorefs autorefs-internal" title="kernel_spec" href="../reference/#django_service_specs.specs.kernel_spec.kernel_spec"><code>kernel_spec</code></a> answers
 the same one for a declaration every time.</p>
+<p><strong>A denial names its stage.</strong> <code>stage</code>, a
+<a class="autorefs autorefs-internal" title="DenialStage
+
+
+  
+      module-attribute
+  " href="../reference/#django_service_specs.types.denial_stage.DenialStage"><code>DenialStage</code></a>, says
+which of the three questions the check answered <code>False</code> to: <code>"caller"</code> for
+<code>has_permission</code> (<code>authorize</code>), <code>"target"</code> for <code>has_object_permission</code>
+(<code>authorize_target</code>) and <code>"scope"</code> for <code>has_scope_permission</code>
+(<code>authorize_scope</code>). Only a caller's denial is answered before any row is
+looked up, so only it cannot reveal that a row exists: a transport may hand it
+back to the caller to act on, and treat a <code>"target"</code> or <code>"scope"</code> denial as
+final. The kernel always sets it; a denial built by hand without one carries
+<code>None</code>, which a transport treats as the stricter case. A check that raises
+<code>NotPermitted</code> itself is not a <code>PermissionCheckDenied</code> and carries no stage.</p>
 <p><strong>A check can read the call's arguments</strong> by declaring a keyword <code>arguments</code>
 on any of its three methods. Dispatch then hands that method the call's
 shape-checked arguments as a read-only mapping - a route's captured <code>pk</code>, a

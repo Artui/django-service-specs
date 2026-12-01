@@ -370,6 +370,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../transports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The transports compared
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../arguments/" class="md-nav__link">
         
   
@@ -936,6 +963,28 @@
     <span class="md-ellipsis">
       
         kernel_spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.specs.spec_description.spec_description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spec_description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UntypedProviderWarning
       
     </span>
   </a>
@@ -1672,6 +1721,17 @@
     <span class="md-ellipsis">
       
         project_payload
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.output.spoken_choices.spoken_choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spoken_choices
       
     </span>
   </a>
@@ -2938,6 +2998,17 @@
     <span class="md-ellipsis">
       
         PermissionCheckDenied
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.types.denial_stage.DenialStage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DenialStage
       
     </span>
   </a>
@@ -4945,6 +5016,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.specs.spec_description.spec_description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spec_description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UntypedProviderWarning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5674,6 +5767,17 @@
     <span class="md-ellipsis">
       
         project_payload
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.output.spoken_choices.spoken_choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spoken_choices
       
     </span>
   </a>
@@ -6940,6 +7044,17 @@
     <span class="md-ellipsis">
       
         PermissionCheckDenied
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.types.denial_stage.DenialStage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DenialStage
       
     </span>
   </a>
@@ -9304,6 +9419,11 @@ named are the same objects, not copies.</p>
 <p>A field is replaced, never extended: <code>reads=</code> is the new spec's whole
 <code>reads</code>. Name the base's value to keep it and add to it,
 <code>reads=base.reads + Parameters.of(...)</code>.</p>
+<p>It never raises an
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>:
+the spec it derives from was warned of where its author declared it,
+and a transport deriving its own variant would otherwise repeat that
+warning at a line in the standard library.</p>
 <p>The result is another spec, by identity: a
 <a class="autorefs autorefs-internal" title="Grant
 
@@ -9917,6 +10037,11 @@ constructor rebuilds one: a spec with a <code>filter_set</code> has its
 <code>reads</code>, and a <code>filter_set</code>'s filters join after it as they join
 after a declared one. Name the base's value to keep it and add to it,
 <code>reads=base.reads + Parameters.of(...)</code>.</p>
+<p>It never raises an
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>:
+the spec it derives from was warned of where its author declared it,
+and a transport deriving its own variant would otherwise repeat that
+warning at a line in the standard library.</p>
 <p>The result is another spec, by identity: a
 <a class="autorefs autorefs-internal" title="Grant
 
@@ -10188,6 +10313,95 @@ does not compile to itself, which no <code>ServiceSpec</code> or
           </tr>
       </tbody>
     </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.specs.spec_description.spec_description" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spec_description</span>
+
+
+<a href="#django_service_specs.specs.spec_description.spec_description" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">spec_description</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The docstring of <code>spec</code>'s selector or service, or <code>None</code> when it has none.</p>
+<p><code>spec</code> is compiled with
+<a class="autorefs autorefs-internal" title="kernel_spec" href="#django_service_specs.specs.kernel_spec.kernel_spec"><code>kernel_spec</code></a> first.
+The docstring is read with <code>inspect.getdoc</code> and stripped; one that is
+only whitespace is <code>None</code>. A <code>functools.partial</code> is described by the
+function it wraps, never by <code>partial</code>'s own docstring.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>kernel_spec</code> does not compile <code>spec</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">UntypedProviderWarning</span>
+
+
+<a href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="UserWarning">UserWarning</span></code></p>
+
+
+
+        <p>A spec's <code>kwargs</code> provider says nothing about its keys, so callers need not send its reads.</p>
+<p>Warned when a <code>ServiceSpec</code> or <code>SelectorSpec</code> is built whose <code>kwargs</code>
+returns no <code>TypedDict</code> (no annotation, a plain <code>dict</code>, <code>dict[str, Any]</code>,
+a lambda) beside a read that is required with no default and that the
+provider does not take by name. Such a provider may fill any read of its
+seat, so dispatch does not demand those reads of the caller and an MCP or
+agent caller's schema offers them as optional
+(<a class="autorefs autorefs-internal" title="provider_reached" href="#django_service_specs.dispatch.provider_reached.provider_reached"><code>provider_reached</code></a>).
+Annotate the provider's return as a <code>TypedDict</code> naming the keys it fills,
+or silence it with
+<code>warnings.filterwarnings("ignore", category=UntypedProviderWarning)</code>.</p>
+
+
+
+
+
+
+
 
 
     </div>
@@ -12443,23 +12657,17 @@ human reader sees.</p>
 transforms the value and declares the JSON type it produces, so the
 payload and the schema move together. Unset, the default, changes
 nothing.</p>
-<p><strong>An explicit formatter wins over the substitution of a choice's
-display</strong>, which is a real collision: a status field can have choices and
-still be something an author wants spelled their own way. Only one
-transform can apply, and the one written by hand is the one that was asked
-for; a derived default losing to an explicit declaration is the ordinary
-direction.</p>
-<p><strong><code>HANDLE</code> suppresses it</strong>, exactly as it suppresses choice
-substitution: a handle is another tool's input, and a formatted machine
-identifier is a broken one. Declaring both is honoured as <code>HANDLE</code> and
-the formatter never runs. A field a second tool takes as input therefore
-wants <a class="autorefs autorefs-internal" title="handle
-
-
-  
-      classmethod
-  " href="#django_service_specs.output.field_marking.FieldMarking.handle"><code>handle</code></a>,
-or that tool receives a display string its own input schema rejects.</p>
+<p><strong>An explicit formatter wins over a choice's display</strong>, which is a real
+collision: a status field can have choices and still be something an
+author wants spelled their own way. A formatted field is neither titled in
+the schema nor spoken by
+<a class="autorefs autorefs-internal" title="spoken_choices" href="#django_service_specs.output.spoken_choices.spoken_choices"><code>spoken_choices</code></a>;
+the one written by hand is the one that was asked for.</p>
+<p><strong><code>HANDLE</code> suppresses it</strong>: a handle is another tool's input, and a
+formatted machine identifier is a broken one. Declaring both is honoured
+as <code>HANDLE</code> and the formatter never runs, and <code>spoken_choices</code> keeps a
+handle's stored value too. A choice needs no <code>HANDLE</code> to stay sendable:
+the agent payload keeps every choice's stored value.</p>
 
     </div>
 
@@ -12964,8 +13172,8 @@ would name it by whichever came first.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Drop plumbing, speak choice displays and format values, at any depth.</p>
-<p>Three changes, each driven by the declaration that shapes the schema in
+        <p>Drop plumbing and format values, at any depth.</p>
+<p>Two changes, each driven by the declaration that shapes the schema in
 <a class="autorefs autorefs-internal" title="annotate_output_schema" href="#django_service_specs.output.annotate_output_schema.annotate_output_schema"><code>annotate_output_schema</code></a>,
 so the two cannot disagree:</p>
 <ul>
@@ -12973,10 +13181,6 @@ so the two cannot disagree:</p>
   some reserved key: a payload a model reads is read in full either way, so
   moving a field costs its keys again and hides nothing. What an agent must
   never use should not be there.</li>
-<li>a field's choice value is replaced by its display, so a person is not
-  read <code>PENDING_REVIEW</code>. <strong>Not</strong> on a <code>HANDLE</code>, which another tool
-  takes as input. An array of choices is substituted member by member
-  rather than looked up whole.</li>
 <li>a field whose marking carries a
   <a class="autorefs autorefs-internal" title="ValueFormatter
 
@@ -12985,17 +13189,53 @@ so the two cannot disagree:</p>
       dataclass
   " href="#django_service_specs.types.value_formatter.ValueFormatter"><code>ValueFormatter</code></a>
   is rendered through it: a date-time read as a local date-time rather
-  than raw ISO-8601, an amount with its currency. It wins over the choice
-  display, being the transform an author wrote by hand, and over a nested
-  output's projection. Also <strong>not</strong> on a <code>HANDLE</code>, for the same reason,
-  and a null is never formatted.</li>
+  than raw ISO-8601, an amount with its currency. It wins over a nested
+  output's projection, being the transform an author wrote by hand. <strong>Not</strong>
+  on a <code>HANDLE</code>, which another tool takes as input, and a null is never
+  formatted.</li>
 </ul>
+<p>A choice keeps its <strong>stored value</strong>, so what a model reads it can send
+back to a tool whose input takes the same choices; the display travels in
+the schema, as each value's <code>title</code>.</p>
 <p>A payload that is neither an object nor a list of them is returned as it
 is, and so is every key the projection has nothing to say about, including
 one a transport added beside the declared fields.</p>
 <p>Apply this where a payload becomes an agent's <strong>answer</strong>, not where it
-feeds the next step of a chain, which still needs the handles. Returns a
-new payload and never modifies <code>payload</code>.</p>
+feeds the next step of a chain, which still needs the handles. Never
+modifies <code>payload</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.output.spoken_choices.spoken_choices" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spoken_choices</span>
+
+
+<a href="#django_service_specs.output.spoken_choices.spoken_choices" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">spoken_choices</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">projection</span><span class="p">:</span> <span class="n">AudienceProjection</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Replace each choice's stored value with its display, for a person to read.</p>
+<p><a class="autorefs autorefs-internal" title="project_payload" href="#django_service_specs.output.project_payload.project_payload"><code>project_payload</code></a>
+keeps a choice's stored value, because a model sends back what it reads. A
+transport whose reader is a person, a rendered page, calls this on what
+<code>project_payload</code> returned, so <code>PENDING_REVIEW</code> is shown as "Awaiting
+review". Never on a payload an agent reads: the display is not an input any
+tool accepts.</p>
+<p>Reads <code>projection.choice_labels</code> at every depth its <code>nested</code> children
+reach. A value with no display, one since removed from the choices among
+them, is left as it is, and an array of choices is spoken member by member.
+A <code>HANDLE</code> keeps its value, being another tool's input, and so does a
+formatted field, whose formatter has already decided what it shows. A
+payload that is neither an object nor a list of them is returned as it is.
+Never modifies <code>payload</code>.</p>
 
 
     </div>
@@ -13023,27 +13263,23 @@ new payload and never modifies <code>payload</code>.</p>
         <p>Apply to a schema the projection
 <a class="autorefs autorefs-internal" title="project_payload" href="#django_service_specs.output.project_payload.project_payload"><code>project_payload</code></a> applies to the
 payload.</p>
-<p>Four changes, each the mirror of one the payload undergoes:</p>
+<p>Four changes, each the mirror of what the payload undergoes:</p>
 <ul>
 <li>hidden properties are removed, and dropped from <code>required</code>, which is
   left out when nothing in it remains;</li>
 <li>a marking's <code>description</code> becomes the property's <code>"description"</code>, so
   a handle says what it is for in the schema a model reads without that
   wording reaching any other reader;</li>
-<li>a field with labelled choices is restated in its <strong>displays</strong>, because
-  that is what the projected payload carries: an <code>enum</code>'s values are
-  replaced, and a <code>oneOf</code>'s <code>const</code>s are, each losing the <code>title</code>
-  that annotated the value it now equals. A <code>"type"</code> stated beside them
-  is restated as the types of the values now listed, so a display string
-  is never described as the integer it replaced, with <code>"null"</code> named
-  last where the stated type admitted it and a null is still served -
-  not where the choices give <code>None</code> a display, which is served in its
-  place - and left as written beside a <code>oneOf</code> entry that admits more
-  than its constants. A display two
-  values share is listed once, so a row served it matches one <code>oneOf</code>
-  entry rather than two, and an array of such choices no longer claims
-  <code>uniqueItems</code>. Not on a <code>HANDLE</code>, which keeps its values on both
-  sides: a field another tool takes as input should be marked one.</li>
+<li>a field with labelled choices keeps its <strong>values</strong>, which is what the
+  projected payload carries, and each labelled value carries its display
+  as a <code>title</code>: a <code>oneOf</code> entry's <code>const</code> gains the <code>title</code> it
+  lacks, and an <code>enum</code> becomes the <code>oneOf</code> of <code>{"const": value,
+  "title": display}</code> that
+  <a class="autorefs autorefs-internal" title="output_schema" href="#django_service_specs.schema.output_schema.output_schema"><code>output_schema</code></a>
+  writes, the <code>{const, title}</code> entries an input schema gives a
+  labelled choice too. So a
+  model reads the display and sends the value back to a tool whose input
+  takes the same choices.</li>
 <li>a formatted field is restated as the type its
   <a class="autorefs autorefs-internal" title="ValueFormatter
 
@@ -13061,7 +13297,7 @@ payload.</p>
   taken from the fragment, so a renderer cannot contradict its own
   advertisement, and a fragment's <code>enum</code> lists the null too, and its
   <code>const</code> becomes an <code>enum</code> of that value and a null, where the
-  property admitted one. Not on a <code>HANDLE</code> either.</li>
+  property admitted one. Not on a <code>HANDLE</code>, which another tool takes as input.</li>
 </ul>
 <p>Generating both sides from one declaration is the point: a schema that
 advertises a field the payload no longer carries is worse than either
@@ -13718,7 +13954,8 @@ carries it. Off by default, and nothing without <code>paginate</code>.</p>
 <a class="autorefs autorefs-internal" title="present_for_audience" href="#django_service_specs.dispatch.present_for_audience.present_for_audience"><code>present_for_audience</code></a>
 hands back rather than what <code>present</code> does, through
 <a class="autorefs autorefs-internal" title="annotate_output_schema" href="#django_service_specs.output.annotate_output_schema.annotate_output_schema"><code>annotate_output_schema</code></a>:
-hidden fields left out, labelled choices restated in their displays, and a
+hidden fields left out, labelled choices keeping their values with each
+display as a <code>title</code>, and a
 marking's wording as a field's <code>"description"</code>. It lands on the
 <strong>item</strong>, wherever the item sits, because the array and the paging
 envelope are this function's own shapes and belong to no <code>Output</code>. Omit
@@ -20375,6 +20612,21 @@ cannot say whose check refused: a transport treats a denial as its own
 call's only where <code>exc.spec is kernel_spec(spec)</code> for the spec it
 dispatched. <code>Any</code>, as <code>PermissionCheck</code> names it, because the spec
 modules import this package.</p>
+<p><code>stage</code> is the question the check answered <code>False</code> to, a
+<a class="autorefs autorefs-internal" title="DenialStage
+
+
+  
+      module-attribute
+  " href="#django_service_specs.types.denial_stage.DenialStage"><code>DenialStage</code></a>:
+<code>"caller"</code> from <code>authorize</code> (<code>has_permission</code>), <code>"target"</code> from
+<code>authorize_target</code> (<code>has_object_permission</code>) and <code>"scope"</code> from
+<code>authorize_scope</code> (<code>has_scope_permission</code>). Only a caller's denial
+cannot reveal that a row exists, so a transport may hand it back to the
+caller to act on and treat the other two as final. The kernel always sets
+it; <code>None</code> is a denial built by hand without one, which a transport
+treats as the stricter case. A check that raises <code>NotPermitted</code> itself is
+not this class and carries no stage.</p>
 
 
 
@@ -20400,6 +20652,35 @@ modules import this package.</p>
 
 
   </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="django_service_specs.types.denial_stage.DenialStage" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">DenialStage</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#django_service_specs.types.denial_stage.DenialStage" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DenialStage</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">'caller'</span><span class="p">,</span> <span class="s1">'target'</span><span class="p">,</span> <span class="s1">'scope'</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Which of the three questions a declared check answered <code>False</code> to.</p>
+<p><code>"caller"</code> is <code>has_permission</code>, asked of the caller and the spec before
+anything runs; <code>"target"</code> is <code>has_object_permission</code>, asked of the row a
+call acts on; <code>"scope"</code> is <code>has_scope_permission</code>, asked of the collection
+a call reads. Only a caller's denial cannot reveal that a row exists, since it
+is answered before any row is looked up.</p>
 
     </div>
 
@@ -27127,8 +27408,8 @@ cannot exist. Under <code>include_total</code>, <code>total</code> follows <code
   
       dataclass
   " href="#django_service_specs.output.field_marking.FieldMarking"><code>FieldMarking</code></a>
-and applied by the same walk that drops hidden fields and speaks choice
-displays, on both sides at once:
+and applied by the same walk that drops hidden fields, on both sides at
+once:
 <a class="autorefs autorefs-internal" title="project_payload" href="#django_service_specs.output.project_payload.project_payload"><code>project_payload</code></a>
 gives the payload <code>render</code>'s result, and
 <a class="autorefs autorefs-internal" title="annotate_output_schema" href="#django_service_specs.output.annotate_output_schema.annotate_output_schema"><code>annotate_output_schema</code></a>
@@ -27153,7 +27434,7 @@ is a named constructor over the mechanism rather than a branch inside it.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>The declaration carries what it produces, and the kernel writes that
-into the schema.</strong> Choice substitution cannot lie, because both sides are
+into the schema.</strong> A choice's <code>title</code> cannot lie, because both sides are
 derived from the same choices; a caller-supplied <code>render</code> can, so the
 type is declared next to it rather than inferred or left to a fragment.
 <code>schema</code> merges <em>over</em> the written type for <code>description</code>,
