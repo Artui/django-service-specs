@@ -163,6 +163,7 @@ from django_service_specs.specs.spec_source import SpecSource
 from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.build_call_context import build_call_context
 from django_service_specs.types.call_transport import call_transport
+from django_service_specs.types.denial_stage import DenialStage
 from django_service_specs.types.dispatch_error import DispatchError
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.file_result import FileResult
@@ -223,6 +224,7 @@ __all__ = [
     "DataclassPresenter",
     "DataclassValidator",
     "DeleteService",
+    "DenialStage",
     "DispatchError",
     "DispatchResult",
     "FieldAudience",

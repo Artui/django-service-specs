@@ -4,6 +4,7 @@ from typing import Any
 
 from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.permission_check import PermissionCheck
+from django_service_specs.types.denial_stage import DenialStage
 
 
 class PermissionCheckDenied(NotPermitted):
@@ -36,9 +37,23 @@ class PermissionCheckDenied(NotPermitted):
     call's only where ``exc.spec is kernel_spec(spec)`` for the spec it
     dispatched. ``Any``, as ``PermissionCheck`` names it, because the spec
     modules import this package.
+
+    ``stage`` is the question the check answered ``False`` to, a
+    [`DenialStage`][django_service_specs.types.denial_stage.DenialStage]:
+    ``"caller"`` from ``authorize`` (``has_permission``), ``"target"`` from
+    ``authorize_target`` (``has_object_permission``) and ``"scope"`` from
+    ``authorize_scope`` (``has_scope_permission``). Only a caller's denial
+    cannot reveal that a row exists, so a transport may hand it back to the
+    caller to act on and treat the other two as final. The kernel always sets
+    it; ``None`` is a denial built by hand without one, which a transport
+    treats as the stricter case. A check that raises ``NotPermitted`` itself is
+    not this class and carries no stage.
     """
 
-    def __init__(self, *, check: PermissionCheck, spec: Any) -> None:
+    def __init__(
+        self, *, check: PermissionCheck, spec: Any, stage: DenialStage | None = None
+    ) -> None:
         super().__init__(check.message)
         self.check: PermissionCheck = check
         self.spec: Any = spec
+        self.stage: DenialStage | None = stage

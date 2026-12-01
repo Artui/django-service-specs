@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`PermissionCheckDenied.stage` names the question a check refused at**, a
+  `DenialStage`: `"caller"` from `authorize` (`has_permission`), `"target"` from
+  `authorize_target` (`has_object_permission`), `"scope"` from `authorize_scope`
+  (`has_scope_permission`). Only a caller's denial cannot reveal that a row exists, so a
+  transport can return it to the caller and treat the other two as final. It is a keyword
+  defaulting to `None`, so a denial built by hand without it still constructs; the kernel
+  always sets it. A check that raises `NotPermitted` itself still carries no stage.
+
 ### Changed
 - **The agent projection keeps a choice's stored value; the display moves to the schema.**
   `project_payload` no longer replaces a choice's value with its display, and
