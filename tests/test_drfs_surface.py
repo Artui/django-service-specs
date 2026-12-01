@@ -387,6 +387,7 @@ SURFACE: dict[str, Pin] = {
         "schema.spec_output_schema",
         "spec, *, paginate=, projection=, handle_description=, include_total=",
     ),
+    "spec_schema_fragment": _fn("schema.spec_schema_fragment", "spec, phase"),
     # --- selectors ----------------------------------------------------------------------------
     "Selector": _protocol("selectors.selector", "(*args, **kwargs)"),
     "AsyncSelector": _protocol("selectors.async_selector", "(*args, **kwargs)"),

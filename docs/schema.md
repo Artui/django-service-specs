@@ -46,6 +46,10 @@ happened to install.
   `paginate=True` a list is described as the page envelope, and with a
   `projection` as an agent audience is served it; see
   [paging and projection](paging-and-projection.md).
+- [`spec_schema_fragment(spec, phase)`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]
+  reads the fragment a spec declares over its derived schema, the three
+  functions above merge it last, and a transport writing a schema of its own
+  reads it here; see [a schema the spec declares](#a-schema-the-spec-declares).
 - [`parameters_schema(parameters, *, unknown_arguments=REJECT)`][django_service_specs.schema.parameters_schema.parameters_schema]
   and [`output_schema(output)`][django_service_specs.schema.output_schema.output_schema]
   are the same over a bare declaration, for a transport describing something
@@ -535,6 +539,45 @@ with its answers' schema whole, and a page's envelope still requires `items`,
 declaring no shapes is described exactly as before, with the `required` its presenter's `always_present`
 states. [Shaping each row by the call](paging-and-projection.md#shaping-each-row-by-the-call)
 shows a shaped list.
+
+## A schema the spec declares
+
+What the declarations derive is not always all a client should read: a
+`title` for the operation, a `description` of a page of rows, an `examples`
+list. A spec states those under one key of its `metadata`, `"json_schema"`, a
+mapping keyed by schema phase:
+
+```python
+SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=list_notes,
+    output_presenter=NoteOut,
+    metadata={
+        "json_schema": {
+            "input": {"title": "List notes"},
+            "output": {"description": "A page of notes."},
+        }
+    },
+)
+```
+
+`spec_input_schema`, `spec_caller_input_schema` and `spec_output_schema` each
+merge the phase's fragment over what they derive, last and one top-level key at
+a time, the fragment winning. The merge is shallow: a fragment's `properties`
+replaces the derived `properties` whole, and its `required` is advertised as
+declared, never filtered by what the server fills. On the output side the
+fragment lands on the outermost schema, the paging envelope under
+`paginate=True`, and a spec declaring no output stays `None` whatever its
+fragment says. Every transport reading these functions advertises the same
+fragment, so a declaration reaches an MCP client, a REST schema, a form and a
+model alike.
+
+The two phases are kept apart because an input and an output describe
+different things and cannot share one title. A key other than `"input"` or
+`"output"`, a `"json_schema"` that is not a mapping, or a phase that is not a
+mapping is `ImproperlyConfigured`, raised whenever either phase is read.
+[`spec_schema_fragment(spec, phase)`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]
+is that read, for a transport building a schema of its own.
 
 ## What is deliberately not emitted
 

@@ -8,6 +8,7 @@ from django_service_specs.output.annotate_output_schema import annotate_output_s
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.schema.can_present_nothing import can_present_nothing
 from django_service_specs.schema.output_schema import output_schema
+from django_service_specs.schema.spec_schema_fragment import spec_schema_fragment
 from django_service_specs.schema.utils import allow_null
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
@@ -94,7 +95,40 @@ def spec_output_schema(
     it sits, while the ``affordances`` object dispatch adds to each row and the
     paging envelope keep theirs. A spec declaring none is described with the
     ``required`` its presenter's ``always_present`` states.
+
+    **Last, the spec's declared output fragment**, its
+    ``metadata["json_schema"]["output"]``, as
+    [`spec_schema_fragment`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]
+    reads it, is merged over the whole schema one top-level key at a time,
+    the fragment winning: over the paging envelope when ``paginate`` pages a
+    list, over the array or the item otherwise
+    (test_the_output_fragment_merges_over_the_paging_envelope). It is read,
+    and refused when malformed, before anything else, and it never conjures a
+    schema for a spec declaring none
+    (test_an_output_fragment_never_conjures_a_schema).
     """
+    fragment = spec_schema_fragment(spec, "output")
+    schema = _derived(
+        spec,
+        paginate=paginate,
+        projection=projection,
+        handle_description=handle_description,
+        include_total=include_total,
+    )
+    if schema is None or fragment is None:
+        return schema
+    return {**schema, **fragment}
+
+
+def _derived(
+    spec: ServiceSpec | SelectorSpec | SpecSource,
+    *,
+    paginate: bool,
+    projection: AudienceProjection | None,
+    handle_description: str | None,
+    include_total: bool,
+) -> dict[str, Any] | None:
+    """What ``spec_output_schema`` describes before the declared fragment."""
     compiled = kernel_spec(spec)
     output = compiled.output()
     if output is None:

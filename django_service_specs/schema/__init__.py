@@ -7,6 +7,7 @@ from django_service_specs.schema.registered_fragment import registered_fragment
 from django_service_specs.schema.spec_caller_input_schema import spec_caller_input_schema
 from django_service_specs.schema.spec_input_schema import spec_input_schema
 from django_service_specs.schema.spec_output_schema import spec_output_schema
+from django_service_specs.schema.spec_schema_fragment import spec_schema_fragment
 
 __all__ = [
     "can_present_nothing",
@@ -18,4 +19,5 @@ __all__ = [
     "spec_caller_input_schema",
     "spec_input_schema",
     "spec_output_schema",
+    "spec_schema_fragment",
 ]

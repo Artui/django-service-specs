@@ -240,7 +240,11 @@ class ServiceSpec(AffordanceDeclarer):
             an audit trail - called with the keywords it declares from the base
             pool. Resolved on first use, so a call refused before its run never
             calls it, and a provider returning ``None`` declines.
-        metadata: A project's own per-operation facts, stored as given.
+        metadata: A project's own per-operation facts, stored as given. One
+            key is the kernel's: ``"json_schema"``, a mapping keyed by
+            ``"input"`` and ``"output"`` whose fragments every schema builder
+            merges over what it derives (see
+            [`spec_schema_fragment`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]).
     """
 
     service: Callable[..., Any]

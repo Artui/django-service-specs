@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The schema builders merge a spec's declared `metadata["json_schema"]` fragment.** A
+  spec declares it as a mapping keyed by `"input"` and `"output"`, each a mapping of JSON
+  Schema keys. `spec_input_schema` and `spec_caller_input_schema` merge the input fragment
+  last, and `spec_output_schema` the output fragment over the whole schema (the paging
+  envelope under `paginate=True`), one top-level key at a time, the fragment winning. The
+  caller schema merges after withholding what the server fills, so a fragment's
+  `required` or `properties` is advertised as declared. A spec declaring no output stays
+  `None`. So MCP, REST, HTML and the CLI advertise what django-spec-agents alone read
+  before, on their next floor raise. A `json_schema` that is not a mapping, a key other
+  than `"input"` or `"output"`, or a phase that is not a mapping is `ImproperlyConfigured`,
+  with django-spec-agents' messages, whenever either phase is read.
+- **`spec_schema_fragment(spec, phase)`** is that read, a copy the caller may change, for
+  a transport building a schema of its own.
+
+### Known pairing
+- **django-spec-agents 0.31.0 merges the fragment a second time** over what these
+  builders return. Input schemas, paged lists and non-list outputs come out byte-identical.
+  An output fragment on a spec the toolset serves as an unpaged list (a `returns_many` or
+  `many` service, or a service whose output selector is a `LIST`) differs: the toolset
+  wraps the already-merged array under `items`, so the fragment's keys also land on that
+  array, and a fragment `type` stops the toolset wrapping it at all. Until
+  django-spec-agents reads the fragment from here only, keep an output fragment off such a
+  spec, or keep `type` out of it.
+
 ## [0.39.0] — 2026-12-01
 
 ### Added
