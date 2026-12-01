@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The agent projection keeps a choice's stored value; the display moves to the schema.**
+  `project_payload` no longer replaces a choice's value with its display, and
+  `annotate_output_schema` no longer restates the schema in displays: each labelled value
+  stays a `oneOf` `{"const": value, "title": display}`, as `output_schema` writes it, and an
+  `enum` given labels becomes that `oneOf`. So a model that reads a choice from one tool can
+  send it to another whose input declares the same choices; before, the display it read
+  was refused there as not one of the available choices. Applies to every choice, marked
+  or not. django-spec-mcp and django-spec-agents output now carries stored values where it
+  carried displays, with the display in the output schema's `title`. REST and HTML, which
+  never projected, are unchanged.
+
 ## [0.38.0] — 2026-11-24
 
 ### Added

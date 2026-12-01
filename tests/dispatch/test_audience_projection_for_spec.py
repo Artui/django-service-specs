@@ -6,16 +6,20 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 
 from django_service_specs.dispatch.audience_projection_for_spec import audience_projection_for_spec
+from django_service_specs.dispatch.dispatch import dispatch
+from django_service_specs.dispatch.present_for_audience import present_for_audience
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.output.output import Output, OutputField
 from django_service_specs.output.presenter import Presenter
+from django_service_specs.parameters.parameters import Parameter, Parameters
+from django_service_specs.schema.spec_output_schema import spec_output_schema
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.value_formatter import ValueFormatter
-from tests.dispatch.utils import OPEN, notes_of
+from tests.dispatch.utils import OPEN, make_user, notes_of
 from tests.output.utils import PRIORITIES, InvoicePresenter
 from tests.specs.utils import Foreign
 
@@ -260,3 +264,38 @@ def test_a_formatter_travels_with_its_marking() -> None:
 def test_a_foreign_declaration_is_projected_as_its_compiled_spec() -> None:
     spec = listing(InvoicePresenter())
     assert audience_projection_for_spec(Foreign(spec)) == audience_projection_for_spec(spec)
+
+
+def swatches() -> list[dict[str, str]]:
+    return [{"colour": "red"}]
+
+
+def paint(*, colour: str) -> str:
+    return colour
+
+
+@pytest.mark.django_db
+def test_a_choice_read_through_the_projection_is_taken_back_as_input() -> None:
+    colour = OutputField("colour", "string", choices=(("red", "Red"),))
+    selector = SelectorSpec(
+        kind=SelectorKind.LIST,
+        selector=swatches,
+        permissions=OPEN,
+        presenter=Declares(Output((colour,))),
+    )
+    service = ServiceSpec(
+        service=paint,
+        permissions=OPEN,
+        reads=Parameters.of(Parameter("colour", "string", choices=("red", "green"))),
+    )
+    user = make_user("ada")
+    projection = audience_projection_for_spec(selector)
+
+    row = present_for_audience(
+        selector, dispatch(selector, principal=user, arguments={}), projection=projection
+    )
+    schema = spec_output_schema(selector, projection=projection)
+
+    assert dispatch(service, principal=user, arguments=row[0]).value == "red"
+    assert schema is not None
+    assert schema["items"]["properties"]["colour"]["oneOf"] == [{"const": "red", "title": "Red"}]

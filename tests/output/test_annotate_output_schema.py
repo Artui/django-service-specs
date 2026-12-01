@@ -27,8 +27,8 @@ def annotate(schema: dict[str, Any], projection: AudienceProjection, **kwargs: A
     return annotate_output_schema(schema, projection, **kwargs)
 
 
-def spoken(subschema: dict[str, Any], labels: dict[Any, str] = LABELS) -> Any:
-    """``subschema`` as a property whose choices ``labels`` speaks, annotated."""
+def titled(subschema: dict[str, Any], labels: dict[Any, str] = LABELS) -> Any:
+    """``subschema`` as a property whose choices ``labels`` names, annotated."""
     schema = {"type": "object", "properties": {"p": subschema}}
     projection = AudienceProjection(choice_labels={"p": labels})
     return annotate(schema, projection)["properties"]["p"]
@@ -145,293 +145,96 @@ class TestDescriptions:
         }
 
 
+AWAITING = {"const": "PENDING_REVIEW", "title": "Awaiting review"}
+
+
 class TestChoices:
     @pytest.mark.parametrize(
         ("subschema", "expected"),
         [
             pytest.param(
                 {"type": "string", "enum": ["PENDING_REVIEW", "X"]},
-                {"type": "string", "enum": ["Awaiting review", "X"]},
+                {"type": "string", "oneOf": [AWAITING, {"const": "X"}]},
                 id="enum",
+            ),
+            pytest.param(
+                {"type": "string", "enum": ["X", "Y"]},
+                {"type": "string", "enum": ["X", "Y"]},
+                id="enum-with-no-labelled-value",
             ),
             # The shape an ``X | None`` reaches a schema in from elsewhere.
             pytest.param(
                 {"anyOf": [{"enum": ["PENDING_REVIEW"]}, {"type": "null"}]},
-                {"anyOf": [{"enum": ["Awaiting review"]}, {"type": "null"}]},
+                {"anyOf": [{"oneOf": [AWAITING]}, {"type": "null"}]},
                 id="union-member-by-member",
             ),
             pytest.param(
-                {"oneOf": [{"const": "PENDING_REVIEW", "title": "x"}, {"type": "null"}]},
-                {"oneOf": [{"const": "Awaiting review"}, {"type": "null"}]},
-                id="one-of-member-with-no-constant-passes-through",
+                {"oneOf": [{"type": "null"}, {"const": "PENDING_REVIEW"}, {"const": "X"}]},
+                {"oneOf": [{"type": "null"}, AWAITING, {"const": "X"}]},
+                id="one-of-entry-gains-its-title-in-place",
             ),
             pytest.param(
-                {"oneOf": [{"type": "null"}, {"const": "PENDING_REVIEW", "title": "x"}]},
-                {"oneOf": [{"type": "null"}, {"const": "Awaiting review"}]},
-                id="one-of-member-with-no-constant-keeps-its-place",
+                {"oneOf": [{"const": "PENDING_REVIEW", "title": "Pending"}]},
+                {"oneOf": [{"const": "PENDING_REVIEW", "title": "Pending"}]},
+                id="one-of-entry-keeps-the-title-it-has",
+            ),
+            pytest.param(
+                {"type": "array", "items": {"enum": ["PENDING_REVIEW"]}, "uniqueItems": True},
+                {"type": "array", "items": {"oneOf": [AWAITING]}, "uniqueItems": True},
+                id="array-through-its-items",
             ),
             pytest.param({"type": "string"}, {"type": "string"}, id="no-choice-keyword"),
         ],
     )
-    def test_a_choice_schema_is_restated_in_its_displays(
+    def test_a_labelled_value_keeps_its_constant_and_carries_its_display(
         self, subschema: dict[str, Any], expected: dict[str, Any]
     ) -> None:
-        assert spoken(subschema) == expected
+        assert titled(subschema) == expected
 
-    def test_a_handle_keeps_its_constants(self) -> None:
-        """The first condition of the substitution."""
-        subschema = {"type": "string", "enum": ["PENDING_REVIEW"]}
-        schema = {"type": "object", "properties": {"s": subschema}}
+    def test_a_handle_is_titled_like_any_choice(self) -> None:
+        schema = {"type": "object", "properties": {"s": {"enum": ["PENDING_REVIEW"]}}}
         projection = AudienceProjection(
             fields={"s": FieldMarking.handle()}, choice_labels={"s": LABELS}
         )
 
-        assert annotate(schema, projection)["properties"]["s"] == subschema
+        assert annotate(schema, projection)["properties"]["s"] == {"oneOf": [AWAITING]}
 
     def test_a_field_with_no_labels_is_left_alone(self) -> None:
-        """The second condition of the substitution."""
         subschema = {"type": "string", "enum": ["PENDING_REVIEW"]}
         schema = {"type": "object", "properties": {"s": subschema, "t": subschema}}
         projection = AudienceProjection(choice_labels={"s": LABELS})
 
         assert annotate(schema, projection)["properties"]["t"] == subschema
 
-
-class TestRestatedType:
-    """A display is a string, so a stated type follows the values it now describes."""
-
-    def test_an_integer_spoken_whole_is_a_string(self) -> None:
-        assert spoken({"type": "integer", "oneOf": [{"const": 1, "title": "Low"}]}) == {
-            "type": "string",
-            "oneOf": [{"const": "Low"}],
+    def test_a_boolean_is_not_the_number_python_says_it_equals(self) -> None:
+        assert titled({"enum": [True, 1]}) == {
+            "oneOf": [{"const": True}, {"const": 1, "title": "Low"}]
         }
 
-    def test_a_nullable_integer_keeps_its_null(self) -> None:
-        subschema = {"type": ["integer", "null"], "oneOf": [{"const": 1}, {"const": None}]}
-
-        assert spoken(subschema) == {
-            "type": ["string", "null"],
-            "oneOf": [{"const": "Low"}, {"const": None}],
+    def test_a_null_with_a_display_is_titled(self) -> None:
+        assert titled({"enum": [None, 1]}, {None: "Unknown", 1: "Low"}) == {
+            "oneOf": [{"const": None, "title": "Unknown"}, {"const": 1, "title": "Low"}]
         }
-
-    def test_null_is_stated_last_wherever_it_was_listed(self) -> None:
-        subschema = {"type": ["null", "integer"], "enum": [None, 1]}
-
-        assert spoken(subschema) == {"type": ["string", "null"], "enum": [None, "Low"]}
-
-    def test_null_is_kept_where_the_stated_type_admitted_it(self) -> None:
-        """Here the null is admitted by an entry with no constant rather than listed as one."""
-        subschema = {
-            "type": ["integer", "null"],
-            "oneOf": [{"const": 1, "title": "Low"}, {"type": "null"}],
-        }
-
-        assert spoken(subschema)["type"] == ["string", "null"]
-
-    def test_a_null_spoken_as_a_label_is_not_named(self) -> None:
-        """Django's ``(None, "Unknown")``: the stated type admitted a null."""
-        subschema = {
-            "type": ["integer", "null"],
-            "oneOf": [{"const": 1, "title": "Low"}, {"const": None, "title": "Unknown"}],
-        }
-
-        assert spoken(subschema, {**LABELS, None: "Unknown"}) == {
-            "type": "string",
-            "oneOf": [{"const": "Low"}, {"const": "Unknown"}],
-        }
-
-    def test_a_type_stated_as_null_alone_still_admits_it(self) -> None:
-        """A scalar ``"null"`` is a stated type admitting null, as a list naming it is."""
-        subschema = {"type": "null", "enum": [None, 1]}
-
-        assert spoken(subschema) == {"type": ["string", "null"], "enum": [None, "Low"]}
-
-    def test_a_type_that_refused_null_still_refuses_it(self) -> None:
-        """The restated type admits what the stated one did, in display terms, and nothing more."""
-        subschema = {"type": "integer", "enum": [1, None]}
-
-        assert spoken(subschema) == {"type": "string", "enum": ["Low", None]}
-
-    def test_a_value_left_unspoken_keeps_its_type_beside_the_string(self) -> None:
-        subschema = {"type": "integer", "enum": [1, 2]}
-
-        assert spoken(subschema) == {"type": ["string", "integer"], "enum": ["Low", 2]}
 
     @pytest.mark.parametrize(
-        ("value", "expected"),
-        [(True, "boolean"), (2.5, "number"), (3, "integer"), ("x", "string")],
+        "choices",
+        [
+            ((None, "Unknown"), (1, "Low")),
+            ((1, "Low"), (2, "Low")),
+            ((1, "1"), (2, "High")),
+        ],
+        ids=["null-with-a-display", "shared-display", "display-restating-its-value"],
     )
-    def test_each_json_type_is_named_as_json_names_it(self, value: Any, expected: str) -> None:
-        subschema = {"type": "string", "enum": [value]}
+    def test_every_projected_row_matches_exactly_one_entry(
+        self, choices: tuple[tuple[Any, str], ...]
+    ) -> None:
+        field = OutputField("p", "integer", choices=choices, nullable=True)
+        projection = of(field)
+        schema = annotate(output_schema(Output((field,))), projection)["properties"]["p"]
 
-        assert spoken(subschema, {"other": "Other"})["type"] == expected
-
-    def test_a_value_json_has_no_scalar_type_for_leaves_the_type_as_stated(self) -> None:
-        """Only a type it can name is restated; anything else is left as written."""
-        subschema = {"type": "array", "enum": [(1, 2)]}
-
-        assert spoken(subschema) == subschema
-
-    def test_only_a_null_left_to_type_leaves_the_type_as_stated(self) -> None:
-        """Nothing but ``None`` is listed and the stated type refused it."""
-        subschema = {"type": "integer", "enum": [None]}
-
-        assert spoken(subschema) == subschema
-
-    def test_a_one_of_with_no_constant_keeps_its_type(self) -> None:
-        subschema = {"type": ["string", "null"], "oneOf": [{"pattern": "^a"}]}
-
-        assert spoken(subschema) == subschema
-
-    def test_a_choice_listing_nothing_keeps_its_type(self) -> None:
-        """Nothing listed to restate the type from."""
-        subschema = {"type": ["string", "null"], "enum": []}
-
-        assert spoken(subschema) == subschema
-
-    def test_an_entry_admitting_more_than_its_constants_keeps_the_type(self) -> None:
-        """An entry with no ``const`` admits values the displays say nothing about."""
-        subschema = {
-            "type": ["integer", "null"],
-            "oneOf": [{"const": 1, "title": "Low"}, {"minimum": 5}],
-        }
-
-        assert spoken(subschema) == {
-            "type": ["integer", "null"],
-            "oneOf": [{"const": "Low"}, {"minimum": 5}],
-        }
-
-    def test_an_untyped_choice_states_no_type(self) -> None:
-        """Nothing was claimed, so there is nothing to contradict."""
-        assert spoken({"enum": [1]}) == {"enum": ["Low"]}
-
-
-class TestServedNull:
-    """``"null"`` is named exactly where the projected payload can still serve one."""
-
-    @staticmethod
-    def projected(choices: tuple[tuple[Any, str], ...]) -> tuple[Any, Any]:
-        output = Output((OutputField("p", "integer", choices=choices, nullable=True),))
-        projection = of(*output)
-        schema = annotate(output_schema(output), projection)["properties"]["p"]
-        return schema, project_payload({"p": None}, projection)["p"]
-
-    def test_a_null_with_a_display_is_served_as_it_and_never_named(self) -> None:
-        schema, served = self.projected(((None, "Unknown"), (1, "Low")))
-
-        assert served == "Unknown"
-        assert schema == {"type": "string", "oneOf": [{"const": "Unknown"}, {"const": "Low"}]}
-
-    def test_a_null_with_no_display_is_served_and_still_named(self) -> None:
-        schema, served = self.projected(((1, "Low"),))
-
-        assert served is None
-        assert schema == {"type": ["string", "null"], "oneOf": [{"const": "Low"}, {"const": None}]}
-
-
-class TestSharedDisplays:
-    """Django lets two values share one display, and a reader is told it once."""
-
-    CHOICES = (("legacy", "Draft"), ("draft", "Draft"), ("live", "Published"))
-    STAGE_LABELS: dict[Any, str] = dict(CHOICES)
-    ARRAY_OF_STAGES: dict[str, Any] = {
-        "type": "array",
-        "items": {"enum": ["legacy", "draft"]},
-        "uniqueItems": True,
-    }
-
-    def test_every_projected_row_matches_exactly_one_entry(self) -> None:
-        output = Output((OutputField("status", "string", choices=self.CHOICES),))
-        projection = of(*output)
-        one_of = annotate(output_schema(output), projection)["properties"]["status"]["oneOf"]
-
-        for value, _ in self.CHOICES:
-            served = project_payload({"status": value}, projection)["status"]
-            # ``oneOf`` of ``const`` entries as JSON Schema reads it.
-            assert [entry for entry in one_of if entry.get("const") == served] == [
-                {"const": served}
-            ]
-        assert one_of == [{"const": "Draft"}, {"const": "Published"}]
-
-    def test_a_nullable_choice_keeps_its_null_once(self) -> None:
-        output = Output(
-            (OutputField("p", "integer", choices=((1, "Low"), (2, "Low")), nullable=True),)
-        )
-
-        assert annotate(output_schema(output), of(*output))["properties"]["p"] == {
-            "type": ["string", "null"],
-            "oneOf": [{"const": "Low"}, {"const": None}],
-        }
-
-    def test_an_enum_lists_each_display_once_in_first_seen_order(self) -> None:
-        schema = {"type": "object", "properties": {"s": {"enum": ["live", "legacy", "draft"]}}}
-        projection = AudienceProjection(
-            choice_labels={"s": {"live": "Published", "legacy": "Draft", "draft": "Draft"}}
-        )
-
-        assert annotate(schema, projection)["properties"]["s"] == {"enum": ["Published", "Draft"]}
-
-    def test_an_array_of_shared_displays_stops_claiming_unique_items(self) -> None:
-        """``uniqueItems`` held for the stored values and not for their displays."""
-        schema = {"type": "object", "properties": {"s": self.ARRAY_OF_STAGES}}
-        projection = AudienceProjection(choice_labels={"s": self.STAGE_LABELS})
-
-        assert annotate(schema, projection)["properties"]["s"] == {
-            "type": "array",
-            "items": {"enum": ["Draft"]},
-        }
-
-    def test_an_array_of_distinct_displays_keeps_unique_items(self) -> None:
-        """The condition of the drop: no two values collapsed."""
-        subschema = {"type": "array", "items": {"enum": ["legacy", "live"]}, "uniqueItems": True}
-        schema = {"type": "object", "properties": {"s": subschema}}
-        projection = AudienceProjection(choice_labels={"s": self.STAGE_LABELS})
-
-        assert annotate(schema, projection)["properties"]["s"] == {
-            "type": "array",
-            "items": {"enum": ["Draft", "Published"]},
-            "uniqueItems": True,
-        }
-
-    def test_an_array_of_a_nullable_union_counts_across_its_members(self) -> None:
-        """An element stated as ``anyOf`` lists its values in a member."""
-        subschema = {
-            "type": "array",
-            "items": {"anyOf": [{"enum": ["legacy", "draft"]}, {"type": "null"}]},
-            "uniqueItems": True,
-        }
-        schema = {"type": "object", "properties": {"s": subschema}}
-        projection = AudienceProjection(choice_labels={"s": self.STAGE_LABELS})
-
-        assert "uniqueItems" not in annotate(schema, projection)["properties"]["s"]
-
-    def test_two_selected_values_sharing_a_display_meet_their_schema(self) -> None:
-        """End to end: ``["legacy", "draft"]`` is served as ``["Draft", "Draft"]``."""
-        schema = {"type": "object", "properties": {"s": self.ARRAY_OF_STAGES}}
-        projection = AudienceProjection(choice_labels={"s": self.STAGE_LABELS})
-        served = project_payload({"s": ["legacy", "draft"]}, projection)["s"]
-        stages = annotate(schema, projection)["properties"]["s"]
-
-        assert served == ["Draft", "Draft"]
-        assert all(item in stages["items"]["enum"] for item in served)
-        assert not stages.get("uniqueItems") or len(set(served)) == len(served)
-
-    def test_a_boolean_is_not_the_number_python_says_it_equals(self) -> None:
-        """The second condition of a repeat: ``True == 1`` in Python and not in JSON."""
-        schema = {"type": "object", "properties": {"s": {"enum": [True, 1, "x"]}}}
-        projection = AudienceProjection(choice_labels={"s": {"x": "Ex"}})
-
-        assert annotate(schema, projection)["properties"]["s"] == {"enum": [True, 1, "Ex"]}
-
-    def test_a_boolean_and_the_number_it_equals_stay_two_constants(self) -> None:
-        """The ``oneOf`` spelling of the test above, the one a duplicate would break."""
-        subschema = {"oneOf": [{"const": True}, {"const": 1}, {"const": "x", "title": "Ex"}]}
-        schema = {"type": "object", "properties": {"s": subschema}}
-        projection = AudienceProjection(choice_labels={"s": {"x": "Ex"}})
-
-        assert annotate(schema, projection)["properties"]["s"] == {
-            "oneOf": [{"const": True}, {"const": 1}, {"const": "Ex"}]
-        }
+        for value, _display in choices:
+            served = project_payload({"p": value}, projection)["p"]
+            assert [entry["const"] for entry in schema["oneOf"]].count(served) == 1
 
 
 class TestFormatters:
@@ -488,8 +291,8 @@ class TestFormatters:
             **LOCAL_TIME,
         }
 
-    def test_a_formatter_wins_over_the_choice_displays(self) -> None:
-        """The mirror of the payload's order: no display is listed."""
+    def test_a_formatter_wins_over_the_choice_titles(self) -> None:
+        """Everything the property said about its value goes, its titled choices with it."""
         subschema = {"type": "integer", "oneOf": [{"const": 1, "title": "Low"}]}
         marking = FieldMarking.formatted(ValueFormatter(str, produces="number"))
 
@@ -497,7 +300,7 @@ class TestFormatters:
             "type": "number"
         }
 
-    def test_the_formatters_own_values_are_not_spoken(self) -> None:
+    def test_the_formatters_own_values_are_not_titled(self) -> None:
         """What the formatter declares is what it produces."""
         produced = ValueFormatter(str, produces="string", schema={"enum": ["a", "b"]})
         marking = FieldMarking.formatted(produced)

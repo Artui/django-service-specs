@@ -111,14 +111,14 @@ class TestServingAPage:
 
     def test_every_served_row_meets_the_advertised_item(self, ada: Any, books: list[Book]) -> None:
         item = SCHEMA["properties"]["items"]["items"]
-        displays = {entry["const"] for entry in item["properties"]["status"]["oneOf"]}
+        values = {entry["const"] for entry in item["properties"]["status"]["oneOf"]}
         json_type = {str: "string", type(None): "null"}
 
         served = paging_and_projection.list_books_tool(ada)
 
         for row in served["items"]:
             assert set(row) == set(item["properties"]) == set(item["required"])
-            assert row["status"] in displays
+            assert row["status"] in values
             assert json_type[type(row["price"])] == item["properties"]["price"]["type"]
             assert (
                 json_type[type(row["published_on"])] in item["properties"]["published_on"]["type"]

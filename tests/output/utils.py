@@ -8,8 +8,11 @@ from django_service_specs.output.presenter import Presenter
 
 STATUSES = (("PENDING_REVIEW", "Awaiting review"), ("PAID", "Paid"))
 PRIORITIES = ((1, "Low"), (2, "High"))
-SPOKEN_STATUSES = [{"const": "Awaiting review"}, {"const": "Paid"}]
-SPOKEN_PRIORITIES = [{"const": "Low"}, {"const": "High"}]
+TITLED_STATUSES = [
+    {"const": "PENDING_REVIEW", "title": "Awaiting review"},
+    {"const": "PAID", "title": "Paid"},
+]
+TITLED_PRIORITIES = [{"const": 1, "title": "Low"}, {"const": 2, "title": "High"}]
 
 LINE = Output(
     (
@@ -58,12 +61,12 @@ ROW: dict[str, Any] = {
 PROJECTED_ROW: dict[str, Any] = {
     "id": 7,
     "number": "INV-1",
-    "status": "Awaiting review",
+    "status": "PENDING_REVIEW",
     "kind": "PAID",
-    "tags": ["Awaiting review", "Paid"],
+    "tags": ["PENDING_REVIEW", "PAID"],
     "lines": [{"sku": "S1"}],
     "customer": {"name": "Ada"},
-    "priority": "Low",
+    "priority": 1,
     "urgency": None,
     "note": "hi",
 }
@@ -75,16 +78,9 @@ PROJECTED_SCHEMA: dict[str, Any] = {
     "properties": {
         "id": {"type": "integer", "description": HANDLE_DESCRIPTION},
         "number": {"type": "string", "description": "The invoice number."},
-        "status": {"type": "string", "oneOf": SPOKEN_STATUSES},
-        "kind": {
-            "type": "string",
-            "oneOf": [
-                {"const": "PENDING_REVIEW", "title": "Awaiting review"},
-                {"const": "PAID", "title": "Paid"},
-            ],
-            "description": "Pass to refund.",
-        },
-        "tags": {"type": "array", "items": {"type": "string", "oneOf": SPOKEN_STATUSES}},
+        "status": {"type": "string", "oneOf": TITLED_STATUSES},
+        "kind": {"type": "string", "oneOf": TITLED_STATUSES, "description": "Pass to refund."},
+        "tags": {"type": "array", "items": {"type": "string", "oneOf": TITLED_STATUSES}},
         "lines": {
             "type": "array",
             "items": {
@@ -98,11 +94,8 @@ PROJECTED_SCHEMA: dict[str, Any] = {
             "properties": {"name": {"type": "string"}},
             "required": ["name"],
         },
-        # The generated schema kept ``"integer"`` here and ``["integer", "null"]``
-        # below beside display strings, which the projected payload then fails.
-        # Restated as the type of the values the payload now carries.
-        "priority": {"type": "string", "oneOf": SPOKEN_PRIORITIES},
-        "urgency": {"type": ["string", "null"], "oneOf": [*SPOKEN_PRIORITIES, {"const": None}]},
+        "priority": {"type": "integer", "oneOf": TITLED_PRIORITIES},
+        "urgency": {"type": ["integer", "null"], "oneOf": [*TITLED_PRIORITIES, {"const": None}]},
         "note": {"type": ["string", "null"]},
     },
     "required": [
