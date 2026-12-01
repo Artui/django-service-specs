@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable
 from typing import Any
 
@@ -69,3 +70,18 @@ def test_a_spec_source_is_described_by_what_it_compiles_to(build: Callable[..., 
 def test_what_kernel_spec_does_not_compile_is_refused() -> None:
     with pytest.raises(TypeError):
         django_service_specs.spec_description(object())
+
+
+@BOTH_KINDS
+def test_a_partial_is_described_by_the_function_it_wraps(build: Callable[..., Any]) -> None:
+    wrapped = functools.partial(functools.partial(_documented))
+    assert django_service_specs.spec_description(build(wrapped)) == (
+        "Lists the notes.\n\n    An indented line."
+    )
+
+
+@BOTH_KINDS
+def test_a_partial_of_an_undocumented_function_has_no_description(
+    build: Callable[..., Any],
+) -> None:
+    assert django_service_specs.spec_description(build(functools.partial(_undocumented))) is None
