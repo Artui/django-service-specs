@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import Field
 from typing import Any
 
@@ -114,6 +116,19 @@ def describe(value: Any) -> str:
     return f"the class {value.__name__}" if isinstance(value, type) else type(value).__name__
 
 
+_DERIVING: ContextVar[bool] = ContextVar("deriving", default=False)
+
+
+@contextmanager
+def deriving() -> Generator[None]:
+    """Build a derived spec without warning again of the provider its source was warned of."""
+    token = _DERIVING.set(True)
+    try:
+        yield
+    finally:
+        _DERIVING.reset(token)
+
+
 def warn_untyped_provider(
     run: Callable[..., Any],
     provider: Callable[..., Any] | None,
@@ -123,7 +138,12 @@ def warn_untyped_provider(
     also_takes: Callable[..., Any] | None = None,
 ) -> None:
     """Warn when untyped ``provider`` relaxes a required read it and ``also_takes`` do not take."""
-    if provider is None or provider_keys(provider) is not None or return_unresolved(provider):
+    if (
+        _DERIVING.get()
+        or provider is None
+        or provider_keys(provider) is not None
+        or return_unresolved(provider)
+    ):
         return
     taken = _takes(provider) | _takes(also_takes)
     relaxed = sorted(

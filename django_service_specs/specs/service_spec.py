@@ -23,6 +23,7 @@ from django_service_specs.specs.utils import (
     check_presenter,
     check_providers,
     check_reserved,
+    deriving,
     describe,
     warn_untyped_provider,
 )
@@ -343,6 +344,12 @@ class ServiceSpec(AffordanceDeclarer):
         ``reads``. Name the base's value to keep it and add to it,
         ``reads=base.reads + Parameters.of(...)``.
 
+        It never raises an
+        [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]:
+        the spec it derives from was warned of where its author declared it,
+        and a transport deriving its own variant would otherwise repeat that
+        warning at a line in the standard library.
+
         The result is another spec, by identity: a
         [`Grant`][django_service_specs.dispatch.grant.Grant] minted for this
         one does not cover it.
@@ -354,7 +361,8 @@ class ServiceSpec(AffordanceDeclarer):
                 with the same fields would be.
         """
         check_changes(fields(self), changes, label=type(self).__name__)
-        return replace(self, **changes)
+        with deriving():
+            return replace(self, **changes)
 
     def target_selector_spec(self) -> SelectorSpec | None:
         """The selector resolving what the service acts on, if it declares one."""

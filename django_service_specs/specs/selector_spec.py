@@ -23,6 +23,7 @@ from django_service_specs.specs.utils import (
     check_presenter,
     check_providers,
     check_reserved,
+    deriving,
     warn_untyped_provider,
 )
 from django_service_specs.types.affordance_declarer import AffordanceDeclarer
@@ -263,6 +264,12 @@ class SelectorSpec:
         after a declared one. Name the base's value to keep it and add to it,
         ``reads=base.reads + Parameters.of(...)``.
 
+        It never raises an
+        [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]:
+        the spec it derives from was warned of where its author declared it,
+        and a transport deriving its own variant would otherwise repeat that
+        warning at a line in the standard library.
+
         The result is another spec, by identity: a
         [`Grant`][django_service_specs.dispatch.grant.Grant] minted for this
         one does not cover it.
@@ -274,7 +281,8 @@ class SelectorSpec:
                 with the same fields would be.
         """
         check_changes(fields(self), changes, label=type(self).__name__)
-        return replace(self, **changes)
+        with deriving():
+            return replace(self, **changes)
 
     def as_kernel_spec(self) -> Self:
         """This spec, as its own compiled form.

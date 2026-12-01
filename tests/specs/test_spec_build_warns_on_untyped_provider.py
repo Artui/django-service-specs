@@ -157,3 +157,30 @@ def test_a_string_annotation_that_resolves_to_a_plain_dict_still_warns() -> None
 
 def test_a_builtin_with_no_annotations_still_warns() -> None:
     assert len(_untyped_warnings(lambda: _target(kwargs=dict))) == 1
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({"permissions": None}, id="a-field-the-warning-does-not-read"),
+        pytest.param({"kwargs": _scoped}, id="the-same-untyped-provider"),
+        pytest.param(
+            {"reads": Parameters.of(Parameter("pk", "integer", required=True))},
+            id="reads-it-relaxes-again",
+        ),
+    ],
+)
+def test_a_derived_selector_spec_does_not_warn_again(changes: dict[str, Any]) -> None:
+    spec = _target(kwargs=_scoped)
+    assert _untyped_warnings(lambda: spec.derive(**changes)) == []
+
+
+def test_a_derived_service_spec_does_not_warn_again() -> None:
+    spec = ServiceSpec(service=lambda **_: None, permissions=OPEN, reads=_PK, kwargs=_scoped)
+    assert _untyped_warnings(lambda: spec.derive(permissions=None)) == []
+
+
+def test_a_spec_built_after_a_derive_still_warns() -> None:
+    spec = _target(kwargs=_scoped)
+    caught = _untyped_warnings(lambda: (spec.derive(permissions=None), _target(kwargs=_scoped)))
+    assert len(caught) == 1
