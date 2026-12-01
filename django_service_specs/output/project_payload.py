@@ -35,8 +35,8 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     one a transport added beside the declared fields.
 
     Apply this where a payload becomes an agent's **answer**, not where it
-    feeds the next step of a chain, which still needs the handles. Returns a
-    new payload and never modifies ``payload``.
+    feeds the next step of a chain, which still needs the handles. Never
+    modifies ``payload``.
     """
     if projection.is_empty():
         return payload
