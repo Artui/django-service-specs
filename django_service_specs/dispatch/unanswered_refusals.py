@@ -30,7 +30,7 @@ def _check_denied() -> PermissionCheckDenied:
     """A check's denial as ``authorize`` raises it, naming the check and the spec declaring it."""
     check = _Denies()
     spec = SelectorSpec(kind=SelectorKind.LIST, selector=list, permissions=[check])
-    return PermissionCheckDenied(check=check, spec=spec)
+    return PermissionCheckDenied(check=check, spec=spec, stage="caller")
 
 
 _BUILDERS: dict[type[BaseException], Callable[[], DispatchError | ServiceError]] = {

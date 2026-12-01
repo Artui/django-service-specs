@@ -135,4 +135,4 @@ def authorize_target(
             **asked_with(check, "has_object_permission", arguments, positional=3, offered=offered),
         )
         if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_object_permission"):
-            raise PermissionCheckDenied(check=check, spec=spec)
+            raise PermissionCheckDenied(check=check, spec=spec, stage="target")
