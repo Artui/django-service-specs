@@ -23,7 +23,7 @@ def spoken_choices(payload: Any, projection: AudienceProjection) -> Any:
     A ``HANDLE`` keeps its value, being another tool's input, and so does a
     formatted field, whose formatter has already decided what it shows. A
     payload that is neither an object nor a list of them is returned as it is.
-    Returns a new payload and never modifies ``payload``.
+    Never modifies ``payload``.
     """
     if projection.is_empty():
         return payload

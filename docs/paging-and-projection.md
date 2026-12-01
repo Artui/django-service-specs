@@ -87,8 +87,8 @@ Each change to the item is the mirror of one the payload undergoes:
 
 - `author_id` is gone from the properties and from `required`.
 - `status` keeps its stored values, and each carries its display as a
-  `title`: a `oneOf` of `{"const": value, "title": display}`, the spelling an
-  input schema gives a labelled choice too. The row serves `"published"`, and
+  `title`: a `oneOf` of `{"const": value, "title": display}`, the
+  `{const, title}` entries an input schema gives a labelled choice too. The row serves `"published"`, and
   the schema tells the model to call it "Published".
 - `price` and `published_on` are described as what their formatters produce,
   and nothing they said about the value before survives: the `"format"` of a

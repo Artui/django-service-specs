@@ -61,7 +61,8 @@ def annotate_output_schema(
       lacks, and an ``enum`` becomes the ``oneOf`` of ``{"const": value,
       "title": display}`` that
       [`output_schema`][django_service_specs.schema.output_schema.output_schema]
-      writes, the spelling an input schema gives a labelled choice too. So a
+      writes, the ``{const, title}`` entries an input schema gives a
+      labelled choice too. So a
       model reads the display and sends the value back to a tool whose input
       takes the same choices.
     - a formatted field is restated as the type its
