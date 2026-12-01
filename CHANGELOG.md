@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   transport can return it to the caller and treat the other two as final. It is a keyword
   defaulting to `None`, so a denial built by hand without it still constructs; the kernel
   always sets it. A check that raises `NotPermitted` itself still carries no stage.
+- **`spec_description(spec)` reads a spec's docstring.** It compiles `spec` with
+  `kernel_spec` and returns `inspect.getdoc` of its selector or service, stripped, or
+  `None` when there is no docstring or only whitespace.
 
 ### Changed
 - **The agent projection keeps a choice's stored value; the display moves to the schema.**
