@@ -293,6 +293,7 @@ def test_a_read_the_spec_s_kwargs_provider_fills_is_not_demanded() -> None:
     }
 
 
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
 def test_a_read_an_untyped_kwargs_provider_may_fill_is_not_demanded() -> None:
     # A provider whose return names no keys may fill any read its values reach.
     spec = ServiceSpec(service=service, reads=PK, kwargs=lambda: {"pk": 1})

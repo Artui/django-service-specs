@@ -584,6 +584,7 @@ class TestTheCallsContext:
         with pytest.raises(TypeError):
             first.ambient["tenant"] = "another"  # ty: ignore[invalid-assignment]
 
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_a_retrieve_s_context_holds_the_seeds_and_never_its_reads_provider_or_overlay(
         self,
     ) -> None:

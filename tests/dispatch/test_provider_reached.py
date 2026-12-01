@@ -22,6 +22,8 @@ _READS = Parameters.of(
     Parameter("page", "integer", required=True),
 )
 
+pytestmark = pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
+
 
 class _Fills(TypedDict):
     club: str

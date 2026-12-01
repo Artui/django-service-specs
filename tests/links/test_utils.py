@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from django_service_specs.links.utils import required_reads
 from django_service_specs.types.spec_link import SpecLink
 from tests.links.links import (
@@ -30,6 +32,7 @@ def test_a_read_a_typed_provider_fills_or_may_decline_is_not() -> None:
     assert required_reads(provided(declining)) == ("pk",)
 
 
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
 def test_an_untyped_provider_may_fill_any_read_less_one_it_requires() -> None:
     assert required_reads(provided(untyped)) == ()
     assert required_reads(provided(needs_pk)) == ("pk",)

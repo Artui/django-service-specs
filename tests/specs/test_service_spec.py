@@ -276,6 +276,7 @@ class TestEngineFields:
             None,
         )
 
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_a_target_selector_s_kwargs_provider_is_its_own_to_run(self) -> None:
         # Not refused: a nested lookup's ``kwargs`` scopes the lookup.
         target = SelectorSpec(kind=SelectorKind.RETRIEVE, selector=list, reads=PK, kwargs=dict)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Final
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -96,6 +96,19 @@ def call_entries(call_context: Mapping[str, Any] | None) -> dict[str, Any]:
     return {name: context.get(name) for name in sorted(CALL_SEEDS)}
 
 
+_NAMED: Final = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+"""The parameter kinds a pool fills by name, and so the only ones it can leave unfilled."""
+
+
+def required_keywords(fn: Callable[..., Any]) -> tuple[str, ...]:
+    """The parameters of ``fn`` a pool must fill, in signature order: by name, with no default."""
+    return tuple(
+        name
+        for name, param in inspect.signature(fn).parameters.items()
+        if param.kind in _NAMED and param.default is inspect.Parameter.empty
+    )
+
+
 def pool_kwargs(fn: Callable[..., Any], pool: Mapping[str, Any]) -> dict[str, Any]:
     """``resolve_callable_kwargs``, with the call's ``request`` and ``view`` where named."""
     kwargs = resolve_callable_kwargs(fn, dict(pool))
@@ -103,8 +116,6 @@ def pool_kwargs(fn: Callable[..., Any], pool: Mapping[str, Any]) -> dict[str, An
         return kwargs
     entries = call_entries(pool[CALL_CONTEXT])
     declared = {
-        param.name
-        for param in inspect.signature(fn).parameters.values()
-        if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+        param.name for param in inspect.signature(fn).parameters.values() if param.kind in _NAMED
     }
     return {**{name: entries[name] for name in sorted(declared & CALL_SEEDS)}, **kwargs}

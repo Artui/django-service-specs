@@ -110,6 +110,7 @@ class TestLinkReads:
         spec = service().derive(instance_selector_spec=target(PK, TENANT, kwargs=tenant_of))
         assert spec.link_reads() == ("pk",)
 
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_an_untyped_provider_leaves_every_read(self) -> None:
         spec = service().derive(instance_selector_spec=target(PK, kwargs=untyped))
         assert spec.link_reads() == ("pk",)

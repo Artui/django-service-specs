@@ -26,6 +26,7 @@ def linked(kwargs: Any) -> ServiceSpec:
     [tenant_of, declining, untyped, needs_pk],
     ids=["typed-filled", "declinable", "untyped", "untyped-requires-a-keyword"],
 )
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
 def test_a_link_the_check_passes_serves_arguments_the_shape_check_accepts(kwargs: Any) -> None:
     spec = linked(kwargs)
     notes = listing({"go": spec})
