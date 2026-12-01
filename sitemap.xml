@@ -45,6 +45,10 @@
          <lastmod>2026-12-01</lastmod>
     </url>
     <url>
+         <loc>https://artui.github.io/django-service-specs/portable-specs/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
          <loc>https://artui.github.io/django-service-specs/pydantic/</loc>
          <lastmod>2026-12-01</lastmod>
     </url>

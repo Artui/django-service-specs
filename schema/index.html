@@ -399,6 +399,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../portable-specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable specs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../arguments/" class="md-nav__link">
         
   
@@ -819,6 +846,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-schema-the-spec-declares" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A schema the spec declares
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-deliberately-not-emitted" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1089,6 +1127,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-schema-the-spec-declares" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A schema the spec declares
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-deliberately-not-emitted" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1184,6 +1233,11 @@ happened to install.</p>
   <code>paginate=True</code> a list is described as the page envelope, and with a
   <code>projection</code> as an agent audience is served it; see
   <a href="../paging-and-projection/">paging and projection</a>.</li>
+<li><a class="autorefs autorefs-internal" title="with_schema_fragment" href="../reference/#django_service_specs.schema.with_schema_fragment.with_schema_fragment"><code>with_schema_fragment(schema, spec, phase)</code></a>
+  merges the fragment a spec declares over a schema a transport advertises, and
+  <a class="autorefs autorefs-internal" title="spec_schema_fragment" href="../reference/#django_service_specs.schema.spec_schema_fragment.spec_schema_fragment"><code>spec_schema_fragment(spec, phase)</code></a>
+  reads it; the functions above never merge it. See
+  <a href="#a-schema-the-spec-declares">a schema the spec declares</a>.</li>
 <li><a class="autorefs autorefs-internal" title="parameters_schema" href="../reference/#django_service_specs.schema.parameters_schema.parameters_schema"><code>parameters_schema(parameters, *, unknown_arguments=REJECT)</code></a>
   and <a class="autorefs autorefs-internal" title="output_schema" href="../reference/#django_service_specs.schema.output_schema.output_schema"><code>output_schema(output)</code></a>
   are the same over a bare declaration, for a transport describing something
@@ -1746,6 +1800,42 @@ with its answers' schema whole, and a page's envelope still requires <code>items
 declaring no shapes is described exactly as before, with the <code>required</code> its presenter's <code>always_present</code>
 states. <a href="../paging-and-projection/#shaping-each-row-by-the-call">Shaping each row by the call</a>
 shows a shaped list.</p>
+<h2 id="a-schema-the-spec-declares">A schema the spec declares<a class="headerlink" href="#a-schema-the-spec-declares" title="Permanent link">&para;</a></h2>
+<p>What the declarations derive is not always all a client should read: a
+<code>title</code> for the operation, a <code>description</code> of a page of rows, an <code>examples</code>
+list. A spec states those under one key of its <code>metadata</code>, <code>"json_schema"</code>, a
+mapping keyed by schema phase:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">SelectorSpec</span><span class="p">(</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">kind</span><span class="o">=</span><span class="n">SelectorKind</span><span class="o">.</span><span class="n">LIST</span><span class="p">,</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">selector</span><span class="o">=</span><span class="n">list_notes</span><span class="p">,</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">presenter</span><span class="o">=</span><span class="n">NoteOut</span><span class="p">(),</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="s2">"json_schema"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>            <span class="s2">"input"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"List notes"</span><span class="p">},</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>            <span class="s2">"output"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"description"</span><span class="p">:</span> <span class="s2">"A page of notes."</span><span class="p">},</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>        <span class="p">}</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    <span class="p">},</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="p">)</span>
+</span></code></pre></div>
+<p><strong>The merge is opt-in, at the transport.</strong> <code>spec_input_schema</code>,
+<code>spec_caller_input_schema</code> and <code>spec_output_schema</code> never merge the fragment,
+so whatever a transport derives from them (a command's options, the arguments
+it requires, how it hands back an empty result) still reads the declaration
+alone. A transport that advertises a schema merges the fragment over what it
+hands out, and only there, with
+<a class="autorefs autorefs-internal" title="with_schema_fragment" href="../reference/#django_service_specs.schema.with_schema_fragment.with_schema_fragment"><code>with_schema_fragment(schema, spec, phase)</code></a>:
+over the outermost schema, after any shape of its own such as a paging
+envelope. The merge is shallow, one top-level key at a time, the fragment
+winning: a fragment's <code>properties</code> replaces the derived <code>properties</code> whole,
+and its <code>required</code> stands as declared. A schema that is <code>None</code>, for a spec
+declaring no output, stays <code>None</code>. Merging twice changes nothing.</p>
+<p>The two phases are kept apart because an input and an output describe
+different things and cannot share one title. A key other than <code>"input"</code> or
+<code>"output"</code>, a <code>"json_schema"</code> that is not a mapping, or a phase that is not a
+mapping is <code>ImproperlyConfigured</code>, raised whenever either phase is read.
+<a class="autorefs autorefs-internal" title="spec_schema_fragment" href="../reference/#django_service_specs.schema.spec_schema_fragment.spec_schema_fragment"><code>spec_schema_fragment(spec, phase)</code></a>
+is that read, for a transport building a schema of its own or refusing a
+malformed declaration when it is built.</p>
 <h2 id="what-is-deliberately-not-emitted">What is deliberately not emitted<a class="headerlink" href="#what-is-deliberately-not-emitted" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>No <code>title</code> on an input property.</strong> A Parameter has no label of its own;

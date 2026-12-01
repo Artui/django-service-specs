@@ -397,6 +397,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../portable-specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable specs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../arguments/" class="md-nav__link">
         
   
@@ -1898,6 +1925,28 @@
     <span class="md-ellipsis">
       
         spec_output_schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.schema.spec_schema_fragment.spec_schema_fragment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spec_schema_fragment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.schema.with_schema_fragment.with_schema_fragment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_schema_fragment
       
     </span>
   </a>
@@ -4094,6 +4143,28 @@
     <span class="md-ellipsis">
       
         TRANSPORT_KEY
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.types.paging_arguments.PAGING_ARGUMENTS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PAGING_ARGUMENTS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.types.portable_name.PORTABLE_NAME" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PORTABLE_NAME
       
     </span>
   </a>
@@ -5951,6 +6022,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.schema.spec_schema_fragment.spec_schema_fragment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spec_schema_fragment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.schema.with_schema_fragment.with_schema_fragment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        with_schema_fragment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.schema.parameters_schema.parameters_schema" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8147,6 +8240,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.types.paging_arguments.PAGING_ARGUMENTS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PAGING_ARGUMENTS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.types.portable_name.PORTABLE_NAME" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PORTABLE_NAME
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.types.call_transport.call_transport" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9369,7 +9484,11 @@ calls it, and a provider returning <code>None</code> declines.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A project's own per-operation facts, stored as given.</p>
+                <p>A project's own per-operation facts, stored as given. One
+key is the kernel's: <code>"json_schema"</code>, a mapping keyed by
+<code>"input"</code> and <code>"output"</code> whose fragments a transport merges over
+the schema it advertises (see
+<a class="autorefs autorefs-internal" title="with_schema_fragment" href="#django_service_specs.schema.with_schema_fragment.with_schema_fragment"><code>with_schema_fragment</code></a>).</p>
               </div>
             </td>
           </tr>
@@ -9984,7 +10103,10 @@ reporter. Refused on a nested selector.</p>
             <td>
               <div class="doc-md-description">
                 <p>A project's own per-operation facts, stored as given and read
-back by its own checks or audit hooks.</p>
+back by its own checks or audit hooks. One key is the kernel's:
+<code>"json_schema"</code>, a mapping keyed by <code>"input"</code> and <code>"output"</code>
+whose fragments a transport merges over the schema it advertises (see
+<a class="autorefs autorefs-internal" title="with_schema_fragment" href="#django_service_specs.schema.with_schema_fragment.with_schema_fragment"><code>with_schema_fragment</code></a>).</p>
               </div>
             </td>
           </tr>
@@ -13970,6 +14092,144 @@ a caller may send. So the item lists no <code>required</code> at any depth, wher
 it sits, while the <code>affordances</code> object dispatch adds to each row and the
 paging envelope keep theirs. A spec declaring none is described with the
 <code>required</code> its presenter's <code>always_present</code> states.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.schema.spec_schema_fragment.spec_schema_fragment" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spec_schema_fragment</span>
+
+
+<a href="#django_service_specs.schema.spec_schema_fragment.spec_schema_fragment" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">spec_schema_fragment</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"input"</span><span class="p">,</span> <span class="s2">"output"</span><span class="p">]</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The JSON Schema fragment <code>spec</code> declares over its derived <code>phase</code> schema, or <code>None</code>.</p>
+<p>A spec declares it as <code>metadata["json_schema"]</code>, a mapping keyed by
+schema phase, <code>"input"</code> or <code>"output"</code>, each a mapping of JSON Schema
+keys. No schema builder merges it: a transport opts in where it advertises
+a schema, through
+<a class="autorefs autorefs-internal" title="with_schema_fragment" href="#django_service_specs.schema.with_schema_fragment.with_schema_fragment"><code>with_schema_fragment</code></a>,
+or reads it here to build a schema of its own. The fragment is a copy,
+the caller's to change (test_the_fragment_is_a_copy).</p>
+<p>The whole declaration is checked whichever phase is asked for, so a
+transport reading one phase still refuses a malformed other key
+(test_an_unknown_phase_is_refused_when_either_phase_is_read). A phase
+left undeclared is <code>None</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="django.core.exceptions.ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>metadata["json_schema"]</code> is not a mapping,
+names a key other than <code>"input"</code> and <code>"output"</code>, or the
+asked-for phase is not a mapping. The message names the spec's
+class as handed in, a <code>SpecSource</code> included.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.schema.with_schema_fragment.with_schema_fragment" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">with_schema_fragment</span>
+
+
+<a href="#django_service_specs.schema.with_schema_fragment.with_schema_fragment" class="headerlink" title="Permanent link">&para;</a></h2>
+          <div class="doc-overloads">
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_schema_fragment</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">schema</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">phase</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"input"</span><span class="p">,</span> <span class="s2">"output"</span><span class="p">],</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+</span></code></pre></div><div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_schema_fragment</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">schema</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">phase</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"input"</span><span class="p">,</span> <span class="s2">"output"</span><span class="p">],</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>          </div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_schema_fragment</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">schema</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">phase</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"input"</span><span class="p">,</span> <span class="s2">"output"</span><span class="p">],</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p><code>schema</code> with <code>spec</code>'s declared <code>phase</code> fragment merged over it.</p>
+<p>The opt-in a transport applies where it advertises a schema, and only
+there: <a class="autorefs autorefs-internal" title="spec_input_schema" href="#django_service_specs.schema.spec_input_schema.spec_input_schema"><code>spec_input_schema</code></a>,
+<a class="autorefs autorefs-internal" title="spec_caller_input_schema" href="#django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema"><code>spec_caller_input_schema</code></a>
+and <a class="autorefs autorefs-internal" title="spec_output_schema" href="#django_service_specs.schema.spec_output_schema.spec_output_schema"><code>spec_output_schema</code></a>
+never merge it, so what a transport derives its options, its required
+arguments or its result handling from is the declaration alone
+(test_the_builders_never_merge_the_fragment).</p>
+<p>The fragment, as
+<a class="autorefs autorefs-internal" title="spec_schema_fragment" href="#django_service_specs.schema.spec_schema_fragment.spec_schema_fragment"><code>spec_schema_fragment</code></a>
+reads and checks it, is merged one top-level key at a time, the fragment
+winning: its <code>properties</code> replaces the schema's whole and its
+<code>required</code> stands as declared (test_the_input_fragment_wins_key_by_key,
+test_the_merge_is_shallow). Merging twice changes nothing
+(test_a_second_merge_changes_nothing). <code>schema</code> itself is left as it
+was, and a <code>None</code> schema, a spec declaring no output, stays <code>None</code>
+whatever the fragment says (test_an_output_fragment_never_conjures_a_schema).
+A transport merges over the outermost schema it hands out, after any
+shape of its own: the paging envelope, or a wrapper around a list.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a malformed <code>metadata["json_schema"]</code>, checked
+before <code>schema</code> is looked at, so a spec declaring no output is
+refused too.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -26498,6 +26758,54 @@ neither writes nor reads it, and it is not a reserved name: a seed or an argumen
 may be called <code>transport</code>. A missing key means an in-process caller, or a
 transport on a release that has not adopted the key yet. See
 <a href="../dispatching/#reading-which-transport-is-calling">reading which transport is calling</a>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="django_service_specs.types.paging_arguments.PAGING_ARGUMENTS" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">PAGING_ARGUMENTS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#django_service_specs.types.paging_arguments.PAGING_ARGUMENTS" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PAGING_ARGUMENTS</span><span class="p">:</span> <span class="n">Final</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s1">'page'</span><span class="p">,</span> <span class="s1">'limit'</span><span class="p">})</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Names a list read cannot declare: spec-mcp refuses them on a paged tool, agents on a list.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="django_service_specs.types.portable_name.PORTABLE_NAME" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">PORTABLE_NAME</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#django_service_specs.types.portable_name.PORTABLE_NAME" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PORTABLE_NAME</span><span class="p">:</span> <span class="n">Final</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s1">'^[a-zA-Z0-9_-]{1,64}$'</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The tool names spec-agents accepts: letters, digits, underscore and hyphen, up to 64.</p>
 
     </div>
 
