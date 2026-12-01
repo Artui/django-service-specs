@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `^[a-zA-Z0-9_-]{1,64}$` an agent tool name must match. Both are importable from
   `django_service_specs`. Nothing is enforced here: `SpecRegistry.register` still accepts any
   name, and the rule stays at the transports that need it.
+- **A page on portable specs.** It lists the seats a spec declares to run unchanged on every transport, with a runnable example, and the limits no transport removes, each naming the transports it applies to.
 
 ### Known pairing
 - **django-spec-agents 0.31.0 merges the fragment a second time** over what these

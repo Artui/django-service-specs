@@ -5,7 +5,8 @@ one principal with one set of arguments, and returns a
 [`DispatchResult`][django_service_specs.dispatch.dispatch_result.DispatchResult].
 It is the whole of what a transport calls: an HTTP view, an MCP tool, a
 command and a task worker each build a principal and a mapping of arguments,
-dispatch, and answer the result in their own terms.
+dispatch, and answer the result in their own terms. [Portable specs](portable-specs.md)
+lists what a spec declares to run on all of them.
 
 ```python
 result = dispatch(spec, principal=user, arguments={"pk": 3, "title": "Final"})
