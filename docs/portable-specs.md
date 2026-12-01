@@ -34,10 +34,6 @@ unchanged:
   spec's to declare.
 - **No callable that declares `request` or `view`**, which the limits below
   explain.
-- **A declared `metadata["json_schema"]` fragment**, when the schema a client
-  reads needs a title or a description the declarations do not derive. Every
-  transport that advertises a schema takes it from the kernel's builders, so the
-  fragment reaches all of them ([the fragment](schema.md#a-schema-the-spec-declares)).
 
 ```python
 --8<--

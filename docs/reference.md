@@ -97,6 +97,7 @@ A spec whose result is a file, as [presenting a file](files.md) describes it.
 ::: django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema
 ::: django_service_specs.schema.spec_output_schema.spec_output_schema
 ::: django_service_specs.schema.spec_schema_fragment.spec_schema_fragment
+::: django_service_specs.schema.with_schema_fragment.with_schema_fragment
 ::: django_service_specs.schema.parameters_schema.parameters_schema
 ::: django_service_specs.schema.output_schema.output_schema
 ::: django_service_specs.schema.can_present_nothing.can_present_nothing

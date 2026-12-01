@@ -242,9 +242,9 @@ class ServiceSpec(AffordanceDeclarer):
             calls it, and a provider returning ``None`` declines.
         metadata: A project's own per-operation facts, stored as given. One
             key is the kernel's: ``"json_schema"``, a mapping keyed by
-            ``"input"`` and ``"output"`` whose fragments every schema builder
-            merges over what it derives (see
-            [`spec_schema_fragment`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]).
+            ``"input"`` and ``"output"`` whose fragments a transport merges over
+            the schema it advertises (see
+            [`with_schema_fragment`][django_service_specs.schema.with_schema_fragment.with_schema_fragment]).
     """
 
     service: Callable[..., Any]

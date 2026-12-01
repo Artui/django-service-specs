@@ -4,11 +4,9 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 from django_service_specs.dispatch.provider_reached import provider_reached
-from django_service_specs.dispatch.relax_partial import relax_partial
 from django_service_specs.dispatch.utils import reach
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
-from django_service_specs.schema.parameters_schema import parameters_schema
-from django_service_specs.schema.spec_schema_fragment import spec_schema_fragment
+from django_service_specs.schema.spec_input_schema import spec_input_schema
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.server_owned_keys import server_owned_keys
@@ -132,22 +130,13 @@ def spec_caller_input_schema(
     No call need be under way: where a transport has none, the dict of
     ``build_call_context`` names it, with ``request`` and ``view`` ``None``.
 
-    **The spec's declared input fragment is merged last**, over what the
-    caller is asked, one top-level key at a time and the fragment winning, as
-    ``spec_input_schema`` merges it: a ``required`` or ``properties`` it
-    declares is advertised as declared, never filtered by what the server
-    fills (test_a_fragment_s_required_is_advertised_as_declared).
-
     Raises:
         ImproperlyConfigured: a declaration that fails assembly, one a Validator
             makes only under the handed ``call_context`` included
-            (test_a_declaration_only_a_transport_makes_is_refused_when_that_transport_asks),
-            or a malformed ``metadata["json_schema"]``.
+            (test_a_declaration_only_a_transport_makes_is_refused_when_that_transport_asks).
     """
-    fragment = spec_schema_fragment(spec, "input")
     spec = kernel_spec(spec)
-    parameters = relax_partial(spec, spec.parameters(call_context=call_context))
-    schema = parameters_schema(parameters, unknown_arguments=unknown_arguments)
+    schema = spec_input_schema(spec, unknown_arguments=unknown_arguments, call_context=call_context)
     withheld = server_owned_keys(spec, pool_seeds=pool_seeds, call_context=call_context)
     if isinstance(spec, ServiceSpec) and spec.many:
         validator = cast(Validator, spec.validator)
@@ -159,8 +148,7 @@ def spec_caller_input_schema(
     if server_arguments is not None:
         withheld |= server_arguments.names()
     relaxed = provider_reached(spec, call_context=call_context)
-    asked = _asked(schema, withheld=withheld, relaxed=relaxed)
-    return asked if fragment is None else {**asked, **fragment}
+    return _asked(schema, withheld=withheld, relaxed=relaxed)
 
 
 def _asked(

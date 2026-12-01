@@ -13,7 +13,6 @@ from django_service_specs import (
     SelectorKind,
     SelectorSpec,
     ServiceSpec,
-    spec_input_schema,
 )
 from docs.examples.declaring import IsSignedIn, NoteRow, notes_of
 from tests.dispatch_app.models import Note
@@ -32,7 +31,6 @@ add_note_spec = ServiceSpec(
     permissions=[IsSignedIn()],
     validator=FormValidator(NoteForm),
     presenter=DataclassPresenter(NoteRow),
-    metadata={"json_schema": {"input": {"title": "Add a note"}}},
 )
 
 list_notes_spec = SelectorSpec(
@@ -42,6 +40,4 @@ list_notes_spec = SelectorSpec(
     reads=Parameters.of(Parameter("search", "string")),
     presenter=DataclassPresenter(NoteRow),
 )
-
-add_note_input = spec_input_schema(add_note_spec)
 # --8<-- [end:portable]

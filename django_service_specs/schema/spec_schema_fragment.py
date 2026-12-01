@@ -23,15 +23,11 @@ def spec_schema_fragment(
 
     A spec declares it as ``metadata["json_schema"]``, a mapping keyed by
     schema phase, ``"input"`` or ``"output"``, each a mapping of JSON Schema
-    keys.
-    [`spec_input_schema`][django_service_specs.schema.spec_input_schema.spec_input_schema],
-    [`spec_caller_input_schema`][django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema]
-    and [`spec_output_schema`][django_service_specs.schema.spec_output_schema.spec_output_schema]
-    merge it over what they derive one top-level key at a time, the fragment
-    winning, so every transport advertises the declaration
-    (test_the_input_fragment_wins_key_by_key,
-    test_the_output_fragment_merges_over_the_paging_envelope). The fragment
-    is a copy, the caller's to change (test_the_fragment_is_a_copy).
+    keys. No schema builder merges it: a transport opts in where it advertises
+    a schema, through
+    [`with_schema_fragment`][django_service_specs.schema.with_schema_fragment.with_schema_fragment],
+    or reads it here to build a schema of its own. The fragment is a copy,
+    the caller's to change (test_the_fragment_is_a_copy).
 
     The whole declaration is checked whichever phase is asked for, so a
     transport reading one phase still refuses a malformed other key

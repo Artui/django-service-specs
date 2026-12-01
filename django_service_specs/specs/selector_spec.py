@@ -176,8 +176,8 @@ class SelectorSpec:
         metadata: A project's own per-operation facts, stored as given and read
             back by its own checks or audit hooks. One key is the kernel's:
             ``"json_schema"``, a mapping keyed by ``"input"`` and ``"output"``
-            whose fragments every schema builder merges over what it derives (see
-            [`spec_schema_fragment`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]).
+            whose fragments a transport merges over the schema it advertises (see
+            [`with_schema_fragment`][django_service_specs.schema.with_schema_fragment.with_schema_fragment]).
     """
 
     kind: SelectorKind

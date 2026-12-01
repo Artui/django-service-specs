@@ -4,7 +4,6 @@ from typing import Any
 
 from django_service_specs.dispatch.relax_partial import relax_partial
 from django_service_specs.schema.parameters_schema import parameters_schema
-from django_service_specs.schema.spec_schema_fragment import spec_schema_fragment
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -56,15 +55,7 @@ def spec_input_schema(
     describing the spec under a context of its own hands that dict, and the
     Validator is asked with it, as ``spec.parameters(call_context=...)`` asks
     (test_a_field_declared_only_to_a_call_is_listed_under_that_call_s_context_alone).
-
-    **Last, the spec's declared input fragment**, its
-    ``metadata["json_schema"]["input"]``, as
-    [`spec_schema_fragment`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]
-    reads it, is merged over the result one top-level key at a time, the
-    fragment winning (test_the_input_fragment_wins_key_by_key).
     """
-    fragment = spec_schema_fragment(spec, "input")
-    compiled = kernel_spec(spec)
-    parameters = relax_partial(compiled, compiled.parameters(call_context=call_context))
-    schema = parameters_schema(parameters, unknown_arguments=unknown_arguments)
-    return schema if fragment is None else {**schema, **fragment}
+    spec = kernel_spec(spec)
+    parameters = relax_partial(spec, spec.parameters(call_context=call_context))
+    return parameters_schema(parameters, unknown_arguments=unknown_arguments)

@@ -11,6 +11,7 @@ from django_service_specs.schema.spec_caller_input_schema import spec_caller_inp
 from django_service_specs.schema.spec_input_schema import spec_input_schema
 from django_service_specs.schema.spec_output_schema import spec_output_schema
 from django_service_specs.schema.spec_schema_fragment import spec_schema_fragment
+from django_service_specs.schema.with_schema_fragment import with_schema_fragment
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
@@ -44,34 +45,47 @@ def test_a_spec_declaring_no_fragment_reads_none() -> None:
     assert spec_schema_fragment(declaring({"output": {"title": "Rows"}}), "input") is None
 
 
-def test_the_input_fragment_reaches_every_input_schema() -> None:
-    spec = declaring({"input": {"description": "Widgets."}})
+def caller(spec: Any, **kwargs: Any) -> dict[str, Any]:
+    return with_schema_fragment(spec_caller_input_schema(spec, **kwargs), spec, "input")
 
-    assert spec_input_schema(spec)["description"] == "Widgets."
-    assert spec_caller_input_schema(spec)["description"] == "Widgets."
+
+def output(spec: Any, **kwargs: Any) -> dict[str, Any] | None:
+    return with_schema_fragment(spec_output_schema(spec, **kwargs), spec, "output")
+
+
+def test_the_builders_never_merge_the_fragment() -> None:
+    plain = listing()
+    spec = declaring({"input": {"properties": {}}, "output": {"type": "object"}})
+
+    assert spec_input_schema(spec) == spec_input_schema(plain)
+    assert spec_caller_input_schema(spec) == spec_caller_input_schema(plain)
+    assert spec_output_schema(spec) == spec_output_schema(plain)
+    assert spec_output_schema(spec, paginate=True) == spec_output_schema(plain, paginate=True)
 
 
 def test_the_input_fragment_wins_key_by_key() -> None:
     """Copied from django-spec-agents: the fragment merges one top-level key at a time."""
-    derived = spec_caller_input_schema(listing(), unknown_arguments=UnknownArguments.REJECT)
+    derived = caller(listing(), unknown_arguments=UnknownArguments.REJECT)
     spec = declaring({"input": {"additionalProperties": True}})
 
-    merged = spec_caller_input_schema(spec, unknown_arguments=UnknownArguments.REJECT)
+    merged = caller(spec, unknown_arguments=UnknownArguments.REJECT)
 
     assert derived["additionalProperties"] is False
     assert merged == {**derived, "additionalProperties": True}
-    assert spec_input_schema(spec) == {**spec_input_schema(listing()), "additionalProperties": True}
+
+
+def test_the_input_fragment_reaches_the_schema() -> None:
+    """Copied from django-spec-agents."""
+    assert caller(declaring({"input": {"description": "Widgets."}}))["description"] == "Widgets."
 
 
 def test_the_merge_is_shallow() -> None:
-    fragment = {"properties": {"x": {"type": "string"}}}
-
-    schema = spec_input_schema(declaring({"input": fragment}))
+    schema = caller(declaring({"input": {"properties": {"x": {"type": "string"}}}}))
 
     assert schema["properties"] == {"x": {"type": "string"}}
 
 
-def test_a_fragment_s_required_is_advertised_as_declared() -> None:
+def test_a_fragment_s_required_stands_as_declared() -> None:
     spec = ServiceSpec(
         service=write,
         permissions=OPEN,
@@ -80,14 +94,13 @@ def test_a_fragment_s_required_is_advertised_as_declared() -> None:
     )
     server = ServerArguments(values={"project": 3})
 
-    schema = spec_caller_input_schema(spec, server_arguments=server)
+    schema = caller(spec, server_arguments=server)
 
     assert schema["required"] == ["project"]
     assert "project" not in schema["properties"]
 
 
-def test_the_caller_schema_orders_keys_as_a_merge_after_the_caller_s_reading() -> None:
-    """Fragment-only keys come after ``required``, as django-spec-agents wrote them."""
+def test_fragment_only_keys_follow_the_derived_keys() -> None:
     reads = Parameters.of(Parameter("q", "string", required=True))
     plain = ServiceSpec(service=write, permissions=OPEN, reads=reads)
     spec = ServiceSpec(
@@ -99,18 +112,24 @@ def test_the_caller_schema_orders_keys_as_a_merge_after_the_caller_s_reading() -
 
     expected = {**spec_caller_input_schema(plain), "title": "Write"}
 
-    assert json.dumps(spec_caller_input_schema(spec)) == json.dumps(expected)
-    assert list(spec_caller_input_schema(spec))[-2:] == ["required", "title"]
+    assert json.dumps(caller(spec)) == json.dumps(expected)
 
 
-def test_a_second_merge_over_the_input_changes_nothing() -> None:
-    spec = declaring({"input": {"title": "List", "required": ["q"]}})
-    fragment = spec_schema_fragment(spec, "input")
-    assert fragment is not None
+def test_a_second_merge_changes_nothing() -> None:
+    spec = declaring({"input": {"title": "List", "required": ["q"]}, "output": {"title": "P"}})
+    once = caller(spec)
+    page = output(spec, paginate=True)
 
-    once = spec_caller_input_schema(spec)
+    assert json.dumps(with_schema_fragment(once, spec, "input")) == json.dumps(once)
+    assert json.dumps(with_schema_fragment(page, spec, "output")) == json.dumps(page)
 
-    assert json.dumps({**once, **fragment}) == json.dumps(once)
+
+def test_the_schema_handed_in_is_left_as_it_was() -> None:
+    schema = {"type": "object", "properties": {}}
+
+    with_schema_fragment(schema, declaring({"input": {"title": "T"}}), "input")
+
+    assert schema == {"type": "object", "properties": {}}
 
 
 def test_the_output_fragment_merges_over_the_paging_envelope() -> None:
@@ -122,34 +141,15 @@ def test_the_output_fragment_merges_over_the_paging_envelope() -> None:
         }
     )
 
-    schema = spec_output_schema(spec, paginate=True)
+    schema = output(spec, paginate=True)
 
     assert schema is not None
     assert schema["description"] == "A page of widgets."
     assert schema["required"] == ["items"]
     assert set(schema["properties"]) == {"items", "page", "totalPages", "hasNext"}
     assert "title" not in schema
-    assert spec_caller_input_schema(spec)["title"] == "List widgets"
-    assert "description" not in spec_caller_input_schema(spec)
-
-
-def test_the_output_fragment_merges_over_an_unpaged_list() -> None:
-    schema = spec_output_schema(declaring({"output": {"description": "Rows."}}))
-
-    assert schema is not None
-    assert schema["type"] == "array"
-    assert schema["description"] == "Rows."
-    assert "description" not in schema["items"]
-
-
-def test_a_second_merge_over_the_paged_output_changes_nothing() -> None:
-    spec = declaring({"output": {"description": "A page.", "required": ["items"]}})
-    fragment = spec_schema_fragment(spec, "output")
-    once = spec_output_schema(spec, paginate=True)
-    assert fragment is not None
-    assert once is not None
-
-    assert json.dumps({**once, **fragment}) == json.dumps(once)
+    assert caller(spec)["title"] == "List widgets"
+    assert "description" not in caller(spec)
 
 
 def test_an_output_fragment_never_conjures_a_schema() -> None:
@@ -160,14 +160,14 @@ def test_an_output_fragment_never_conjures_a_schema() -> None:
         metadata={"json_schema": {"output": {"description": "Nothing."}}},
     )
 
-    assert spec_output_schema(spec) is None
+    assert output(spec) is None
 
 
-def test_a_malformed_fragment_is_refused_on_a_spec_declaring_no_output() -> None:
+def test_a_malformed_fragment_is_refused_over_a_none_schema() -> None:
     spec = ServiceSpec(service=write, permissions=OPEN, metadata={"json_schema": "nope"})
 
     with pytest.raises(ImproperlyConfigured, match=r"must be a mapping keyed by schema phase"):
-        spec_output_schema(spec)
+        with_schema_fragment(None, spec, "output")
 
 
 def test_a_fragment_that_is_not_a_mapping_is_refused() -> None:
@@ -179,7 +179,7 @@ def test_a_fragment_that_is_not_a_mapping_is_refused() -> None:
             r"phase \('input' / 'output'\); got str\.$"
         ),
     ):
-        spec_input_schema(declaring("not a mapping"))
+        caller(declaring("not a mapping"))
 
 
 @pytest.mark.parametrize(
@@ -201,7 +201,7 @@ def test_a_fragment_that_is_not_a_mapping_is_refused() -> None:
 def test_a_malformed_phase_is_refused(declared: Any, refusal: str) -> None:
     """Copied from django-spec-agents, less the toolset's tool-name prefix."""
     with pytest.raises(ImproperlyConfigured, match=rf"^{refusal}"):
-        spec_output_schema(declaring(declared))
+        output(declaring(declared))
 
 
 def test_the_unknown_phase_refusal_names_each_key_and_both_phases() -> None:
@@ -230,30 +230,28 @@ def test_the_refusal_names_a_spec_source_as_handed_in() -> None:
     source = Foreign(compiled=declaring("nope"))
 
     with pytest.raises(ImproperlyConfigured, match=r"^Foreign\.metadata\['json_schema'\]"):
-        spec_caller_input_schema(source)
+        caller(source)
     with pytest.raises(ImproperlyConfigured, match=r"^Foreign\.metadata\['json_schema'\]"):
-        spec_input_schema(source)
-    with pytest.raises(ImproperlyConfigured, match=r"^Foreign\.metadata\['json_schema'\]"):
-        spec_output_schema(source)
+        output(source)
 
 
 def test_a_spec_source_s_fragment_is_merged() -> None:
     source = Foreign(compiled=declaring({"input": {"title": "T"}, "output": {"title": "O"}}))
-    output = spec_output_schema(source)
+    merged = output(source)
 
-    assert spec_caller_input_schema(source)["title"] == "T"
-    assert output is not None
-    assert output["title"] == "O"
+    assert caller(source)["title"] == "T"
+    assert merged is not None
+    assert merged["title"] == "O"
 
 
 def test_the_fragment_is_a_copy() -> None:
     declared = {"input": {"properties": {"x": {"type": "string"}}}}
     spec = declaring(declared)
 
-    spec_input_schema(spec)["properties"]["x"]["type"] = "integer"
+    caller(spec)["properties"]["x"]["type"] = "integer"
     fragment = spec_schema_fragment(spec, "input")
     assert fragment is not None
     fragment["properties"]["x"]["type"] = "number"
 
     assert declared["input"]["properties"]["x"] == {"type": "string"}
-    assert spec_input_schema(spec)["properties"]["x"] == {"type": "string"}
+    assert caller(spec)["properties"]["x"] == {"type": "string"}
