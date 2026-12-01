@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-01
+
 ### Added
 - **`PermissionCheckDenied.stage` names the question a check refused at**, a
   `DenialStage`: `"caller"` from `authorize` (`has_permission`), `"target"` from
@@ -3040,7 +3042,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/Artui/django-service-specs/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/django-service-specs/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/Artui/django-service-specs/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/Artui/django-service-specs/compare/v0.35.0...v0.36.0
