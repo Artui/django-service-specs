@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable, Mapping
+from types import SimpleNamespace
 from typing import Any, Final
 
 from django.core.exceptions import ImproperlyConfigured
+from typing_extensions import Format, get_annotations, get_type_hints
 
 from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
@@ -119,3 +121,21 @@ def pool_kwargs(fn: Callable[..., Any], pool: Mapping[str, Any]) -> dict[str, An
         param.name for param in inspect.signature(fn).parameters.values() if param.kind in _NAMED
     }
     return {**{name: entries[name] for name in sorted(declared & CALL_SEEDS)}, **kwargs}
+
+
+def resolve_annotation(
+    annotation: Any, namespace: dict[str, Any], local: dict[str, Any] | None = None
+) -> Any:
+    """``annotation`` evaluated in ``namespace`` the way ``get_type_hints`` evaluates one."""
+    holder = SimpleNamespace(__annotations__={"value": annotation})
+    return get_type_hints(holder, globalns=namespace, localns=local)["value"]
+
+
+def return_unresolved(provider: Callable[..., Any]) -> bool:
+    """Whether ``provider``'s return annotation cannot be read or does not resolve yet."""
+    try:
+        returned = get_annotations(provider, format=Format.FORWARDREF).get("return")
+        resolve_annotation(returned, getattr(inspect.unwrap(provider), "__globals__", {}))
+    except Exception:
+        return True
+    return False

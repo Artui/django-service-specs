@@ -12,7 +12,7 @@ from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
-from django_service_specs.pool.utils import required_keywords
+from django_service_specs.pool.utils import required_keywords, return_unresolved
 from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
 from django_service_specs.types.unset import UNSET
 from django_service_specs.types.utils import (
@@ -123,7 +123,7 @@ def warn_untyped_provider(
     also_takes: Callable[..., Any] | None = None,
 ) -> None:
     """Warn when untyped ``provider`` relaxes a required read it and ``also_takes`` do not take."""
-    if provider is None or provider_keys(provider) is not None:
+    if provider is None or provider_keys(provider) is not None or return_unresolved(provider):
         return
     taken = _takes(provider) | _takes(also_takes)
     relaxed = sorted(

@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import sys
 import warnings
 from collections.abc import Callable
 from typing import Any, TypedDict
+
+import pytest
 
 from django_service_specs import spec_caller_input_schema, spec_input_schema
 from django_service_specs.parameters.parameters import Parameter, Parameters
@@ -129,3 +132,28 @@ def test_the_reads_it_names_are_those_the_caller_schema_stops_requiring() -> Non
     declared = set(spec_input_schema(built[0])["required"])
     asked = set(spec_caller_input_schema(built[0]).get("required", ()))
     assert named == declared - asked == {"pk", "note"}
+
+
+def _later(view: Any, request: Any) -> _Later:  # noqa: F821
+    return {"pk": 1}
+
+
+def test_a_typed_dict_return_that_resolves_only_later_does_not_warn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    caught = _untyped_warnings(lambda: _target(kwargs=_later))
+    monkeypatch.setitem(vars(sys.modules[__name__]), "_Later", _Fills)
+    assert caught == []
+    assert "pk" not in spec_caller_input_schema(_target(kwargs=_later)).get("required", ())
+
+
+def _spelled(view: Any, request: Any) -> "dict[str, Any]":  # noqa: UP037
+    return {}
+
+
+def test_a_string_annotation_that_resolves_to_a_plain_dict_still_warns() -> None:
+    assert len(_untyped_warnings(lambda: _target(kwargs=_spelled))) == 1
+
+
+def test_a_builtin_with_no_annotations_still_warns() -> None:
+    assert len(_untyped_warnings(lambda: _target(kwargs=dict))) == 1
