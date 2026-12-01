@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now warns, naming the spec, the provider and those reads, and saying to annotate the
   return as a `TypedDict`. A `UserWarning`, exported from the root and
   `django_service_specs.specs`; the semantics are unchanged.
+- **`spoken_choices(payload, projection)` replaces each choice's stored value with its
+  display, for a person to read.** The walk `project_payload` used to do, at every nested
+  depth and member by member in an array; a `HANDLE` and a formatted field keep what they
+  hold. A human-facing transport calls it after `project_payload`; an agent's payload never
+  goes through it.
 
 ### Changed
 - **The agent projection keeps a choice's stored value; the display moves to the schema.**
@@ -39,8 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   send it to another whose input declares the same choices; before, the display it read
   was refused there as not one of the available choices. Applies to every choice, marked
   or not. django-spec-mcp and django-spec-agents output now carries stored values where it
-  carried displays, with the display in the output schema's `title`. REST and HTML, which
-  never projected, are unchanged.
+  carried displays, with the display in the output schema's `title`. A transport whose
+  reader is a person calls the new `spoken_choices(payload, projection)` after
+  `project_payload` to show displays: django-spec-html's pages did get displays from
+  `project_payload`, and show stored values until it does. REST, which never projected, is
+  unchanged.
 
 ## [0.38.0] — 2026-11-24
 

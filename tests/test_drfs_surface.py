@@ -627,6 +627,8 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         "PermissionCheckDenied",
         # The question a check's denial was asked at, read off that denial.
         "DenialStage",
+        # A choice's display for a person, after the agent projection kept its value.
+        "spoken_choices",
         # Readers of a partial input, for a service's own code: the mutation
         # helpers already drop UNSET, and djangorestframework-services neither
         # wraps nor re-exports them.

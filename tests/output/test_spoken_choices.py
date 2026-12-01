@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+
+import pytest
+
+import django_service_specs
+from django_service_specs.output.audience_projection import AudienceProjection
+from django_service_specs.output.field_marking import FieldMarking
+from django_service_specs.output.project_payload import project_payload
+from django_service_specs.types.value_formatter import ValueFormatter
+from tests.output.test_project_payload import invoice_projection
+from tests.output.utils import ROW
+
+LABELS = {"PENDING_REVIEW": "Awaiting review"}
+SHOUTED = ValueFormatter(lambda value: str(value).upper(), produces="string")
+
+
+def speak(payload: Any, projection: AudienceProjection) -> Any:
+    return django_service_specs.spoken_choices(payload, projection)
+
+
+def test_speaks_each_choice_of_the_projected_row_at_every_depth() -> None:
+    projection = invoice_projection()
+
+    assert speak(project_payload(ROW, projection), projection) == {
+        "id": 7,
+        "number": "INV-1",
+        "status": "Awaiting review",
+        "kind": "PAID",
+        "tags": ["Awaiting review", "Paid"],
+        "lines": [{"sku": "S1"}],
+        "customer": {"name": "Ada"},
+        "priority": "Low",
+        "urgency": None,
+        "note": "hi",
+    }
+
+
+def test_leaves_the_payload_it_was_given_alone() -> None:
+    payload = deepcopy(ROW)
+
+    speak(payload, invoice_projection())
+
+    assert payload == ROW
+
+
+def test_speaks_each_row_of_a_list() -> None:
+    projection = AudienceProjection(choice_labels={"status": LABELS})
+
+    assert (
+        speak([{"status": "PENDING_REVIEW"}] * 2, projection) == [{"status": "Awaiting review"}] * 2
+    )
+
+
+def test_a_field_with_no_labels_and_an_unknown_value_pass_through() -> None:
+    projection = AudienceProjection(choice_labels={"status": LABELS})
+
+    assert speak({"status": "VOID", "other": "PENDING_REVIEW"}, projection) == {
+        "status": "VOID",
+        "other": "PENDING_REVIEW",
+    }
+
+
+@pytest.mark.parametrize(
+    "value",
+    [["PENDING_REVIEW"], ("PENDING_REVIEW",), {"PENDING_REVIEW"}, frozenset({"PENDING_REVIEW"})],
+    ids=["list", "tuple", "set", "frozenset"],
+)
+def test_each_member_of_a_collection_is_spoken(value: Any) -> None:
+    projection = AudienceProjection(choice_labels={"tags": LABELS})
+
+    assert speak({"tags": value}, projection) == {"tags": ["Awaiting review"]}
+
+
+def test_a_handle_keeps_its_value() -> None:
+    projection = AudienceProjection(
+        fields={"kind": FieldMarking.handle()}, choice_labels={"kind": LABELS}
+    )
+
+    assert speak({"kind": "PENDING_REVIEW"}, projection) == {"kind": "PENDING_REVIEW"}
+
+
+def test_a_formatted_field_keeps_what_its_formatter_produced() -> None:
+    projection = AudienceProjection(
+        fields={"status": FieldMarking.formatted(SHOUTED)},
+        choice_labels={"status": {"PENDING_REVIEW": "Awaiting review"}},
+    )
+
+    assert speak({"status": "PENDING_REVIEW"}, projection) == {"status": "PENDING_REVIEW"}
+
+
+def test_a_nested_projection_wins_over_labels_on_the_same_name() -> None:
+    projection = AudienceProjection(
+        choice_labels={"line": LABELS},
+        nested={"line": AudienceProjection(choice_labels={"state": LABELS})},
+    )
+
+    assert speak({"line": {"state": "PENDING_REVIEW"}}, projection) == {
+        "line": {"state": "Awaiting review"}
+    }
+
+
+def test_an_empty_projection_returns_the_payload_itself() -> None:
+    payload = {"status": "PENDING_REVIEW"}
+
+    assert speak(payload, AudienceProjection()) is payload
+
+
+@pytest.mark.parametrize("payload", [None, "text", 3])
+def test_a_payload_that_is_not_an_object_passes_through(payload: Any) -> None:
+    projection = AudienceProjection(choice_labels={"status": LABELS})
+
+    assert speak(payload, projection) == payload

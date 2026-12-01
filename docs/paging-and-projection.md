@@ -123,7 +123,15 @@ passes the choices check. A display-only value would be refused there as
 displays.
 
 This holds for every choice, marked or not; a `HANDLE` is not needed to keep
-one sendable. A formatted field is the exception, since its formatter decides
+one sendable.
+
+A transport whose reader is a person, a rendered page rather than a model,
+shows the display instead. It calls
+[`spoken_choices`][django_service_specs.output.spoken_choices.spoken_choices]
+on what `project_payload` returned, which replaces each choice's value with
+its display at every depth, an array member by member, and leaves a `HANDLE`
+and a formatted field as they are. Never on a payload an agent reads: no
+tool accepts a display as input. A formatted field is the exception, since its formatter decides
 what is served, so a field another tool takes as input is not formatted.
 
 ## Formatting a value

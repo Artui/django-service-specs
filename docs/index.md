@@ -46,16 +46,16 @@ into one, and a test fails if core imports anything classified outside it:
   [management command](commands.md) is
   [django-spec-cli](https://artui.github.io/django-spec-cli/).
 
-**Where the transports stand.**
-[`djangorestframework-services`](https://github.com/Artui/djangorestframework-services)
-depends on this package, never the reverse: its `ServiceSpec` is the DRF
-adapter over this kernel. The family's MCP server and Pydantic AI toolset reach
-specs through it today, so both still require DRF. What they read off a spec
-besides dispatch is here - see [affordances](affordances.md) and
-[paging and projection](paging-and-projection.md) - and transport
-distributions that read kernel specs with no DRF at all are planned. Until then
-a project without DRF dispatches its specs from its own views, commands, tasks
-and agent tools.
+**Where the transports stand.** Each is a distribution of its own over this
+kernel: [django-spec-rest](https://artui.github.io/django-spec-rest/) serves a
+spec over DRF, [django-spec-html](https://artui.github.io/django-spec-html/) as
+pages and plain-Django JSON views,
+[django-spec-cli](https://artui.github.io/django-spec-cli/) as management
+commands, [django-spec-mcp](https://artui.github.io/django-spec-mcp/) as MCP
+tools and [django-spec-agents](https://artui.github.io/django-spec-agents/) as
+Pydantic AI tools. Only django-spec-rest imports DRF. What the agent transports
+read off a spec besides dispatch is here - see [affordances](affordances.md)
+and [paging and projection](paging-and-projection.md).
 
 ## Install
 

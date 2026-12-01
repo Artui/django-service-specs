@@ -88,6 +88,7 @@ from django_service_specs.output.output import Output, OutputField
 from django_service_specs.output.presentation_context import PresentationContext
 from django_service_specs.output.presenter import Presenter
 from django_service_specs.output.project_payload import project_payload
+from django_service_specs.output.spoken_choices import spoken_choices
 from django_service_specs.parameters.check_arguments import check_arguments
 from django_service_specs.parameters.clean_held_to_their_columns import (
     clean_held_to_their_columns,
@@ -387,6 +388,7 @@ __all__ = [
     "spec_description",
     "spec_input_schema",
     "spec_output_schema",
+    "spoken_choices",
     "string_lengths",
     "supplied_fields",
     "sync_answer",

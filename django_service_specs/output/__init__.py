@@ -6,6 +6,7 @@ from django_service_specs.output.output import Output, OutputField
 from django_service_specs.output.presentation_context import PresentationContext
 from django_service_specs.output.presenter import Presenter
 from django_service_specs.output.project_payload import project_payload
+from django_service_specs.output.spoken_choices import spoken_choices
 
 __all__ = [
     "AudienceProjection",
@@ -17,4 +18,5 @@ __all__ = [
     "Presenter",
     "annotate_output_schema",
     "project_payload",
+    "spoken_choices",
 ]
