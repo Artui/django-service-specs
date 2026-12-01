@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`PAGING_ARGUMENTS` and `PORTABLE_NAME` name what a spec needs to run on every transport.**
+  `PAGING_ARGUMENTS` is `frozenset({"page", "limit"})`, the argument names a list read cannot
+  declare on the MCP and agent transports; `PORTABLE_NAME` is the pattern
+  `^[a-zA-Z0-9_-]{1,64}$` an agent tool name must match. Both are importable from
+  `django_service_specs`. Nothing is enforced here: `SpecRegistry.register` still accepts any
+  name, and the rule stays at the transports that need it.
+
 ## [0.39.0] — 2026-12-01
 
 ### Added
