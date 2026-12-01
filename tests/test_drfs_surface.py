@@ -640,6 +640,8 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # this package, and djangorestframework-services neither wraps nor
         # re-exports them.
         "TRANSPORT_KEY",
+        "PAGING_ARGUMENTS",
+        "PORTABLE_NAME",
         "build_call_context",
         "call_transport",
         # A transport's pool under its call's context: the transports use it from

@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with django-spec-agents' messages, whenever either phase is read.
 - **`spec_schema_fragment(spec, phase)`** is that read, a copy the caller may change, for
   a transport building a schema of its own.
+- **`PAGING_ARGUMENTS` and `PORTABLE_NAME` name what a spec needs to run on every transport.**
+  `PAGING_ARGUMENTS` is `frozenset({"page", "limit"})`, the argument names a list read cannot
+  declare on the MCP and agent transports; `PORTABLE_NAME` is the pattern
+  `^[a-zA-Z0-9_-]{1,64}$` an agent tool name must match. Both are importable from
+  `django_service_specs`. Nothing is enforced here: `SpecRegistry.register` still accepts any
+  name, and the rule stays at the transports that need it.
 
 ### Known pairing
 - **django-spec-agents 0.31.0 merges the fragment a second time** over what these

@@ -177,6 +177,8 @@ from django_service_specs.types.is_supplied import is_supplied
 from django_service_specs.types.json_schema_registry import JsonSchemaRegistry
 from django_service_specs.types.no_input import NoInput
 from django_service_specs.types.output_page import OutputPage
+from django_service_specs.types.paging_arguments import PAGING_ARGUMENTS
+from django_service_specs.types.portable_name import PORTABLE_NAME
 from django_service_specs.types.progress_reporter import ProgressReporter
 from django_service_specs.types.provider_keys import ProviderKeys
 from django_service_specs.types.refusal_finding import RefusalFinding
@@ -207,6 +209,8 @@ __all__ = [
     "DEFAULT_POOL_SEEDS",
     "NON_FIELD_ERRORS",
     "NON_FIELD_KEYS",
+    "PAGING_ARGUMENTS",
+    "PORTABLE_NAME",
     "REFUSALS",
     "RESERVED_POOL_SEEDS",
     "TRANSPORT_KEY",
