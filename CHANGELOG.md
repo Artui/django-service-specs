@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`spec_description(spec)` reads a spec's docstring.** It compiles `spec` with
+  `kernel_spec` and returns `inspect.getdoc` of its selector or service, stripped, or
+  `None` when there is no docstring or only whitespace.
+
 ## [0.38.0] — 2026-11-24
 
 ### Added
