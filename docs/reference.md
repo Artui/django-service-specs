@@ -38,6 +38,7 @@ output format is `SPEC_CLI_OUTPUT`, read by
 ::: django_service_specs.specs.spec_source.SpecSource
 ::: django_service_specs.specs.kernel_spec.kernel_spec
 ::: django_service_specs.specs.spec_description.spec_description
+::: django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning
 
 ## Parameters
 

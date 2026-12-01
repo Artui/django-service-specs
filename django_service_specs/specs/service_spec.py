@@ -24,6 +24,7 @@ from django_service_specs.specs.utils import (
     check_providers,
     check_reserved,
     describe,
+    warn_untyped_provider,
 )
 from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.affordance_declarer import AffordanceDeclarer
@@ -321,6 +322,13 @@ class ServiceSpec(AffordanceDeclarer):
             self, "preconditions", check_preconditions(self.preconditions, label=label)
         )
         check_metadata(self.metadata, label=label)
+        warn_untyped_provider(
+            self.service,
+            self.kwargs,
+            self.reads,
+            label=f"{label}.kwargs",
+            also_takes=self.input_data,
+        )
 
     def derive(self, **changes: object) -> Self:
         """A new spec of this class with the named fields replaced, and every other one this spec's.

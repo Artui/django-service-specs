@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable, Mapping
-from typing import Any, Final
+from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import IntegerField
@@ -19,22 +19,10 @@ from django_service_specs.parameters.utils import (
     integer_range_refusal,
     path_column,
 )
-from django_service_specs.pool.utils import pool_kwargs
+from django_service_specs.pool.utils import pool_kwargs, required_keywords
 from django_service_specs.selectors.is_queryset import is_queryset
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.types.utils import CALL_CONTEXT
-
-_NAMED: Final = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
-"""The parameter kinds a pool fills by name, and so the only ones it can leave unfilled."""
-
-
-def required_keywords(fn: Callable[..., Any]) -> tuple[str, ...]:
-    """The parameters of ``fn`` a pool must fill, in signature order: by name, with no default."""
-    return tuple(
-        name
-        for name, param in inspect.signature(fn).parameters.items()
-        if param.kind in _NAMED and param.default is inspect.Parameter.empty
-    )
 
 
 def call_keywords(

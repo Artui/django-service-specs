@@ -64,6 +64,7 @@ class TestInference:
         spec = service().derive(instance_selector_spec=target(PK, TENANT, kwargs=declining))
         assert link_bindings(listing({"rename": spec})) == {"rename": {"pk": "id"}}
 
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_a_read_an_untyped_provider_requires_is_required(self) -> None:
         spec = service().derive(instance_selector_spec=target(PK, TENANT, kwargs=needs_pk))
         assert link_bindings(listing({"rename": spec})) == {"rename": {"pk": "id"}}

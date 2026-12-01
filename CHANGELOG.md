@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`spec_description(spec)` reads a spec's docstring.** It compiles `spec` with
   `kernel_spec` and returns `inspect.getdoc` of its selector or service, stripped, or
   `None` when there is no docstring or only whitespace.
+- **`UntypedProviderWarning` warns when an untyped `kwargs` provider makes a read
+  optional.** A provider whose return is not a `TypedDict` (no annotation, a plain `dict`,
+  `dict[str, Any]`, a lambda) may fill any read of its seat, so dispatch does not demand
+  those reads and an MCP or agent caller's schema leaves them out of `required`: a
+  `(view, request) -> dict[str, Any]` provider on a target selector dropped `pk`, and
+  the caller that omitted it was refused. Building a `ServiceSpec` or `SelectorSpec`
+  with such a provider beside a read that is required with no default, and that the
+  provider (or, on a service spec's own reads, its `input_data`) does not take by name,
+  now warns, naming the spec, the provider and those reads, and saying to annotate the
+  return as a `TypedDict`. A `UserWarning`, exported from the root and
+  `django_service_specs.specs`; the semantics are unchanged.
 
 ### Changed
 - **The agent projection keeps a choice's stored value; the display moves to the schema.**

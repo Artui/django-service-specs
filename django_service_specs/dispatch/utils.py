@@ -42,13 +42,14 @@ from django_service_specs.pool.seeded_pool import seeded_pool
 from django_service_specs.pool.utils import (
     deferred_progress,
     only_seeds,
+    required_keywords,
     resolve_progress,
     resolve_provider,
 )
 from django_service_specs.selectors.is_queryset import is_queryset
 from django_service_specs.selectors.materialize_retrieve import materialize_retrieve
 from django_service_specs.selectors.run_selector import run_selector
-from django_service_specs.selectors.utils import apply_shaping, call_keywords, required_keywords
+from django_service_specs.selectors.utils import apply_shaping, call_keywords
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.is_async import is_async

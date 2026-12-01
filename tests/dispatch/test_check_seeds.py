@@ -1342,6 +1342,7 @@ class TestAnOptionalReadTheCallableRequires:
             pytest.param(Parameter("limit", "integer"), {"kwargs": _untyped}, id="untyped"),
         ],
     )
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_one_something_else_fills_is_not(
         self, limit: Parameter, keywords: dict[str, Any]
     ) -> None:
@@ -1571,6 +1572,7 @@ class TestAPositionalOnlyParameterOnTheOtherSeats:
         assert _NOTHING_FILLS not in refused
 
     @pytest.mark.parametrize(("build", "name", "arguments"), _POSITIONAL_BESIDE)
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_dispatch_fails_every_call_beside_what_the_third_leaves_to_it(
         self, build: Callable[[], Any], name: str, arguments: dict[str, Any]
     ) -> None:
@@ -1578,6 +1580,7 @@ class TestAPositionalOnlyParameterOnTheOtherSeats:
             dispatch(build(), principal=make_user("ada"), arguments=arguments)
 
     @pytest.mark.parametrize(("build", "name", "arguments"), _POSITIONAL_BESIDE)
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_it_is_refused_beside_a_validator_or_an_untyped_provider(
         self, build: Callable[[], Any], name: str, arguments: dict[str, Any]
     ) -> None:
@@ -2071,6 +2074,7 @@ class TestAnArrayReadWithNoItems:
         [_fills_pks, _may_fill_pks, _untyped],
         ids=["fills", "may-decline", "untyped"],
     )
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_a_keyword_a_provider_fills_or_may_fill_is_not(
         self, provider: Callable[..., Any]
     ) -> None:

@@ -499,6 +499,27 @@ docs/examples/declaring_writes.py:required_read
 reads and never another provider's answer, so `project` can only come from the
 caller.
 
+An untyped provider therefore makes every other read of its seat optional: the
+shape check does not demand it, and
+[`spec_caller_input_schema`][django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema],
+the schema MCP and agent callers are handed, offers it without requiring it, so
+a caller that leaves out a target selector's `pk` is refused only once the
+provider has answered. Building a `ServiceSpec` or `SelectorSpec` whose `kwargs`
+is untyped beside a read that is required with no default, and that the
+provider does not take by name, warns with
+[`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning],
+naming the spec, the provider and those reads. Annotate the return as a
+`TypedDict` naming the keys it fills, or take the read by name as
+`project_scope` does. Where the reach is intended, silence it:
+
+```python
+import warnings
+
+from django_service_specs import UntypedProviderWarning
+
+warnings.filterwarnings("ignore", category=UntypedProviderWarning)
+```
+
 [`server_owned_keys`][django_service_specs.specs.server_owned_keys.server_owned_keys]
 gathers what every provider of a spec fills, with the seeds' names, and
 [`provider_reached`][django_service_specs.dispatch.provider_reached.provider_reached]

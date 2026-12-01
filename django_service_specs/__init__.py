@@ -161,6 +161,7 @@ from django_service_specs.specs.server_owned_keys import server_owned_keys
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.specs.spec_description import spec_description
 from django_service_specs.specs.spec_source import SpecSource
+from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
 from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.build_call_context import build_call_context
 from django_service_specs.types.call_transport import call_transport
@@ -287,6 +288,7 @@ __all__ = [
     "UnknownArguments",
     "Unrestricted",
     "UnsetType",
+    "UntypedProviderWarning",
     "UpdateService",
     "Validated",
     "ValidationContext",

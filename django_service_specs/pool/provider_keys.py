@@ -3,11 +3,12 @@ from __future__ import annotations
 import inspect
 import sys
 from collections.abc import Callable, Mapping
-from types import SimpleNamespace, UnionType
+from types import UnionType
 from typing import Annotated, Any, TypeVar, Union, get_args, get_origin
 
-from typing_extensions import Format, get_annotations, get_type_hints
+from typing_extensions import Format, get_annotations
 
+from django_service_specs.pool.utils import resolve_annotation
 from django_service_specs.types.provider_keys import ProviderKeys
 from django_service_specs.types.unset import UnsetType
 
@@ -118,7 +119,7 @@ def provider_keys(
     if provider is None:
         return ProviderKeys(frozenset(), frozenset())
     try:
-        returned = _resolve(
+        returned = resolve_annotation(
             get_annotations(provider, format=Format.FORWARDREF).get("return"),
             getattr(inspect.unwrap(provider), "__globals__", {}),
         )
@@ -155,7 +156,7 @@ def _may_decline(
 ) -> bool:
     """Whether a key annotated ``annotation`` may come back ``UNSET``; ``True`` if unreadable."""
     try:
-        value = _resolve(annotation, namespace, type_parameters)
+        value = resolve_annotation(annotation, namespace, type_parameters)
     except Exception:
         return True
     return _admits_unset(value, bindings)
@@ -188,14 +189,6 @@ def _substitute(argument: Any, bindings: Mapping[Any, Any]) -> Any:
         return bindings[argument]
     parameters = getattr(argument, "__parameters__", ())
     return argument[tuple(bindings[p] for p in parameters)] if parameters else argument
-
-
-def _resolve(
-    annotation: Any, namespace: dict[str, Any], local: dict[str, Any] | None = None
-) -> Any:
-    """``annotation`` evaluated in ``namespace`` the way ``get_type_hints`` evaluates one."""
-    holder = SimpleNamespace(__annotations__={"value": annotation})
-    return get_type_hints(holder, globalns=namespace, localns=local)["value"]
 
 
 def _admits_unset(annotation: Any, bindings: Mapping[Any, Any]) -> bool:

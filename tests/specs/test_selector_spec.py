@@ -485,6 +485,7 @@ class TestDerive:
         assert derived.reads == Parameters.of(offset, Parameter("title", "string"))
         assert derived == listing(reads=Parameters.of(offset), filter_set=TitleFilter)
 
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
     def test_every_field_it_does_not_name_is_the_base_s_own(self) -> None:
         # With no filter set the constructor rebuilds nothing.
         base = listing(

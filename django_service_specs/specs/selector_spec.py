@@ -23,6 +23,7 @@ from django_service_specs.specs.utils import (
     check_presenter,
     check_providers,
     check_reserved,
+    warn_untyped_provider,
 )
 from django_service_specs.types.affordance_declarer import AffordanceDeclarer
 from django_service_specs.types.selector_kind import SelectorKind
@@ -244,6 +245,7 @@ class SelectorSpec:
             self, "preconditions", check_preconditions(self.preconditions, label=label)
         )
         check_metadata(self.metadata, label=label)
+        warn_untyped_provider(self.selector, self.kwargs, self.reads, label=f"{label}.kwargs")
 
     def derive(self, **changes: object) -> Self:
         """A new spec of this class with the named fields replaced, and every other one this spec's.

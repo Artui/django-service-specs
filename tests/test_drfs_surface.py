@@ -456,6 +456,7 @@ SURFACE: dict[str, Pin] = {
     "ProviderKeys": Pin("types.provider_keys", signature="filled, declinable", bases=(tuple,)),
     "UNSET": Pin("types.unset", instance_of="UnsetType"),
     "UnsetType": Pin("types.unset"),
+    "UntypedProviderWarning": Pin("specs.untyped_provider_warning", bases=(UserWarning,)),
     "ValueFormatter": Pin(
         "types.value_formatter",
         signature="render, produces, schema=",

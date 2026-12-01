@@ -47,7 +47,10 @@ from tests.dispatch.utils import (
 )
 from tests.dispatch_app.models import Note
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning"),
+]
 
 LIST = SelectorKind.LIST
 RETRIEVE = SelectorKind.RETRIEVE
