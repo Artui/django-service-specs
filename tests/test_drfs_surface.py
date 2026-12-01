@@ -387,6 +387,8 @@ SURFACE: dict[str, Pin] = {
         "schema.spec_output_schema",
         "spec, *, paginate=, projection=, handle_description=, include_total=",
     ),
+    "spec_schema_fragment": _fn("schema.spec_schema_fragment", "spec, phase"),
+    "with_schema_fragment": _fn("schema.with_schema_fragment", "schema, spec, phase"),
     # --- selectors ----------------------------------------------------------------------------
     "Selector": _protocol("selectors.selector", "(*args, **kwargs)"),
     "AsyncSelector": _protocol("selectors.async_selector", "(*args, **kwargs)"),
@@ -639,6 +641,8 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # this package, and djangorestframework-services neither wraps nor
         # re-exports them.
         "TRANSPORT_KEY",
+        "PAGING_ARGUMENTS",
+        "PORTABLE_NAME",
         "build_call_context",
         "call_transport",
         # A transport's pool under its call's context: the transports use it from

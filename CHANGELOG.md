@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] — 2026-12-01
+
+### Added
+- **`with_schema_fragment(schema, spec, phase)` merges a spec's declared
+  `metadata["json_schema"]` fragment over a schema a transport advertises.** A spec
+  declares it as a mapping keyed by `"input"` and `"output"`, each a mapping of JSON Schema
+  keys, as django-spec-agents reads it today. The merge is shallow, one top-level key at a
+  time, the fragment winning; a `None` schema stays `None`, and merging twice changes
+  nothing. It is opt-in: `spec_input_schema`, `spec_caller_input_schema` and
+  `spec_output_schema` are unchanged and never merge it, so a transport's options, required
+  arguments and result handling still read the declaration alone, and each transport
+  applies the fragment where it advertises once it raises its floor.
+- **`spec_schema_fragment(spec, phase)`** reads and checks the fragment, a copy the caller
+  may change. A `json_schema` that is not a mapping, a key other than `"input"` or
+  `"output"`, or a phase that is not a mapping is `ImproperlyConfigured`, with
+  django-spec-agents' messages, whenever either phase is read.
+- **`PAGING_ARGUMENTS` and `PORTABLE_NAME` name what a spec needs to run on every transport.**
+  `PAGING_ARGUMENTS` is `frozenset({"page", "limit"})`, the argument names a list read cannot
+  declare on the MCP and agent transports; `PORTABLE_NAME` is the pattern
+  `^[a-zA-Z0-9_-]{1,64}$` an agent tool name must match. Both are importable from
+  `django_service_specs`. Nothing is enforced here: `SpecRegistry.register` still accepts any
+  name, and the rule stays at the transports that need it.
+- **A page on portable specs.** It lists the seats a spec declares to run unchanged on every transport, with a runnable example, and the limits no transport removes, each naming the transports it applies to.
+
 ## [0.39.0] — 2026-12-01
 
 ### Added
@@ -3042,7 +3066,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/Artui/django-service-specs/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/Artui/django-service-specs/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/django-service-specs/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/Artui/django-service-specs/compare/v0.36.0...v0.37.0

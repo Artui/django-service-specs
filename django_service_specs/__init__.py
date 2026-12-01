@@ -132,6 +132,8 @@ from django_service_specs.schema.registered_fragment import registered_fragment
 from django_service_specs.schema.spec_caller_input_schema import spec_caller_input_schema
 from django_service_specs.schema.spec_input_schema import spec_input_schema
 from django_service_specs.schema.spec_output_schema import spec_output_schema
+from django_service_specs.schema.spec_schema_fragment import spec_schema_fragment
+from django_service_specs.schema.with_schema_fragment import with_schema_fragment
 from django_service_specs.selectors.amaterialize_retrieve import amaterialize_retrieve
 from django_service_specs.selectors.arun_selector import arun_selector
 from django_service_specs.selectors.async_selector import AsyncSelector
@@ -176,6 +178,8 @@ from django_service_specs.types.is_supplied import is_supplied
 from django_service_specs.types.json_schema_registry import JsonSchemaRegistry
 from django_service_specs.types.no_input import NoInput
 from django_service_specs.types.output_page import OutputPage
+from django_service_specs.types.paging_arguments import PAGING_ARGUMENTS
+from django_service_specs.types.portable_name import PORTABLE_NAME
 from django_service_specs.types.progress_reporter import ProgressReporter
 from django_service_specs.types.provider_keys import ProviderKeys
 from django_service_specs.types.refusal_finding import RefusalFinding
@@ -206,6 +210,8 @@ __all__ = [
     "DEFAULT_POOL_SEEDS",
     "NON_FIELD_ERRORS",
     "NON_FIELD_KEYS",
+    "PAGING_ARGUMENTS",
+    "PORTABLE_NAME",
     "REFUSALS",
     "RESERVED_POOL_SEEDS",
     "TRANSPORT_KEY",
@@ -388,6 +394,7 @@ __all__ = [
     "spec_description",
     "spec_input_schema",
     "spec_output_schema",
+    "spec_schema_fragment",
     "spoken_choices",
     "string_lengths",
     "supplied_fields",
@@ -399,4 +406,5 @@ __all__ = [
     "update_from_input",
     "update_model",
     "validator_parameters",
+    "with_schema_fragment",
 ]

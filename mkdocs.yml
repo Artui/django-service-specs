@@ -91,6 +91,7 @@ nav:
   - Dispatching: dispatching.md
   - Serving over HTTP: http.md
   - The transports compared: transports.md
+  - Portable specs: portable-specs.md
   - Arguments and refusals: arguments.md
   - Reading a flat source: flat.md
   - Affordances: affordances.md

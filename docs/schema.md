@@ -46,6 +46,11 @@ happened to install.
   `paginate=True` a list is described as the page envelope, and with a
   `projection` as an agent audience is served it; see
   [paging and projection](paging-and-projection.md).
+- [`with_schema_fragment(schema, spec, phase)`][django_service_specs.schema.with_schema_fragment.with_schema_fragment]
+  merges the fragment a spec declares over a schema a transport advertises, and
+  [`spec_schema_fragment(spec, phase)`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]
+  reads it; the functions above never merge it. See
+  [a schema the spec declares](#a-schema-the-spec-declares).
 - [`parameters_schema(parameters, *, unknown_arguments=REJECT)`][django_service_specs.schema.parameters_schema.parameters_schema]
   and [`output_schema(output)`][django_service_specs.schema.output_schema.output_schema]
   are the same over a bare declaration, for a transport describing something
@@ -535,6 +540,48 @@ with its answers' schema whole, and a page's envelope still requires `items`,
 declaring no shapes is described exactly as before, with the `required` its presenter's `always_present`
 states. [Shaping each row by the call](paging-and-projection.md#shaping-each-row-by-the-call)
 shows a shaped list.
+
+## A schema the spec declares
+
+What the declarations derive is not always all a client should read: a
+`title` for the operation, a `description` of a page of rows, an `examples`
+list. A spec states those under one key of its `metadata`, `"json_schema"`, a
+mapping keyed by schema phase:
+
+```python
+SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=list_notes,
+    presenter=NoteOut(),
+    metadata={
+        "json_schema": {
+            "input": {"title": "List notes"},
+            "output": {"description": "A page of notes."},
+        }
+    },
+)
+```
+
+**The merge is opt-in, at the transport.** `spec_input_schema`,
+`spec_caller_input_schema` and `spec_output_schema` never merge the fragment,
+so whatever a transport derives from them (a command's options, the arguments
+it requires, how it hands back an empty result) still reads the declaration
+alone. A transport that advertises a schema merges the fragment over what it
+hands out, and only there, with
+[`with_schema_fragment(schema, spec, phase)`][django_service_specs.schema.with_schema_fragment.with_schema_fragment]:
+over the outermost schema, after any shape of its own such as a paging
+envelope. The merge is shallow, one top-level key at a time, the fragment
+winning: a fragment's `properties` replaces the derived `properties` whole,
+and its `required` stands as declared. A schema that is `None`, for a spec
+declaring no output, stays `None`. Merging twice changes nothing.
+
+The two phases are kept apart because an input and an output describe
+different things and cannot share one title. A key other than `"input"` or
+`"output"`, a `"json_schema"` that is not a mapping, or a phase that is not a
+mapping is `ImproperlyConfigured`, raised whenever either phase is read.
+[`spec_schema_fragment(spec, phase)`][django_service_specs.schema.spec_schema_fragment.spec_schema_fragment]
+is that read, for a transport building a schema of its own or refusing a
+malformed declaration when it is built.
 
 ## What is deliberately not emitted
 

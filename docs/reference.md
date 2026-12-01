@@ -96,6 +96,8 @@ A spec whose result is a file, as [presenting a file](files.md) describes it.
 ::: django_service_specs.schema.spec_input_schema.spec_input_schema
 ::: django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema
 ::: django_service_specs.schema.spec_output_schema.spec_output_schema
+::: django_service_specs.schema.spec_schema_fragment.spec_schema_fragment
+::: django_service_specs.schema.with_schema_fragment.with_schema_fragment
 ::: django_service_specs.schema.parameters_schema.parameters_schema
 ::: django_service_specs.schema.output_schema.output_schema
 ::: django_service_specs.schema.can_present_nothing.can_present_nothing
@@ -278,6 +280,8 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.types.is_supplied.is_supplied
 ::: django_service_specs.types.supplied_fields.supplied_fields
 ::: django_service_specs.types.transport_key.TRANSPORT_KEY
+::: django_service_specs.types.paging_arguments.PAGING_ARGUMENTS
+::: django_service_specs.types.portable_name.PORTABLE_NAME
 ::: django_service_specs.types.call_transport.call_transport
 ::: django_service_specs.types.build_call_context.build_call_context
 ::: django_service_specs.types.affordance.Affordance
