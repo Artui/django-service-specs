@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `project_payload` to show displays: django-spec-html's pages did get displays from
   `project_payload`, and show stored values until it does. REST, which never projected, is
   unchanged.
+- **Docs: the README names the transports that exist, and a new page compares them.** The
+  README said no agent transport read a spec without DRF and pointed at packages that have
+  since been retired. It now names django-spec-rest, django-spec-html, django-spec-cli,
+  django-spec-mcp and django-spec-agents, and "The transports compared" lists, one row per
+  behaviour, where they answer the same spec differently.
 
 ## [0.38.0] — 2026-11-24
 
