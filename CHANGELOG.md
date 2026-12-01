@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   always sets it. A check that raises `NotPermitted` itself still carries no stage.
 - **`spec_description(spec)` reads a spec's docstring.** It compiles `spec` with
   `kernel_spec` and returns `inspect.getdoc` of its selector or service, stripped, or
-  `None` when there is no docstring or only whitespace.
+  `None` when there is no docstring or only whitespace. A `functools.partial` is read
+  through the function it wraps.
 - **`UntypedProviderWarning` warns when an untyped `kwargs` provider makes a read
   optional.** A provider whose return is not a `TypedDict` (no annotation, a plain `dict`,
   `dict[str, Any]`, a lambda) may fill any read of its seat, so dispatch does not demand
@@ -28,12 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provider (or, on a service spec's own reads, its `input_data`) does not take by name,
   now warns, naming the spec, the provider and those reads, and saying to annotate the
   return as a `TypedDict`. A `UserWarning`, exported from the root and
-  `django_service_specs.specs`; the semantics are unchanged.
+  `django_service_specs.specs`; the semantics are unchanged. `derive()` never warns
+  again: the spec it derives from was warned of where it was declared.
 - **`spoken_choices(payload, projection)` replaces each choice's stored value with its
   display, for a person to read.** The walk `project_payload` used to do, at every nested
   depth and member by member in an array; a `HANDLE` and a formatted field keep what they
-  hold. A human-facing transport calls it after `project_payload`; an agent's payload never
-  goes through it.
+  hold. A value matches a label as the output schema matches it, so `True` is not spoken
+  as the label of `1`. A human-facing transport calls it after `project_payload`; an
+  agent's payload never goes through it.
 
 ### Changed
 - **The agent projection keeps a choice's stored value; the display moves to the schema.**

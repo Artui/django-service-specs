@@ -111,6 +111,16 @@ def required_keywords(fn: Callable[..., Any]) -> tuple[str, ...]:
     )
 
 
+def taken_keywords(provider: Callable[..., Any] | None) -> frozenset[str]:
+    """The keywords ``provider`` takes by name with no default; none if unreadable."""
+    if provider is None:
+        return frozenset()
+    try:
+        return frozenset(required_keywords(provider))
+    except (ValueError, TypeError):
+        return frozenset()
+
+
 def pool_kwargs(fn: Callable[..., Any], pool: Mapping[str, Any]) -> dict[str, Any]:
     """``resolve_callable_kwargs``, with the call's ``request`` and ``view`` where named."""
     kwargs = resolve_callable_kwargs(fn, dict(pool))

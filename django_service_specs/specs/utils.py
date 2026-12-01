@@ -14,7 +14,7 @@ from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
-from django_service_specs.pool.utils import required_keywords, return_unresolved
+from django_service_specs.pool.utils import return_unresolved, taken_keywords
 from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
 from django_service_specs.types.unset import UNSET
 from django_service_specs.types.utils import (
@@ -145,7 +145,7 @@ def warn_untyped_provider(
         or return_unresolved(provider)
     ):
         return
-    taken = _takes(provider) | _takes(also_takes)
+    taken = taken_keywords(provider) | taken_keywords(also_takes)
     relaxed = sorted(
         read.name
         for read in reads
@@ -162,13 +162,3 @@ def warn_untyped_provider(
             UntypedProviderWarning,
             stacklevel=4,
         )
-
-
-def _takes(provider: Callable[..., Any] | None) -> frozenset[str]:
-    """The keywords ``provider`` takes by name with no default; none if unreadable."""
-    if provider is None:
-        return frozenset()
-    try:
-        return frozenset(required_keywords(provider))
-    except (ValueError, TypeError):
-        return frozenset()

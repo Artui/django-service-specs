@@ -7,7 +7,11 @@ from typing import Any, TypedDict
 
 import pytest
 
-from django_service_specs import spec_caller_input_schema, spec_input_schema
+from django_service_specs import (
+    UntypedProviderWarning,
+    spec_caller_input_schema,
+    spec_input_schema,
+)
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -171,16 +175,19 @@ def test_a_builtin_with_no_annotations_still_warns() -> None:
     ],
 )
 def test_a_derived_selector_spec_does_not_warn_again(changes: dict[str, Any]) -> None:
-    spec = _target(kwargs=_scoped)
+    with pytest.warns(UntypedProviderWarning):
+        spec = _target(kwargs=_scoped)
     assert _untyped_warnings(lambda: spec.derive(**changes)) == []
 
 
 def test_a_derived_service_spec_does_not_warn_again() -> None:
-    spec = ServiceSpec(service=lambda **_: None, permissions=OPEN, reads=_PK, kwargs=_scoped)
+    with pytest.warns(UntypedProviderWarning):
+        spec = ServiceSpec(service=lambda **_: None, permissions=OPEN, reads=_PK, kwargs=_scoped)
     assert _untyped_warnings(lambda: spec.derive(permissions=None)) == []
 
 
 def test_a_spec_built_after_a_derive_still_warns() -> None:
-    spec = _target(kwargs=_scoped)
+    with pytest.warns(UntypedProviderWarning):
+        spec = _target(kwargs=_scoped)
     caught = _untyped_warnings(lambda: (spec.derive(permissions=None), _target(kwargs=_scoped)))
     assert len(caught) == 1
