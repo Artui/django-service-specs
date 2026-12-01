@@ -113,3 +113,19 @@ def test_a_payload_that_is_not_an_object_passes_through(payload: Any) -> None:
     projection = AudienceProjection(choice_labels={"status": LABELS})
 
     assert speak(payload, projection) == payload
+
+
+@pytest.mark.parametrize(
+    ("value", "labels", "spoken"),
+    [
+        pytest.param(True, {1: "One"}, True, id="a-boolean-is-not-the-number-one"),
+        pytest.param(1, {True: "Yes"}, 1, id="the-number-one-is-not-a-boolean"),
+        pytest.param([True, 1], {1: "One"}, [True, "One"], id="member-by-member"),
+        pytest.param(False, {False: "No"}, "No", id="a-boolean-choice-is-spoken"),
+    ],
+)
+def test_a_value_is_matched_as_the_schema_matches_it(
+    value: Any, labels: dict[Any, str], spoken: Any
+) -> None:
+    projection = AudienceProjection(choice_labels={"flag": labels})
+    assert speak({"flag": value}, projection) == {"flag": spoken}

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from django_service_specs.output.audience_projection import AudienceProjection
+from django_service_specs.output.utils import choice_display
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
 
@@ -185,7 +186,9 @@ def _titled_schema(schema: dict[str, Any], labels: Mapping[Any, str]) -> dict[st
         return {**schema, "items": _titled_schema(items, labels)}
     if "anyOf" in schema:
         return {**schema, "anyOf": [_titled_schema(member, labels) for member in schema["anyOf"]]}
-    if "enum" in schema and any(_display(value, labels) is not None for value in schema["enum"]):
+    if "enum" in schema and any(
+        choice_display(value, labels) is not None for value in schema["enum"]
+    ):
         titled = {key: value for key, value in schema.items() if key != "enum"}
         return {**titled, "oneOf": [_titled({"const": value}, labels) for value in schema["enum"]]}
     if "oneOf" in schema:
@@ -197,16 +200,8 @@ def _titled(entry: dict[str, Any], labels: Mapping[Any, str]) -> dict[str, Any]:
     """A ``oneOf`` entry with the display of its ``const`` as its ``title``, unless it has one."""
     if "const" not in entry or "title" in entry:
         return entry
-    display = _display(entry["const"], labels)
+    display = choice_display(entry["const"], labels)
     return entry if display is None else {**entry, "title": display}
-
-
-def _display(value: Any, labels: Mapping[Any, str]) -> str | None:
-    """The display ``labels`` give ``value``, matching as JSON Schema compares values."""
-    for labelled, display in labels.items():
-        if labelled == value and isinstance(labelled, bool) is isinstance(value, bool):
-            return display
-    return None
 
 
 def _description(

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django_service_specs.output.audience_projection import AudienceProjection
+from django_service_specs.output.utils import choice_display
 from django_service_specs.types.field_audience import FieldAudience
 
 
@@ -54,5 +55,6 @@ def _speak(payload: Any, projection: AudienceProjection) -> Any:
 def _display(value: Any, labels: Mapping[Any, str]) -> Any:
     """The display for a choice, member by member for a collection, or the value unchanged."""
     if isinstance(value, list | tuple | set | frozenset):
-        return [labels.get(member, member) for member in value]
-    return labels.get(value, value)
+        return [_display(member, labels) for member in value]
+    display = choice_display(value, labels)
+    return value if display is None else display
