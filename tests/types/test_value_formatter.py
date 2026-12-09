@@ -194,7 +194,7 @@ class TestDuration:
     @pytest.mark.parametrize(
         "value",
         ["soon", 90, 1.5, ["PT1H"], "P1000000000D", "P1M"],
-        ids=["text", "integer", "float", "list", "past-timedelta-range", "years"],
+        ids=["text", "integer", "float", "list", "past-timedelta-range", "months"],
     )
     def test_anything_that_is_not_a_duration_passes_through(self, value: Any) -> None:
         assert ValueFormatter.duration().apply(value) == value

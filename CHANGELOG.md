@@ -63,7 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)`.
 - **A django-filter `DurationFilter` advertises `format: duration`**, as a form's
   `DurationField` does: its field reads ISO 8601 through Django's `parse_duration`, which
-  also reads Django's own spelling, so nothing it took before is refused.
+  also reads Django's own spelling, so nothing it took before is refused. Like a form's
+  `DurationField`, it still refuses pydantic's year spelling (`P1Y35D`), which the shape
+  check and the validators now read.
 - **Every `forms.DurationField` parameter now advertises `format: duration`**, on every
   transport, where it was a bare `string`. A client that held such a schema sees the
   narrower one; the arguments the field accepts are unchanged.

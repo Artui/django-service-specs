@@ -473,6 +473,17 @@ class TestAFilterTheServerFillsAndTheCallDrops:
         with pytest.raises(ImproperlyConfigured, match=re.escape(dropped)):
             dispatch(spec, principal=_three_notes(), arguments={}, call_context=_MCP)
 
+    def test_through_a_write_s_instance_selector(self) -> None:
+        target = _spec(Kinds).derive(
+            kind=SelectorKind.RETRIEVE, permissions=None, kwargs=_serves_archived
+        )
+        spec = ServiceSpec(
+            service=lambda **_: None, permissions=[Unrestricted()], instance_selector_spec=target
+        )
+        dropped = _server_dropped("ServiceSpec.instance_selector_spec", "Kinds", "archived")
+        with pytest.raises(ImproperlyConfigured, match=re.escape(dropped)):
+            dispatch(spec, principal=_three_notes(), arguments={}, call_context=_MCP)
+
 
 _DROPPED_ARCHIVED = _server_dropped("SelectorSpec", "Kinds", "archived")
 _DROPPED_TITLE = _server_dropped("SelectorSpec", "PopsInInit", "title")
