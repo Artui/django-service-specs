@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] — 2026-12-09
+
 ### Added
 - **`UntypedProviderOverwriteWarning` warns when an untyped `kwargs` provider may replace
   a value the caller is still invited to send.** A provider whose return is not a
@@ -3150,7 +3152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/Artui/django-service-specs/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/Artui/django-service-specs/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/Artui/django-service-specs/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/django-service-specs/compare/v0.37.0...v0.38.0
