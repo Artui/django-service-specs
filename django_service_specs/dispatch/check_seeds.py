@@ -28,6 +28,7 @@ from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.pool.utils import required_keywords
+from django_service_specs.selectors.utils import FILTER_SET_NOT_HANDED
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -57,6 +58,8 @@ _COLLECTION: Final = "collection"
 _RESULT: Final = "result"
 # What ``extend_queryset`` shapes (``apply_shaping``).
 _QUERYSET: Final = "queryset"
+# What ``_filtered`` hands a ``filter_set`` beside its pool's names.
+_FILTER_SET_OWN: Final = frozenset({"data", _QUERYSET})
 
 # The spec each selector seat belongs to, as its construction refusals name it.
 _SPEC_LABELS: Final[Mapping[str, str]] = {
@@ -99,6 +102,7 @@ _UNREPORTED: Final = (
 # refuses, so the provider raises.
 _REFUSED_AS_MISSING: Final = "is refused as missing"
 _PROVIDER_RAISES: Final = "fails with the provider's own TypeError"
+_FILTER_SET_RAISES: Final = "fails with the FilterSet's own TypeError"
 
 
 def check_seeds(
@@ -133,8 +137,8 @@ def check_seeds(
     2. **A positional-only parameter with no default**, of the service, the
        selector or the target selector, and of each callable the third reads
        below: a precondition, a callable condition, the output selector, an
-       ``extend_queryset``, a ``kwargs`` or ``input_data`` provider and a
-       ``progress_reporter``. Dispatch calls each by keyword, so nothing
+       ``extend_queryset``, a ``filter_set``, a ``kwargs`` or ``input_data``
+       provider and a ``progress_reporter``. Dispatch calls each by keyword, so nothing
        fills one, a read of its name included.
     3. **A keyword the callable requires that nothing fills**: by name, with
        no default, and in none of the places dispatch fills a keyword from
@@ -163,6 +167,11 @@ def check_seeds(
          its own reads;
        - each selector's ``extend_queryset``, handed its selector's pool
          with the ``queryset``;
+       - each selector's ``filter_set``, whose constructor is handed its
+         selector's pool less ``prefix`` and ``shapes``, beside the ``data``
+         and ``queryset`` the kernel hands it itself, so one requiring a seed
+         the mount does not register is refused here rather than failing
+         with a ``TypeError`` at the first call;
        - each ``kwargs`` provider - the spec's own and its target
          selector's - and a service spec's ``input_data``, handed what
          every pool carries, a seed ``pool_seeds`` registers and its seat's
@@ -194,8 +203,9 @@ def check_seeds(
        (``call_keywords``), or on a provider fails with its own
        ``TypeError``, so a caller reading the declaration is told the read
        is optional and refused for omitting it. It reads every callable the
-       third does that sees reads: a precondition, an ``extend_queryset``
-       and a ``kwargs`` or ``input_data`` provider as well as the service,
+       third does that sees reads: a precondition, an ``extend_queryset``, a
+       ``filter_set`` and a ``kwargs`` or ``input_data`` provider as well as
+       the service,
        the selector and the target selector. A condition, the output
        selector and a ``progress_reporter`` are handed none of their spec's
        reads, so it finds nothing on them.
@@ -240,16 +250,16 @@ def check_seeds(
     handing ``dispatch`` an ``extra_kwargs`` overlay fills keywords this cannot
     see, and should not call it for such a spec. Only the fifth refusal is not
     run on a precondition, a condition, the output selector, an
-    ``extend_queryset``, a provider or a ``progress_reporter``. A precondition beside a Validator,
-    or one or an
-    ``extend_queryset`` beside an untyped provider, is left to dispatch by the
+    ``extend_queryset``, a ``filter_set``, a provider or a ``progress_reporter``. A precondition
+    beside a Validator, or one, an ``extend_queryset`` or a ``filter_set`` beside an untyped
+    provider, is left to dispatch by the
     third and fourth as the callable beside it is, never by the second. A
     callable taking ``**kwargs`` requires nothing, so one forwarding into a
     stricter callable is not judged by what that callable requires. Nor is the
     pool a transport builds itself to answer a condition at describe time
     (``unmet_operation_affordance``): this reads the pool dispatch builds. Nor
-    does it read a ``filter_set``, a form's ``form_kwargs`` or a seed's
-    resolver: dispatch binds each by keyword, and this is not asked of any.
+    does it read a form's ``form_kwargs`` or a seed's resolver: dispatch binds
+    each by keyword, and this is not asked of either.
 
     **Describe-time**: run where a transport registers the spec, it reads
     the spec as it declares itself to no call, handing a Validator that
@@ -442,6 +452,19 @@ def _selector_seats(
                 checks_items=False,
                 unfilled=f"it is handed {_QUERYSET} beside what its selector is handed, and "
                 + seat.unfilled,
+            )
+        )
+    if spec.filter_set is not None:
+        seats.append(
+            replace(
+                seat,
+                label=f"{label}.filter_set ({callable_name(spec.filter_set)})",
+                fn=spec.filter_set,
+                fills=(seat.fills - FILTER_SET_NOT_HANDED) | _FILTER_SET_OWN,
+                checks_items=False,
+                unfilled="it is handed data and queryset beside what its selector is handed "
+                "but prefix and shapes, and " + seat.unfilled,
+                omitted=_FILTER_SET_RAISES,
             )
         )
     return seats

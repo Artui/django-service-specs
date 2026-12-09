@@ -7,9 +7,11 @@ import django_filters
 import pytest
 from django.db.models import QuerySet
 
+from django_service_specs.adapters.filters.filter_set_parameters import filter_set_parameters
 from django_service_specs.authorization.unrestricted import Unrestricted
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
+from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS
 from django_service_specs.schema.spec_caller_input_schema import spec_caller_input_schema
 from django_service_specs.selectors import utils as selector_utils
@@ -262,3 +264,18 @@ class TestWhatTheFilterSetIsHanded:
         [kwargs] = handed
         assert sorted(kwargs) == ["data", "queryset"]
         assert kwargs["data"] == {"title": "draft"}
+
+
+@pytest.mark.django_db
+class TestAnOwnReadAlikeToAFilterDroppedForTheCall:
+    def test_is_advertised_and_admitted_then_refused_as_unknown_today(self) -> None:
+        """Pins current behaviour, not settled intent: the schema offers what dispatch refuses."""
+        [archived] = [p for p in filter_set_parameters(Kinds) if p.name == "archived"]
+        spec = _spec(Kinds).derive(reads=Parameters.of(archived))
+        assert "archived" in spec_caller_input_schema(spec, call_context=_MCP)["properties"]
+        assert "archived" in spec.parameters(call_context=_MCP).names()
+        with pytest.raises(InvalidArguments) as caught:
+            dispatch(
+                spec, principal=_three_notes(), arguments={"archived": True}, call_context=_MCP
+            )
+        assert coded(caught.value.detail) == {"archived": _UNKNOWN}

@@ -72,6 +72,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that filter had it pass the closed argument set and narrow nothing. It is now refused as
   an unknown argument (`InvalidArguments`, code `unknown`), as is a filter the call's
   declaration leaves out, on dispatch and on `shape_queryset` alike.
+- **`check_seeds` reads a selector's `filter_set` constructor.** A `FilterSet` whose
+  `__init__` requires by keyword a seed the mount does not register, such as `tenant`, used
+  to pass the check and fail every call with a `TypeError`. It is now refused where a
+  transport registers the spec, naming the seat and the `FilterSet`, as in
+  `SelectorSpec.filter_set (ByTenant) requires the keyword(s) ['tenant']`, against what
+  dispatch hands it: its selector's pool less `prefix` and `shapes`, beside `data` and
+  `queryset`. A keyword with a default, or a registered seed, is not refused; an optional
+  read it requires is refused as on any other seat.
 
 ## [0.40.0] — 2026-12-01
 

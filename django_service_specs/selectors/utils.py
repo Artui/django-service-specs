@@ -125,7 +125,7 @@ def _keywords(filter_set: Any, pool: Mapping[str, Any]) -> dict[str, Any]:
         for param in inspect.signature(filter_set).parameters.values()
         if param.kind in _BY_KEYWORD
     }
-    seen = {name: value for name, value in pool.items() if name not in _NOT_HANDED}
+    seen = {name: value for name, value in pool.items() if name not in FILTER_SET_NOT_HANDED}
     return {
         name: value
         for name, value in pool_kwargs(filter_set, seen).items()
@@ -136,7 +136,7 @@ def _keywords(filter_set: Any, pool: Mapping[str, Any]) -> dict[str, Any]:
 # What django-filter's constructor takes that the kernel hands itself, or never:
 # ``data`` and ``queryset`` are the call's own, ``prefix`` a form's, ``shapes``
 # a spec's (test_a_filter_naming_the_shapes_is_handed_none).
-_NOT_HANDED: Final = frozenset({"data", "queryset", "prefix", SHAPES})
+FILTER_SET_NOT_HANDED: Final = frozenset({"data", "queryset", "prefix", SHAPES})
 _BY_KEYWORD: Final = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 
 
