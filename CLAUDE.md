@@ -35,6 +35,7 @@ it serves runs through this package's `dispatch`.
 | `make messages` | Regenerate the source catalog, `locale/en/LC_MESSAGES/django.po` (needs GNU gettext) |
 | `make messages-check` | Regenerate it and fail on a difference (CI runs this in `lint`) |
 | `make release-bump VERSION=X.Y.Z` | Rewrite the version and promote the changelog section |
+| `RELEASE_BRANCH=release/X.Y.Z make release-check-branch` | Refuse a release branch whose version file, CHANGELOG heading or tag does not name X.Y.Z |
 
 ## Structural rules
 
@@ -286,6 +287,11 @@ make release-bump VERSION=X.Y.Z   # rewrites version.py, promotes the changelog
 
 The release job on `main` short-circuits to a no-op when a `vX.Y.Z` tag for the
 version in source already exists on origin, so an ordinary merge costs nothing.
+
+A PR from `release/X.Y.Z` (a suffix, `release/X.Y.Z-anything`, is allowed) runs
+`make release-check-branch` in CI (the `release branch version` job): it fails until
+`version.py` reads X.Y.Z, CHANGELOG.md has a `## [X.Y.Z]` section and `vX.Y.Z` is not yet
+tagged, since a merge without the bump releases nothing.
 
 That guard is why the tag list starts at `v0.0.0`, a version never published. A
 repository with no tags reads its version as unreleased on the first push to
