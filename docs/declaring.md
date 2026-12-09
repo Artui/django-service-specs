@@ -40,7 +40,7 @@ reach a callable only by their names.
 | `result` | The service's return | The output selector, which is handed it as `instance` too |
 | `queryset` | The shaped queryset so far | `extend_queryset` |
 | a registered seed | Its resolver's value | Every callable |
-| `call_context` | [The call's context](dispatching.md#the-calls-context): the transport's dict, or a fresh one | Every callable dispatch resolves that names it, never a `**kwargs` catch-all; not a seed's resolver or a `filter_set` |
+| `call_context` | [The call's context](dispatching.md#the-calls-context): the transport's dict, or a fresh one | Every callable dispatch resolves that names it, a `filter_set`'s `__init__` included, never a `**kwargs` catch-all; not a seed's resolver |
 | `shapes` | [The call's shapes](dispatching.md#the-calls-shapes): what the caller sent for the spec's `shapes`, read-only, empty on a spec declaring none | Every callable dispatch resolves that names it but an affordance condition and a write's target selector, never a `**kwargs` catch-all; not a seed's resolver, a `filter_set` or the Validator |
 
 The fixed names - `user`, `progress`, `data`, `instance`, `collection`,
@@ -239,7 +239,9 @@ author's own reads and then only the filters declared to that call, and every
 reader of one call asks there, so the schema a transport offers under its
 stamp, the closed argument set dispatch admits and the data handed to
 django-filter are one set. A filter the call does not declare is refused as an
-unknown argument, never handed on. The classmethod is asked only with a call's
+unknown argument, never handed on. A read of the author's own alike to a filter,
+one relabelling its choices included, is that filter's declaration, so it is
+absent from a call that does not declare the filter and present where it does. The classmethod is asked only with a call's
 dict, and only where it names `call_context` as a keyword; a `FilterSet`
 without it declares every filter to every call, as before, and a name it
 answers that no base filter holds is refused with `ImproperlyConfigured`.

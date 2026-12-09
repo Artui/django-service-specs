@@ -309,7 +309,8 @@ class SelectorSpec:
         [`filter_set_parameters`][django_service_specs.adapters.filters.filter_set_parameters.filter_set_parameters]
         describes them under it; every reader of one call (binding, the closed
         argument set, the schema) asks here, so a filter the ``FilterSet``
-        does not declare to the call is neither advertised nor admitted. With
+        does not declare to the call is neither advertised nor admitted, nor is
+        an own read alike to it, which is that filter's declaration. With
         no ``call_context``, or no ``filter_set``, the filters are the ones
         ``reads`` holds: the declaration made to no call.
         """
@@ -350,8 +351,12 @@ def _read_filters(spec: SelectorSpec) -> None:
 
 
 def _with_filters(spec: SelectorSpec, filters: Parameters) -> Parameters:
-    """The author's own reads, then ``filters`` where no own read already declares one."""
-    own = _own_reads(spec)
+    """The author's own reads less any alike to a filter the call drops, then ``filters``."""
+    kept = filters.names()
+    dropped = tuple(
+        _unlabelled(p) for p in filter_set_parameters(spec.filter_set) if p.name not in kept
+    )
+    own = Parameters(tuple(p for p in _own_reads(spec).items if _unlabelled(p) not in dropped))
     return own + _added(own, filters)
 
 

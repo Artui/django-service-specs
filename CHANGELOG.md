@@ -60,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an untyped `kwargs` provider sits beside an optional read or a filter. Annotate the
   provider's return as a `TypedDict`, take the read by name, or add
   `warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)`.
+- **A django-filter `DurationFilter` advertises `format: duration`**, as a form's
+  `DurationField` does: its field reads ISO 8601 through Django's `parse_duration`, which
+  also reads Django's own spelling, so nothing it took before is refused.
 - **Every `forms.DurationField` parameter now advertises `format: duration`**, on every
   transport, where it was a bare `string`. A client that held such a schema sees the
   narrower one; the arguments the field accepts are unchanged.
@@ -71,7 +74,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request-scoped idiom pops a filter from `self.filters` in `__init__`; a caller sending
   that filter had it pass the closed argument set and narrow nothing. It is now refused as
   an unknown argument (`InvalidArguments`, code `unknown`), as is a filter the call's
-  declaration leaves out, on dispatch and on `shape_queryset` alike.
+  declaration leaves out, on dispatch and on `shape_queryset` alike; an author's own read
+  alike to a filter `filters_for_call` leaves out, a relabelling included, leaves that
+  call's parameters with it, so the schema under the call no longer offers what dispatch
+  refuses.
 - **`check_seeds` reads a selector's `filter_set` constructor.** A `FilterSet` whose
   `__init__` requires by keyword a seed the mount does not register, such as `tenant`, used
   to pass the check and fail every call with a `TypeError`. It is now refused where a

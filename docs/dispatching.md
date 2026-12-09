@@ -856,7 +856,11 @@ the spec and the mount's `pool_seeds` and refuses it, as one
   condition reads `frozen` is refused on a mount registering no `frozen` seed;
   the output selector is handed the service's return as `instance` and
   `result` and what every pool carries, never an argument nor its own reads;
-  an `extend_queryset` its selector's pool with the `queryset`; a `kwargs`
+  an `extend_queryset` its selector's pool with the `queryset`; a `filter_set`'s
+  constructor its selector's pool less `prefix` and `shapes`, beside the `data`
+  and `queryset` the kernel hands it, so a `FilterSet` whose `__init__` requires
+  an unregistered `tenant` is refused rather than failing every call with a
+  `TypeError`; a `kwargs`
   provider, the spec's own or its target selector's, and a service spec's
   `input_data` are handed what every pool carries, the mount's seeds and their
   seat's reads less those the seat's typed `kwargs` provider fills, and for a
@@ -873,9 +877,9 @@ the spec and the mount's `pool_seeds` and refuses it, as one
   `ServiceSpec.instance_selector_spec.kwargs`;
 - an optional read over a keyword that requires it: a call sending the read
   runs, and one leaving it out, as the declaration says it may, is refused as
-  missing, or on a provider fails with the provider's own `TypeError`. A
-  precondition, an `extend_queryset` and a `kwargs` or `input_data` provider
-  are asked this against the reads they are handed; a condition, the output
+  missing, or on a provider or a `filter_set` fails with its own `TypeError`. A
+  precondition, an `extend_queryset`, a `filter_set` and a `kwargs` or
+  `input_data` provider are asked this against the reads they are handed; a condition, the output
   selector and a `progress_reporter` are handed none, so it finds nothing on
   them;
 - an array read with no `items` over a keyword its own seat annotates with an
@@ -906,7 +910,7 @@ see it leaves to dispatch: a provider that does not annotate its keys may fill
 any keyword of the callable it provides for, and a Validator may return or bind
 a value it does not declare, so neither callable is held to the keywords it
 requires (a provider's own keywords are read all the same), nor is a
-precondition or an `extend_queryset` beside one, though a positional-only
+precondition, an `extend_queryset` or a `filter_set` beside one, though a positional-only
 parameter is refused whatever stands beside it. An `extra_kwargs` overlay fills
 keywords it cannot see either. A read a provider requires by name is not
 refused even where that provider may fill it, as in `kwargs=lambda *, pk: {...}`
@@ -914,14 +918,13 @@ over a required `pk`: a provider is handed the caller's reads and the seeds,
 never another provider's answer, so dispatch demands such a read of the caller
 and refuses a call leaving it out before any provider runs, as
 [the example](declaring.md#providers-and-preconditions) runs. The array check alone is not run on a precondition, a
-condition, the output selector, an `extend_queryset`, a provider or a
-`progress_reporter`. A
+condition, the output selector, an `extend_queryset`, a `filter_set`, a provider
+or a `progress_reporter`. A
 callable taking `**kwargs` requires nothing, so one forwarding into a stricter
 callable is not judged by what that callable requires; and a pool a transport
 builds itself to answer a condition before any call is its own, not the one
 this reads.
-A `filter_set`, a form's `form_kwargs` and a seed's resolver are not read
-either.
+A form's `form_kwargs` and a seed's resolver are not read either.
 
 Two of the readers it shares with dispatch are public for a transport building
 its own answer: [`seed_named_parameters`][django_service_specs.dispatch.seed_named_parameters.seed_named_parameters],

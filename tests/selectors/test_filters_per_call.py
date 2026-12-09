@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any, ClassVar
 
 import django_filters
@@ -266,16 +267,67 @@ class TestWhatTheFilterSetIsHanded:
         assert kwargs["data"] == {"title": "draft"}
 
 
+class Kinded(django_filters.FilterSet):
+    """A choice filter declared to every transport but MCP."""
+
+    kind = django_filters.ChoiceFilter(field_name="title", choices=[("draft", "Draft")])
+
+    class Meta:
+        model = Note
+        fields: ClassVar[list[str]] = []
+
+    @classmethod
+    def filters_for_call(cls, *, call_context: dict[str, Any]) -> Iterable[str]:
+        return () if call_transport(call_context) == "mcp" else ("kind",)
+
+
+def _restated(filter_set: Any, name: str, **changes: Any) -> Parameters:
+    [found] = [p for p in filter_set_parameters(filter_set) if p.name == name]
+    return Parameters.of(replace(found, **changes))
+
+
 @pytest.mark.django_db
-class TestAnOwnReadAlikeToAFilterDroppedForTheCall:
-    def test_is_advertised_and_admitted_then_refused_as_unknown_today(self) -> None:
-        """Pins current behaviour, not settled intent: the schema offers what dispatch refuses."""
-        [archived] = [p for p in filter_set_parameters(Kinds) if p.name == "archived"]
-        spec = _spec(Kinds).derive(reads=Parameters.of(archived))
-        assert "archived" in spec_caller_input_schema(spec, call_context=_MCP)["properties"]
-        assert "archived" in spec.parameters(call_context=_MCP).names()
+class TestAnOwnReadAlikeToAFilterFollowsIt:
+    def test_out_of_a_call_that_drops_the_filter(self) -> None:
+        spec = _spec(Kinds).derive(reads=_restated(Kinds, "archived"))
+        assert sorted(spec_caller_input_schema(spec, call_context=_MCP)["properties"]) == ["title"]
+        assert spec.parameters(call_context=_MCP).names() == {"title"}
         with pytest.raises(InvalidArguments) as caught:
             dispatch(
                 spec, principal=_three_notes(), arguments={"archived": True}, call_context=_MCP
             )
         assert coded(caught.value.detail) == {"archived": _UNKNOWN}
+
+    def test_and_stays_in_one_that_keeps_it(self) -> None:
+        spec = _spec(Kinds).derive(reads=_restated(Kinds, "archived"))
+        assert "archived" in spec_caller_input_schema(spec, call_context=_REST)["properties"]
+        ada = _three_notes()
+        arguments = {"archived": True}
+        result = dispatch(spec, principal=ada, arguments=arguments, call_context=_REST)
+        assert _titles(result.value) == ["final"]
+
+    def test_a_selector_defaulting_it_gets_its_default_where_it_is_dropped(self) -> None:
+        handed: list[Any] = []
+
+        def notes(*, archived: Any = "unsent") -> QuerySet[Note]:
+            handed.append(archived)
+            return Note.objects.all()
+
+        spec = _spec(Kinds).derive(selector=notes, reads=_restated(Kinds, "archived"))
+        ada = _three_notes()
+        dispatch(spec, principal=ada, arguments={}, call_context=_MCP)
+        dispatch(spec, principal=ada, arguments={"archived": True}, call_context=_REST)
+        assert handed == ["unsent", True]
+
+    def test_relabelled_it_is_absent_where_dropped_and_present_with_its_labels_elsewhere(
+        self,
+    ) -> None:
+        labels = {"draft": "First draft"}
+        spec = _spec(Kinded).derive(reads=_restated(Kinded, "kind", choice_labels=labels))
+        assert spec.parameters(call_context=_MCP).names() == set()
+        [kind] = spec.parameters(call_context=_REST)
+        assert dict(kind.choice_labels) == labels
+        result = dispatch(
+            spec, principal=_three_notes(), arguments={"kind": "draft"}, call_context=_REST
+        )
+        assert _titles(result.value) == ["draft"]
