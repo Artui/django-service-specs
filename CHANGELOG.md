@@ -15,15 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   closed argument set dispatch admits and the data handed to django-filter are one set.
   It is asked only with a call's dict and only where it names `call_context`; a
   `FilterSet` without it declares every filter, as before, and `reads` stays the
-  declaration made to no call. A declaration reads the transport stamp, never
-  `call_context["request"]`, since a listing on either agent route has no request. A name
+  declaration made to no call. A declaration reads the transport stamp through
+  `call_transport`, never `call_context["request"]`, since a listing on either agent route has no request. A name
   no base filter holds is `ImproperlyConfigured`.
 - **`filter_set_parameters` takes `call_context=`**, keyword-only and `None` by default,
   which answers as before; handed a dict it describes the filters declared to that call.
 - **A `FilterSet` is handed `call_context` and the pool values its `__init__` names**, a
   registered seed such as `tenant` included, by name as any pool-resolved callable is. A
-  `**kwargs` constructor is handed `request` alone, as before; `data`, `queryset`, `prefix`
-  and `shapes` are never filled from the pool.
+  `**kwargs` constructor is handed no seed and no `call_context`, as before; `data`,
+  `queryset`, `prefix` and `shapes` are never filled from the pool.
 
 ### Fixed
 - **A filter the bound `FilterSet` dropped is refused, not ignored.** django-filter's

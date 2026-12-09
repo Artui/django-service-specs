@@ -251,13 +251,15 @@ class NoteFilters(django_filters.FilterSet):
 
     @classmethod
     def filters_for_call(cls, *, call_context):
-        if call_context["transport"] == "mcp":
+        if call_transport(call_context) == "mcp":
             return ("title",)
         return tuple(cls.base_filters)
 ```
 
-**A declaration reads the transport stamp, `call_context["transport"]`, and
-never `call_context["request"]`.** django-spec-mcp's `tools/list` and
+**A declaration reads the transport stamp, with
+[`call_transport`][django_service_specs.types.call_transport.call_transport], and
+never `call_context["request"]`.** An in-process `dispatch` carries no stamp,
+and reads as `None`. django-spec-mcp's `tools/list` and
 django-spec-agents' toolset describe a spec with no request on either route,
 while the call carries one, so a declaration reading the request would
 advertise one set and admit another. Which caller may apply a filter is a
@@ -273,8 +275,8 @@ the `FilterSet`; declare the classmethod for that.
 The `FilterSet` is constructed with what its `__init__` names, by name as any
 pool-resolved callable is: `request` as before, `call_context`, and any seed
 or pool value, such as a registered `tenant`. A catch-all `**kwargs` is handed
-`request` alone, as before, and `data`, `queryset`, `prefix` and `shapes` are
-never filled from the pool.
+no seed and no `call_context`, as before, and `data`, `queryset`, `prefix` and
+`shapes` are never filled from the pool.
 
 A selector spec also takes `kwargs`, `preconditions` and `progress_reporter`,
 which [a write](#providers-and-preconditions) declares the same way. Its

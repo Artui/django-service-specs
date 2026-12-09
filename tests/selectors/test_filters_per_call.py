@@ -16,6 +16,7 @@ from django_service_specs.selectors import utils as selector_utils
 from django_service_specs.selectors.shape_queryset import shape_queryset
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.types.build_call_context import build_call_context
+from django_service_specs.types.call_transport import call_transport
 from django_service_specs.types.selector_kind import SelectorKind
 from tests.dispatch.utils import make_user
 from tests.dispatch_app.models import Note
@@ -62,6 +63,23 @@ class Kinds(django_filters.FilterSet):
     @classmethod
     def filters_for_call(cls, *, call_context: dict[str, Any]) -> Iterable[str]:
         if call_context.get("transport") == "mcp":
+            return ("title",)
+        return tuple(cls.base_filters)
+
+
+class AsDocumented(django_filters.FilterSet):
+    """The documented declaration, verbatim."""
+
+    title = django_filters.CharFilter()
+    archived = django_filters.BooleanFilter()
+
+    class Meta:
+        model = Note
+        fields: ClassVar[list[str]] = []
+
+    @classmethod
+    def filters_for_call(cls, *, call_context: dict[str, Any]) -> Iterable[str]:
+        if call_transport(call_context) == "mcp":
             return ("title",)
         return tuple(cls.base_filters)
 
@@ -145,6 +163,23 @@ class TestOneSetUnderOneCallContext:
         result = dispatch(spec, principal=ada, arguments={"title": "draft"}, call_context=_MCP)
         assert _titles(result.value) == ["draft"]
 
+    def test_with_no_context_every_filter_is_one_set(self) -> None:
+        ada = _three_notes()
+        spec = _spec(AsDocumented)
+        pool = {"title": "draft", "archived": False}
+        handed = set(selector_utils._filter_data(AsDocumented, pool, call_context=None))
+        assert set(spec.parameters().names()) == handed == {"title", "archived"}
+        result = dispatch(spec, principal=ada, arguments={"archived": True})
+        assert _titles(result.value) == ["final"]
+
+    def test_the_documented_declaration_drops_its_filter_under_mcp(self) -> None:
+        ada = _three_notes()
+        with pytest.raises(InvalidArguments) as caught:
+            dispatch(
+                _spec(AsDocumented), principal=ada, arguments={"archived": True}, call_context=_MCP
+            )
+        assert list(caught.value.detail) == ["archived"]
+
     def test_a_filter_declared_to_the_call_narrows_it(self) -> None:
         ada = _three_notes()
         result = dispatch(
@@ -190,6 +225,22 @@ class TestWhatTheFilterSetIsHanded:
         seeds = DEFAULT_POOL_SEEDS.extend(tenant=lambda: "acme")
         dispatch(_spec(NamesASeed), principal=ada, arguments={}, pool_seeds=seeds)
         assert handed == ["acme"]
+
+    def test_one_naming_prefix_is_never_handed_the_pool_s(self) -> None:
+        handed: list[Any] = []
+
+        class NamesPrefix(Kinds):
+            def __init__(
+                self, data: Any = None, queryset: Any = None, *, prefix: Any = None
+            ) -> None:
+                handed.append(prefix)
+                super().__init__(data=data, queryset=queryset, prefix=prefix)
+
+        _three_notes()
+        pool = {"title": "draft", "prefix": "p"}
+        rows = shape_queryset(Note.objects.all(), _spec(NamesPrefix), pool, source_label="x")
+        assert _titles(rows) == ["draft"]
+        assert handed == [None]
 
     def test_one_taking_keywords_is_handed_no_seed_and_no_context(self) -> None:
         handed: list[dict[str, Any]] = []

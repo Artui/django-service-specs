@@ -92,7 +92,7 @@ def filter_set_parameters(
 
         @classmethod
         def filters_for_call(cls, *, call_context):
-            if call_context["transport"] == "mcp":
+            if call_transport(call_context) == "mcp":
                 return ("title",)
             return tuple(cls.base_filters)
     ```
@@ -104,7 +104,7 @@ def filter_set_parameters(
     [`validator_parameters`][django_service_specs.validation.validator_parameters.validator_parameters]
     asks a Validator (test_a_classmethod_not_naming_call_context_is_never_asked);
     a ``FilterSet`` without it declares every filter to every call. A
-    declaration reads the transport stamp, ``call_context["transport"]``, and
+    declaration reads the transport stamp, with ``call_transport``, and
     never ``call_context["request"]``: a listing is described with no request
     on either agent route, so one reading it would advertise one set and admit
     another.
