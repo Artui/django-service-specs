@@ -11,7 +11,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.utils import timezone
-from django.utils.dateparse import parse_date, parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime, parse_duration
 from django.utils.translation import gettext
 
 from django_service_specs.adapters.dataclass.utils import (
@@ -331,6 +331,8 @@ def _decode_scalar(shape: Shape, value: Any) -> Any:
         return _decode_datetime(value)
     if python is dt.date:
         return _decode_date(value)
+    if python is dt.timedelta:
+        return _decode_duration(value)
     if not _fits(shape.type, value):
         raise _Refused(expected_type_refusal(shape.type))
     if python is str:
@@ -389,13 +391,20 @@ def _decode_date(value: Any) -> dt.date:
     return parsed
 
 
+def _decode_duration(value: Any) -> dt.timedelta:
+    parsed = _parse(parse_duration, value)
+    if parsed is None:
+        raise _Refused(CodedMessage(gettext("Enter a valid duration."), "invalid"))
+    return parsed
+
+
 def _parse(parse: Callable[[str], _T | None], value: Any) -> _T | None:
     """Django's parser over a string, ``None`` for anything it cannot read."""
     if not isinstance(value, str):
         return None
     try:
         return parse(value)
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 

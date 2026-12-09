@@ -215,7 +215,7 @@ class TestParameters:
             ("at", "string", "date-time", None, None, True, False),
             ("on", "string", "date", None, None, False, True),
             ("starts", "string", None, None, None, False, True),
-            ("lasts", "string", None, None, None, False, True),
+            ("lasts", "string", "duration", None, None, False, True),
             ("name", "string", None, None, None, True, False),
             ("email", "string", None, None, None, False, True),
             ("token", "string", None, None, None, False, True),
@@ -990,6 +990,18 @@ class TestValidate:
         }
         assert isinstance(cleaned["books"], QuerySet)
         assert list(cleaned["books"]) == [book]
+
+    @pytest.mark.parametrize(
+        ("spelled", "expected"),
+        [("PT1H30M", dt.timedelta(hours=1, minutes=30)), ("-P1DT2H", -dt.timedelta(hours=26))],
+    )
+    def test_an_iso_duration_passes_the_shape_check_and_cleans_to_a_timedelta(
+        self, spelled: str, expected: dt.timedelta
+    ) -> None:
+        author = Author.objects.create(name="Ada")
+        arguments = self._arguments(author, lasts=spelled)
+        assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
+        assert FormValidator(Everything).validate(arguments, CONTEXT)["lasts"] == expected
 
     def test_flat_strings_reach_the_form_through_coerce_flat_and_the_shape_check(self) -> None:
         author = Author.objects.create(name="Ada")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
 from typing import Annotated, Any, Optional
@@ -9,7 +10,12 @@ import pytest
 from django.db import models
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy
+from pydantic import BaseModel, TypeAdapter
 
+from django_service_specs.adapters.dataclass.dataclass_presenter import DataclassPresenter
+from django_service_specs.adapters.dataclass.dataclass_validator import DataclassValidator
+from django_service_specs.adapters.pydantic.pydantic_presenter import PydanticPresenter
+from django_service_specs.adapters.pydantic.pydantic_validator import PydanticValidator
 from django_service_specs.adapters.utils import (
     SCALARS,
     choice_labels,
@@ -17,7 +23,10 @@ from django_service_specs.adapters.utils import (
     scalar_type,
     strip,
 )
+from django_service_specs.output.output import OutputField
+from django_service_specs.parameters.parameters import Parameter
 from django_service_specs.types.unset import UnsetType
+from django_service_specs.validation.validation_context import ValidationContext
 
 
 class TestScalars:
@@ -30,6 +39,7 @@ class TestScalars:
             Decimal: ("string", "decimal"),
             dt.datetime: ("string", "date-time"),
             dt.date: ("string", "date"),
+            dt.timedelta: ("string", "duration"),
         }
         assert expected == SCALARS
 
@@ -121,3 +131,62 @@ def test_the_pairs_an_output_field_presents_render_a_lazy_label() -> None:
 def test_the_pairs_of_choices_with_no_labels_are_each_value_s_str() -> None:
     assert choice_pairs((1, 2), None) == ((1, "1"), (2, "2"))
     assert choice_pairs(None, None) is None
+
+
+@dataclass
+class _TookOut:
+    took: dt.timedelta | None
+
+
+class _TookModel(BaseModel):
+    took: dt.timedelta | None
+
+
+_DURATIONS = [
+    dt.timedelta(0),
+    dt.timedelta(days=2),
+    dt.timedelta(days=1, hours=2, minutes=3, seconds=4),
+    dt.timedelta(hours=1, minutes=30),
+    dt.timedelta(hours=-1),
+    dt.timedelta(days=-1, seconds=1),
+    dt.timedelta(days=-3),
+    dt.timedelta(microseconds=1),
+    dt.timedelta(microseconds=-1),
+    dt.timedelta(seconds=0.5),
+    dt.timedelta(seconds=59, microseconds=999999),
+    dt.timedelta(days=364, hours=23),
+]
+
+
+class TestDuration:
+    def test_both_presenters_declare_a_duration_string(self) -> None:
+        expected = OutputField("took", "string", format="duration", nullable=True)
+        assert DataclassPresenter(_TookOut).output().get("took") == expected
+        assert PydanticPresenter(_TookModel).output().get("took") == expected
+
+    def test_both_validators_declare_a_duration_string(self) -> None:
+        expected = Parameter("took", "string", required=True, format="duration", nullable=True)
+        assert DataclassValidator(_TookOut).parameters().get("took") == expected
+        assert PydanticValidator(_TookModel).parameters().get("took") == expected
+
+    @pytest.mark.parametrize("value", _DURATIONS, ids=str)
+    def test_both_presenters_spell_a_duration_as_pydantic_does(self, value: dt.timedelta) -> None:
+        spelled = TypeAdapter(dt.timedelta).dump_python(value, mode="json")
+        assert DataclassPresenter(_TookOut).present(_TookOut(value)) == {"took": spelled}
+        assert PydanticPresenter(_TookModel).present(_TookModel(took=value)) == {"took": spelled}
+
+    @pytest.mark.parametrize("value", [*_DURATIONS, dt.timedelta(days=400)], ids=str)
+    def test_the_dataclass_spelling_decodes_back_through_both_validators(
+        self, value: dt.timedelta
+    ) -> None:
+        (encoded,) = DataclassPresenter(_TookOut).present(_TookOut(value)).values()
+        context = ValidationContext(principal=None)
+        assert DataclassValidator(_TookOut).validate({"took": encoded}, context) == _TookOut(value)
+        assert PydanticValidator(_TookModel).validate({"took": encoded}, context) == _TookModel(
+            took=value
+        )
+
+    def test_past_a_year_the_dataclass_spells_days_which_django_reads(self) -> None:
+        """Pydantic writes ``P1Y35D``, which ``parse_duration`` refuses."""
+        presented = DataclassPresenter(_TookOut).present(_TookOut(dt.timedelta(days=400)))
+        assert presented == {"took": "P400D"}

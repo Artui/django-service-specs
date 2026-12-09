@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_datetime, parse_duration
 
 _JSON_TYPES: Final = ("string", "number", "integer", "boolean")
 """What a formatter may declare it produces.
@@ -37,6 +37,12 @@ example is a shape, and a zone in it would read as a promise about which zone
 the field is rendered in, which is exactly what this refuses to claim.
 """
 
+_EXAMPLE_DURATION: Final = timedelta(hours=1, minutes=30)
+"""The span every ``duration()`` example is rendered from."""
+
+_DURATION_UNITS: Final = ((86400, "d"), (3600, "h"), (60, "m"))
+"""Seconds per unit, largest first, for the units above a second."""
+
 
 @dataclass(frozen=True, slots=True)
 class ValueFormatter:
@@ -58,7 +64,12 @@ class ValueFormatter:
     visible from this same spot; adding them one at a time is how a small
     marking type becomes a switch statement.
     [`timestamp`][django_service_specs.types.value_formatter.ValueFormatter.timestamp]
-    is a named constructor over the mechanism rather than a branch inside it.
+    and
+    [`duration`][django_service_specs.types.value_formatter.ValueFormatter.duration]
+    are named constructors over the mechanism rather than branches inside it.
+
+    Money has none, on purpose: which currency, which symbol and how many
+    places are a host's to say, so a host writes its own formatter, as here.
 
     ```python
     money = ValueFormatter(
@@ -200,6 +211,40 @@ class ValueFormatter:
 
         return cls(render, "string", {"examples": [_EXAMPLE_MOMENT.strftime(resolved)]})
 
+    @classmethod
+    def duration(cls) -> ValueFormatter:
+        """A duration as a short reading, ``1h 30m``, with an example of the shape.
+
+        ```python
+        OutputField(
+            "took",
+            "string",
+            format="duration",
+            marking=FieldMarking(formatter=ValueFormatter.duration()),
+        )
+        ```
+
+        Days, hours, minutes and seconds, each unit written only when it is
+        not zero, a fraction of a second kept, and one leading ``-`` for a
+        negative span; a zero span is ``0s``. Days are never folded into
+        months or years, whose length varies.
+
+        The value is a ``timedelta``, or the string a presenter wrote for one:
+        the ISO 8601 spelling (``PT1H30M``) or Django's own, read with
+        Django's ``parse_duration``. Anything else, a bare number included,
+        passes through unchanged, as an unrecognised value does for
+        [`timestamp`][django_service_specs.types.value_formatter.ValueFormatter.timestamp].
+
+        The schema names no ``format``: the rendering is for a reader, not
+        ISO 8601, so ``duration`` would describe a string it no longer is. The
+        example is rendered from this formatter's own output.
+        """
+
+        def render(value: Any) -> Any:
+            return _human_duration(value)
+
+        return cls(render, "string", {"examples": [_human_duration(_EXAMPLE_DURATION)]})
+
 
 def _local_datetime(value: Any, fmt: str) -> Any:
     """``value`` as a ``fmt``-formatted string in the active zone, or unchanged."""
@@ -218,4 +263,33 @@ def _parsed(value: Any) -> datetime | None:
     try:
         return parse_datetime(value)
     except ValueError:
+        return None
+
+
+def _human_duration(value: Any) -> Any:
+    """``value`` read as a duration and written by unit, or unchanged."""
+    span = value if isinstance(value, timedelta) else _parsed_duration(value)
+    if span is None:
+        return value
+    sign = "-" if span < timedelta(0) else ""
+    span = abs(span)
+    seconds = span.days * 86400 + span.seconds
+    parts = []
+    for size, unit in _DURATION_UNITS:
+        count, seconds = divmod(seconds, size)
+        if count:
+            parts.append(f"{count}{unit}")
+    if seconds or span.microseconds or not parts:
+        fraction = f".{span.microseconds:06d}".rstrip("0") if span.microseconds else ""
+        parts.append(f"{seconds}{fraction}s")
+    return sign + " ".join(parts)
+
+
+def _parsed_duration(value: Any) -> timedelta | None:
+    """``value`` read as a duration string, or ``None`` if it is not one."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return parse_duration(value)
+    except (ValueError, OverflowError):
         return None
