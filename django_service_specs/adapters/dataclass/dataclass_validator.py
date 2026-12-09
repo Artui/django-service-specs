@@ -30,6 +30,7 @@ from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.parameters.string_lengths import string_lengths
 from django_service_specs.parameters.utils import coded_messages
 from django_service_specs.types.unset import UNSET
+from django_service_specs.types.utils import parse_iso_duration
 from django_service_specs.validation.validated import Validated
 from django_service_specs.validation.validation_context import ValidationContext
 from django_service_specs.validation.validator import Validator
@@ -331,6 +332,8 @@ def _decode_scalar(shape: Shape, value: Any) -> Any:
         return _decode_datetime(value)
     if python is dt.date:
         return _decode_date(value)
+    if python is dt.timedelta:
+        return _decode_duration(value)
     if not _fits(shape.type, value):
         raise _Refused(expected_type_refusal(shape.type))
     if python is str:
@@ -389,13 +392,20 @@ def _decode_date(value: Any) -> dt.date:
     return parsed
 
 
+def _decode_duration(value: Any) -> dt.timedelta:
+    parsed = _parse(parse_iso_duration, value)
+    if parsed is None:
+        raise _Refused(CodedMessage(gettext("Enter a valid duration."), "invalid"))
+    return parsed
+
+
 def _parse(parse: Callable[[str], _T | None], value: Any) -> _T | None:
     """Django's parser over a string, ``None`` for anything it cannot read."""
     if not isinstance(value, str):
         return None
     try:
         return parse(value)
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 

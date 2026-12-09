@@ -40,7 +40,7 @@ reach a callable only by their names.
 | `result` | The service's return | The output selector, which is handed it as `instance` too |
 | `queryset` | The shaped queryset so far | `extend_queryset` |
 | a registered seed | Its resolver's value | Every callable |
-| `call_context` | [The call's context](dispatching.md#the-calls-context): the transport's dict, or a fresh one | Every callable dispatch resolves that names it, never a `**kwargs` catch-all; not a seed's resolver or a `filter_set` |
+| `call_context` | [The call's context](dispatching.md#the-calls-context): the transport's dict, or a fresh one | Every callable dispatch resolves that names it, a `filter_set`'s `__init__` included, never a `**kwargs` catch-all; not a seed's resolver |
 | `shapes` | [The call's shapes](dispatching.md#the-calls-shapes): what the caller sent for the spec's `shapes`, read-only, empty on a spec declaring none | Every callable dispatch resolves that names it but an affordance condition and a write's target selector, never a `**kwargs` catch-all; not a seed's resolver, a `filter_set` or the Validator |
 
 The fixed names - `user`, `progress`, `data`, `instance`, `collection`,
@@ -229,6 +229,63 @@ and one past the line is refused at its index in the list. The
 [schema](schema.md) states each decimal's format
 (`{"type": "string", "format": "decimal"}`) and no bound, since JSON
 Schema applies `minimum` and `maximum` to a number instance only.
+
+A `FilterSet` may declare its filters **per call**, as a Validator declares its
+fields ([the Validator](#the-validator)): a classmethod
+`filters_for_call(cls, *, call_context)` answering the names of the
+`base_filters` the call may send. `reads` stays the declaration made to no
+call, every filter; `SelectorSpec.parameters(call_context=...)` answers the
+author's own reads and then only the filters declared to that call, and every
+reader of one call asks there, so the schema a transport offers under its
+stamp, the closed argument set dispatch admits and the data handed to
+django-filter are one set. A filter the call does not declare is refused as an
+unknown argument, never handed on. A read of the author's own alike to a filter,
+one relabelling its choices included, is that filter's declaration, so it is
+absent from a call that does not declare the filter and present where it does.
+A filter a `kwargs` provider or a transport's `extra_kwargs` fills, and that
+the call's declaration or the bound instance leaves out, is the server's
+value, never the caller's mistake: the call raises `ImproperlyConfigured`
+naming the `FilterSet` and the filter, rather than run with a scope the
+`FilterSet` would ignore. The classmethod is asked only with a call's
+dict, and only where it names `call_context` as a keyword, and several times
+in one call (each reader of the call asks it), so it must be pure and cheap: a
+function of the dict alone; a `FilterSet`
+without it declares every filter to every call, as before, and a name it
+answers that no base filter holds is refused with `ImproperlyConfigured`.
+
+```python
+class NoteFilters(django_filters.FilterSet):
+    title = django_filters.CharFilter()
+    owner = django_filters.ModelChoiceFilter(queryset=User.objects.all())
+
+    @classmethod
+    def filters_for_call(cls, *, call_context):
+        if call_transport(call_context) == "mcp":
+            return ("title",)
+        return tuple(cls.base_filters)
+```
+
+**A declaration reads the transport stamp, with
+[`call_transport`][django_service_specs.types.call_transport.call_transport], and
+never `call_context["request"]`.** An in-process `dispatch` carries no stamp,
+and reads as `None`. django-spec-mcp's `tools/list` and
+django-spec-agents' toolset describe a spec with no request on either route,
+while the call carries one, so a declaration reading the request would
+advertise one set and admit another. Which caller may apply a filter is a
+question for the filter's own method or for `extend_queryset`, which run with
+the call.
+
+django-filter's own request-scoped idiom, popping a filter from `self.filters`
+in `__init__`, is honoured at the call: a filter the bound instance no longer
+holds is refused as an unknown argument when a caller sends it, rather than
+silently ignored. It is not advertised that way, since no schema constructs
+the `FilterSet`; declare the classmethod for that.
+
+The `FilterSet` is constructed with what its `__init__` names, by name as any
+pool-resolved callable is: `request` as before, `call_context`, and any seed
+or pool value, such as a registered `tenant`. A catch-all `**kwargs` is handed
+no seed and no `call_context`, as before, and `data`, `queryset`, `prefix` and
+`shapes` are never filled from the pool.
 
 A selector spec also takes `kwargs`, `preconditions` and `progress_reporter`,
 which [a write](#providers-and-preconditions) declares the same way. Its
@@ -508,16 +565,30 @@ provider has answered. Building a `ServiceSpec` or `SelectorSpec` whose `kwargs`
 is untyped beside a read that is required with no default, and that the
 provider does not take by name, warns with
 [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning],
-naming the spec, the provider and those reads. Annotate the return as a
-`TypedDict` naming the keys it fills, or take the read by name as
-`project_scope` does. Where the reach is intended, silence it:
+naming the spec, the provider and those reads.
+
+A read that is optional or has a default, a `filter_set`'s filters included, stays
+in every caller's schema, and the caller may send it. The provider's answer
+outranks it: where the answer names that read, the operation is handed the
+provider's value and the caller's is dropped without a refusal. Building such a
+spec, with a read of that kind the provider does not take by name, warns with the
+sibling
+[`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning],
+naming those reads. A typed provider is not warned of: the keys its `TypedDict`
+names are server-owned and leave the caller's schema, so no caller is asked for a
+value it would replace.
+
+For either warning, annotate the return as a `TypedDict` naming the keys it
+fills, or take the read by name as `project_scope` does. Where the reach is
+intended, silence one, or both; each class is silenced on its own:
 
 ```python
 import warnings
 
-from django_service_specs import UntypedProviderWarning
+from django_service_specs import UntypedProviderOverwriteWarning, UntypedProviderWarning
 
 warnings.filterwarnings("ignore", category=UntypedProviderWarning)
+warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)
 ```
 
 [`server_owned_keys`][django_service_specs.specs.server_owned_keys.server_owned_keys]
@@ -564,7 +635,7 @@ the same declaration.
   `"type"` for it. It takes no `choices`, `format`, `fields`, `items` or
   bound, and an array's `items` never name it: an array with no `items` takes
   any element already.
-- **`format`** is `decimal`, `date-time`, `date` or `uuid`, on a `string`: a
+- **`format`** is `decimal`, `date-time`, `date`, `duration` or `uuid`, on a `string`: a
   value JSON cannot carry, which travels as a string for the Validator to
   decode. A `uuid` is an identifier's: the shape check refuses a string that
   spells none - `"null"`, `"undefined"`, the parameter's own name - with
@@ -813,10 +884,10 @@ docs/examples/declaring.py:validator
 | Annotation | Declares |
 | --- | --- |
 | `str`, `int`, `float`, `bool` | Their JSON types. `float` also takes an integer; nothing else crosses types, so `true` is not an `int`. Through dispatch, the shape check hands an `int` field a whole float such as `2.0` as `2`. An integer past a float's range is refused as no number, `"Enter a number."`, since no finite float stands for it. |
-| `Decimal`, `datetime`, `date` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. |
+| `Decimal`, `datetime`, `date`, `timedelta` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A `timedelta` is a `duration`, decoded with Django's `parse_duration`. |
 | `X \| None` | Nullable. Inside a list, `list[X \| None]`, the element is: `items_nullable`. |
 | `Literal[...]`, an `Enum` (Django's `TextChoices` and `IntegerChoices` included) | Choices. An `Enum` decodes to the member. A Django `Choices` enum's labels are its `choice_labels`; a plain `Enum`'s member names and a `Literal` label nothing. |
-| `list[X]` | An array. `list[SomeDataclass]` is an array of rows, each declared as nested Parameters. `list[Decimal]` declares the `decimal` format for each element, so each is read as a decimal is, a JSON number included, and `?prices=1.5,2.25` is two of them; a list of dates or date-times is an array of strings, since an element takes no other format. A list declares no length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds it. A homogeneous `tuple[X, ...]` is the same array, decoded into a tuple; a fixed-length `tuple[A, B]` is refused. |
+| `list[X]` | An array. `list[SomeDataclass]` is an array of rows, each declared as nested Parameters. `list[Decimal]` declares the `decimal` format for each element, so each is read as a decimal is, a JSON number included, and `?prices=1.5,2.25` is two of them; a list of dates, date-times or `timedelta`s is an array of strings, since an element takes no other format. A list declares no length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds it. A homogeneous `tuple[X, ...]` is the same array, decoded into a tuple; a fixed-length `tuple[A, B]` is refused. |
 | a dataclass | An object, with its fields as nested Parameters. |
 | `dict[str, X]`, for any `X` above | An object with no declared fields, as the pydantic adapter declares one, since Parameters cannot say "every value is an `X`". Each value is decoded as `X` and refused under its own key: `{"scores": {"rigour": ["Expected an integer."]}}`. Only a `str` key, since a JSON object has no other. |
 | `X \| UnsetType` | The argument may be left out, and the field then holds `UNSET`. |
@@ -934,7 +1005,11 @@ out to a person, and `HIDDEN` for plumbing. A marking may also carry a
 [`ValueFormatter`][django_service_specs.types.value_formatter.ValueFormatter],
 which renders the field's value for that audience, a date-time in the
 active time zone say, and states the JSON type it produces (see
-[formatting a value](paging-and-projection.md#formatting-a-value)). The kernel
+[formatting a value](paging-and-projection.md#formatting-a-value)).
+`ValueFormatter.timestamp()` and `ValueFormatter.duration()`, which reads a
+duration as `1h 30m`, are the two written here; money has none, because the
+currency, symbol and places are the host's to say, so a host declares its own
+`ValueFormatter` for it. The kernel
 carries the marking on the declaration and applies it only for a caller that
 names an audience,
 through
@@ -947,8 +1022,13 @@ declares the output as a dataclass and reads each field off the value **by
 attribute**, so the value is usually a model row and is never converted into
 the dataclass first. A nested dataclass field is read the same way, and a list
 field may be a related manager, read through `.all()` so a prefetch is used.
-A `Decimal` is rendered as its string, a date or date-time in ISO 8601, an
-`Enum` as its value. A marking is declared in the field's annotation, as
+A `Decimal` is rendered as its string, a date or date-time in ISO 8601, a
+`timedelta` in pydantic's compact ISO 8601 (`PT1H30M`, in days past a year:
+`P400D`, which Django's `parse_duration` reads back), an `Enum` as its value. A
+`PydanticPresenter` writes what pydantic's `model_dump` writes, which past a
+year names years (`P1Y35D`). The shape check and a `DataclassValidator` read
+that back as pydantic wrote it, a year counting 365 days; a form's
+`DurationField`, whose parser is Django's own, still refuses it. A marking is declared in the field's annotation, as
 `NoteRow` does above: `Annotated[int, FieldMarking.handle()]`.
 
 A read's presenter is its own `presenter`. A write's is its own, or its output

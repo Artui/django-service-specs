@@ -77,7 +77,8 @@ extends.
 | `FloatField` | A `number`. An integer past a float's range is refused as the field refuses an infinity: `invalid`, in its own words. |
 | `IntegerField` | An `integer`. |
 | `DateTimeField`, `DateField` | A `string` in the `date-time` or `date` format. |
-| `TimeField`, `DurationField` | A `string`. |
+| `DurationField` | A `string` in the `duration` format, which the shape check reads with Django's `parse_duration`: ISO 8601 (`PT1H30M`) or Django's own spelling (`1 01:30:00`), cleaned to a `timedelta`. |
+| `TimeField` | A `string`. |
 | `ChoiceField` | A `string` with the choices as strings, since a plain choice field cleans with `str` and compares against each choice's `str`. The empty choice is dropped and option groups are flattened. |
 | `TypedChoiceField` | Choices, of the JSON type every value shares. Values of mixed types, or of a type JSON does not have, are refused. |
 | `MultipleChoiceField`, `TypedMultipleChoiceField` | An `array` of the same, whose choices constrain each element. No choice field declares a length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds every list one takes. |

@@ -63,9 +63,9 @@ _SCALARS: tuple[tuple[type[forms.Field], str, str | None], ...] = (
     (forms.IntegerField, "integer", None),
     (forms.DateTimeField, "string", "date-time"),
     (forms.DateField, "string", "date"),
-    # Each parses a string, in a format the kernel has no name for.
+    (forms.DurationField, "string", "duration"),
+    # Parses a string, in a format the kernel has no name for.
     (forms.TimeField, "string", None),
-    (forms.DurationField, "string", None),
     # Email, URL, Slug, UUID, Regex, GenericIPAddress: every one a string.
     (forms.CharField, "string", None),
 )
@@ -144,8 +144,9 @@ class FormValidator(Validator):
       sets for a column the form has no field for, and a field declared over
       a column ``Meta.fields`` leaves out or ``Meta.exclude`` names, are the
       form's, as Django never writes them onto the row.
-    - ``DateTimeField`` and ``DateField``: a ``string`` in the ``date-time`` or
-      ``date`` format. ``TimeField`` and ``DurationField``: a ``string``.
+    - ``DateTimeField``, ``DateField`` and ``DurationField``: a ``string`` in
+      the ``date-time``, ``date`` or ``duration`` format. ``TimeField``: a
+      ``string``.
     - ``ChoiceField``: choices, with the empty choice dropped and option
       groups flattened. A plain one cleans with ``str`` and matches the
       string against each choice's ``str``, so it takes a ``string`` and its

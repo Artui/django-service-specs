@@ -514,6 +514,25 @@ def test_a_date_or_a_date_time_that_does_not_parse_is_refused(
     assert refusal(params, {"on": value}) == {"on": [message]}
 
 
+@pytest.mark.parametrize(
+    "value", ["PT1H30M", "-P1DT2H", "P400D", "PT0.5S", "1 01:00:00", "P1Y35D", "-P1Y"]
+)
+def test_a_duration_is_what_djangos_parser_reads(value: str) -> None:
+    params = one(Parameter("took", "string", format="duration"))
+    assert check_arguments(params, {"took": value}) == {"took": value}
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["soon", "P1M", "P1000000000D", "P9999999Y"],
+    ids=["text", "months", "past-timedelta-range", "years-past-timedelta-range"],
+)
+def test_a_duration_that_does_not_parse_is_refused(value: str) -> None:
+    """Past a ``timedelta``'s range Django's parser raises ``OverflowError``, not ``ValueError``."""
+    params = one(Parameter("took", "string", format="duration"))
+    assert refusal(params, {"took": value}) == {"took": ["Enter a valid duration."]}
+
+
 def test_a_formatted_string_is_type_checked_before_it_is_parsed() -> None:
     params = one(Parameter("on", "string", format="date"))
     assert refusal(params, {"on": 20240131}) == {"on": ["Expected a string."]}
@@ -1288,6 +1307,12 @@ PRICE = Parameter("price", "string", format="decimal")
             {"on": "soon"},
             {"on": [("Enter a valid date.", "invalid")]},
             id="date",
+        ),
+        pytest.param(
+            Parameter("took", "string", format="duration"),
+            {"took": "soon"},
+            {"took": [("Enter a valid duration.", "invalid")]},
+            id="duration",
         ),
         pytest.param(
             Parameter("n", "integer", maximum=5),

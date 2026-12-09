@@ -7,6 +7,92 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] — 2026-12-09
+
+### Added
+- **`UntypedProviderOverwriteWarning` warns when an untyped `kwargs` provider may replace
+  a value the caller is still invited to send.** A provider whose return is not a
+  `TypedDict` may fill any read of its seat, and its answer outranks the caller's
+  arguments: beside an optional read or a `filter_set` filter, a caller that sends
+  `owner=2` while the provider answers `{"owner": 1}` is served as if it sent `1`, with no
+  refusal, and the read stays in every caller's schema. Building a `ServiceSpec` or
+  `SelectorSpec` with such a provider beside a read that is optional or has a default,
+  filters included, and that the provider does not take by name, now warns, naming the
+  spec, the provider and those reads. A `UserWarning` beside `UntypedProviderWarning`, not
+  a subclass of it, exported from the root and `django_service_specs.specs`, so a host
+  silences each on its own; a filter on `UntypedProviderWarning` does not silence it. A
+  typed provider is not warned of (its keys leave the caller's schema), and dispatch is
+  unchanged. `derive()` never warns again.
+- **A `timedelta` is a `string` in the `duration` format on both the dataclass and the
+  pydantic adapters.** Either presenter and either validator used to refuse the annotation
+  as having no JSON type. A `DataclassPresenter` writes pydantic's compact ISO 8601
+  (`PT1H30M`, `-PT1H`, `PT0.5S`), the same string pydantic writes for durations under a
+  year. Past a year it writes days (`P400D`) where pydantic writes years, because Django's
+  `parse_duration` reads days and refuses years. A `DataclassValidator` decodes with
+  `parse_duration`, reading pydantic's years too (`P1Y35D`, a year counting 365 days, as
+  pydantic wrote it), and refuses anything else, a span past `timedelta`'s range included,
+  with `"Enter a valid duration."`.
+- **`format="duration"` is accepted on a declared `Parameter` and `OutputField`**, and the
+  shape check reads it as a `DataclassValidator` does, refusing a string it cannot read with
+  `"Enter a valid duration."`, code `invalid`.
+- **`ValueFormatter.duration()`** renders a duration for a reader, `1h 30m`, beside
+  `timestamp()`. It reads a `timedelta` or a duration string, passes anything else and
+  `None` through unchanged, and states a `string` whose example is its own rendering of 90
+  minutes, with no `format`. Money has no constructor: currency, symbol and places are a
+  host's to say, so a host declares its own `ValueFormatter`.
+- **A `FilterSet` declares its filters per call.** A classmethod
+  `filters_for_call(cls, *, call_context)` answers the names of the `base_filters` a call
+  may send, and `SelectorSpec.parameters(call_context=...)` answers the author's own reads
+  and then only those filters, so the schema a transport offers under its stamp, the
+  closed argument set dispatch admits and the data handed to django-filter are one set.
+  It is asked only with a call's dict and only where it names `call_context`; a
+  `FilterSet` without it declares every filter, as before, and `reads` stays the
+  declaration made to no call. A declaration reads the transport stamp through
+  `call_transport`, never `call_context["request"]`, since a listing on either agent route has no request. A name
+  no base filter holds is `ImproperlyConfigured`.
+- **`filter_set_parameters` takes `call_context=`**, keyword-only and `None` by default,
+  which answers as before; handed a dict it describes the filters declared to that call.
+- **A `FilterSet` is handed `call_context` and the pool values its `__init__` names**, a
+  registered seed such as `tenant` included, by name as any pool-resolved callable is. A
+  `**kwargs` constructor is handed no seed and no `call_context`, as before; `data`,
+  `queryset`, `prefix` and `shapes` are never filled from the pool.
+
+### Changed
+- **More spec builds warn.** A suite that turns warnings into errors, or a host that
+  silenced `UntypedProviderWarning` only, now sees `UntypedProviderOverwriteWarning` where
+  an untyped `kwargs` provider sits beside an optional read or a filter. Annotate the
+  provider's return as a `TypedDict`, take the read by name, or add
+  `warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)`.
+- **A django-filter `DurationFilter` advertises `format: duration`**, as a form's
+  `DurationField` does: its field reads ISO 8601 through Django's `parse_duration`, which
+  also reads Django's own spelling, so nothing it took before is refused. Like a form's
+  `DurationField`, it still refuses pydantic's year spelling (`P1Y35D`), which the shape
+  check and the validators now read.
+- **Every `forms.DurationField` parameter now advertises `format: duration`**, on every
+  transport, where it was a bare `string`. A client that held such a schema sees the
+  narrower one; the arguments the field accepts are unchanged.
+
+### Fixed
+- **A filter the bound `FilterSet` dropped is refused, not ignored.** django-filter's
+  request-scoped idiom pops a filter from `self.filters` in `__init__`; a caller sending
+  that filter had it pass the closed argument set and narrow nothing. It is now refused as
+  an unknown argument (`InvalidArguments`, code `unknown`), as is a filter the call's
+  declaration leaves out, on dispatch and on `shape_queryset` alike; an author's own read
+  alike to a filter `filters_for_call` leaves out, a relabelling included, leaves that
+  call's parameters with it, so the schema under the call no longer offers what dispatch
+  refuses. A dropped filter a `kwargs` provider or `extra_kwargs` filled is the server's,
+  not the caller's: the call raises `ImproperlyConfigured` naming the `FilterSet` and the
+  filter, rather than refuse the caller or, where the bound instance pops it, ignore the
+  server's scope as 0.40.0 did.
+- **`check_seeds` reads a selector's `filter_set` constructor.** A `FilterSet` whose
+  `__init__` requires by keyword a seed the mount does not register, such as `tenant`, used
+  to pass the check and fail every call with a `TypeError`. It is now refused where a
+  transport registers the spec, naming the seat and the `FilterSet`, as in
+  `SelectorSpec.filter_set (ByTenant) requires the keyword(s) ['tenant']`, against what
+  dispatch hands it: its selector's pool less `prefix` and `shapes`, beside `data` and
+  `queryset`. A keyword with a default, or a registered seed, is not refused; an optional
+  read it requires is refused as on any other seat.
+
 ## [0.40.0] — 2026-12-01
 
 ### Added
@@ -3066,7 +3152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/Artui/django-service-specs/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/Artui/django-service-specs/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/Artui/django-service-specs/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/Artui/django-service-specs/compare/v0.37.0...v0.38.0

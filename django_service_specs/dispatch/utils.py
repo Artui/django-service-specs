@@ -479,8 +479,8 @@ def selector_pool(
     shapes: Mapping[str, Any],
     progress: ProgressReporter | None = None,
     extra_kwargs: Mapping[str, Any] = MappingProxyType({}),
-) -> dict[str, Any]:
-    """The pool a selector is called from: the base pool, its ``reads``, then its ``kwargs``."""
+) -> tuple[dict[str, Any], frozenset[str]]:
+    """The pool a selector is called from, its ``reads`` then its ``kwargs``; and what served."""
     reads = selector_spec.reads.names()
     base = seeded_base(
         principal,
@@ -495,22 +495,21 @@ def selector_pool(
         SHAPES: shapes,
         **{name: value for name, value in checked.items() if name in reads},
     }
-    pool.update(
-        overlaid(
-            extra_kwargs,
-            provide(
-                selector_spec.kwargs,
-                pool,
-                label="SelectorSpec.kwargs",
-                reserved=pool_seeds.reserved | CALL_SEEDS,
-            ),
+    served = overlaid(
+        extra_kwargs,
+        provide(
             selector_spec.kwargs,
-            label="extra_kwargs",
+            pool,
+            label="SelectorSpec.kwargs",
             reserved=pool_seeds.reserved | CALL_SEEDS,
-        )
+        ),
+        selector_spec.kwargs,
+        label="extra_kwargs",
+        reserved=pool_seeds.reserved | CALL_SEEDS,
     )
+    pool.update(served)
     _refuse_absent(selector_spec.reads, pool)
-    return pool
+    return pool, frozenset(served)
 
 
 def with_run_progress(
@@ -625,6 +624,7 @@ def settle(
     source: str,
     reserved: frozenset[str],
     fillable: frozenset[str],
+    served: frozenset[str] = frozenset(),
 ) -> Any:
     """Shape what a selector returned, answer its affordances, and collapse a RETRIEVE."""
     if raw is None and selector_spec.kind is SelectorKind.LIST and selector_spec.allow_none:
@@ -665,6 +665,7 @@ def settle(
         annotations=annotations,
         source_label=source,
         fillable=fillable,
+        served=served,
     )
     if selector_spec.affordances is not None and not queryset:
         shaped = rows_with_affordances(
@@ -689,6 +690,7 @@ def lookup(
     after_the_run: bool = False,
     run: bool = False,
     transport: ProgressReporter | None = None,
+    served: frozenset[str] = frozenset(),
 ) -> Any:
     """Call a selector from sync code and settle its return: the rows, the row, or ``None``."""
     fn = selector_spec.selector
@@ -710,7 +712,15 @@ def lookup(
             raise ListNotFound from error
         reraise_unless_retrieve(selector_spec, error)
         return None
-    return settle(selector_spec, raw, pool, source=source, reserved=reserved, fillable=fillable)
+    return settle(
+        selector_spec,
+        raw,
+        pool,
+        source=source,
+        reserved=reserved,
+        fillable=fillable,
+        served=served,
+    )
 
 
 def conclude_selector(
@@ -788,7 +798,7 @@ def walk_target(
     collection_spec = spec.collection_selector_spec
     if instance_spec is not None:
         if target is UNSET:
-            pool = selector_pool(
+            pool, served = selector_pool(
                 instance_spec,
                 checked,
                 principal=principal,
@@ -797,7 +807,11 @@ def walk_target(
                 shapes=no_shapes,
             )
             target = lookup(
-                instance_spec, pool, source=INSTANCE_SOURCE, reserved=pool_seeds.reserved
+                instance_spec,
+                pool,
+                source=INSTANCE_SOURCE,
+                reserved=pool_seeds.reserved,
+                served=served,
             )
         if target is not None:
             authorize_target(spec, principal, target, grant=grant, arguments=handed, **offered)
@@ -808,7 +822,7 @@ def walk_target(
         return target_entry(spec, target)
     if collection_spec is not None:
         if target is UNSET:
-            pool = selector_pool(
+            pool, served = selector_pool(
                 collection_spec,
                 checked,
                 principal=principal,
@@ -818,7 +832,11 @@ def walk_target(
             )
             try:
                 target = lookup(
-                    collection_spec, pool, source=COLLECTION_SOURCE, reserved=pool_seeds.reserved
+                    collection_spec,
+                    pool,
+                    source=COLLECTION_SOURCE,
+                    reserved=pool_seeds.reserved,
+                    served=served,
                 )
             except ListNotFound:
                 return NOT_FOUND

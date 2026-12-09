@@ -6,8 +6,9 @@ import re
 import typing
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Optional, TypedDict, TypeVar, Union
+from typing import Any, ClassVar, Optional, TypedDict, TypeVar, Union
 
+import django_filters
 import pytest
 import typing_extensions
 from django.core.exceptions import ImproperlyConfigured
@@ -24,7 +25,11 @@ from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
+from django_service_specs.specs.untyped_provider_overwrite_warning import (
+    UntypedProviderOverwriteWarning,
+)
 from django_service_specs.types.affordance import Affordance
+from django_service_specs.types.build_call_context import build_call_context
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.unset import UNSET, UnsetType
 from django_service_specs.validation.validation_context import ValidationContext
@@ -1343,6 +1348,7 @@ class TestAnOptionalReadTheCallableRequires:
         ],
     )
     @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_one_something_else_fills_is_not(
         self, limit: Parameter, keywords: dict[str, Any]
     ) -> None:
@@ -1796,6 +1802,7 @@ class TestAnOptionalReadOnTheOtherSeats:
         assert _POSITIONAL not in refused
 
     @pytest.mark.parametrize(("build", "arguments"), _OPTIONAL_BESIDE)
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_it_is_left_to_dispatch_beside_an_untyped_provider_or_a_validator(
         self, build: Callable[[dict[str, Any]], Any], arguments: dict[str, Any]
     ) -> None:
@@ -2383,3 +2390,132 @@ def test_a_validator_field_is_the_caller_s_and_fills_the_service_s_keyword(
     spec = ServiceSpec(service=service, permissions=OPEN, validator=_Declaring(*fields))
 
     assert check_seeds(spec, pool_seeds=TENANT_SEEDS) is None
+
+
+class _Titles(django_filters.FilterSet):
+    title = django_filters.CharFilter()
+
+    class Meta:
+        model = Note
+        fields: ClassVar[list[str]] = []
+
+
+class _Tenanted(_Titles):
+    def __init__(self, *args: Any, tenant: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        _HANDED.append(tenant)
+
+
+class _MaybeTenanted(_Titles):
+    def __init__(self, *args: Any, tenant: Any = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        _HANDED.append(tenant)
+
+
+class _OwnArguments(_Titles):
+    def __init__(self, data: Any, queryset: Any, *, request: Any, call_context: Any) -> None:
+        super().__init__(data, queryset, request=request)
+        _HANDED.append(call_context["transport"])
+
+
+class _ReadsItsTitle(_Titles):
+    def __init__(self, *args: Any, title: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+
+class _NamesPrefix(_Titles):
+    def __init__(self, *args: Any, prefix: Any, **kwargs: Any) -> None:
+        super().__init__(*args, prefix=prefix, **kwargs)
+
+
+class _NamesShapes(_Titles):
+    def __init__(self, *args: Any, shapes: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+
+class _TakesPks(_Titles):
+    def __init__(self, *args: Any, pks: list[int] | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+
+_HANDED: list[Any] = []
+_FILTER_SET = "SelectorSpec.filter_set (_Tenanted)"
+
+
+@pytest.fixture(autouse=True)
+def _handed_afresh() -> None:
+    _HANDED.clear()
+
+
+class TestAFilterSetIsOneMoreCallable:
+    def test_one_requiring_an_unregistered_seed_is_refused_as_dispatch_fails(self) -> None:
+        spec = _list(_notes, filter_set=_Tenanted)
+        refused = _refusal(spec)
+        assert f"{_FILTER_SET} requires the keyword(s) ['tenant'], {_NOTHING_FILLS}" in refused
+        with pytest.raises(TypeError, match="tenant"):
+            dispatch(spec, principal=make_user("ada"), arguments={})
+
+    def test_one_whose_seed_is_registered_is_not_refused_and_is_handed_it(self) -> None:
+        spec = _list(_notes, filter_set=_Tenanted)
+        check_seeds(spec, pool_seeds=_SEEDED)
+        dispatch(spec, principal=make_user("ada"), arguments={}, pool_seeds=_SEEDED)
+        assert _HANDED == ["acme"]
+
+    def test_one_defaulting_the_seed_is_not_refused(self) -> None:
+        spec = _list(_notes, filter_set=_MaybeTenanted)
+        check_seeds(spec)
+        dispatch(spec, principal=make_user("ada"), arguments={})
+        assert _HANDED == [None]
+
+    def test_data_queryset_request_and_call_context_are_filled(self) -> None:
+        spec = _list(_notes, filter_set=_OwnArguments)
+        check_seeds(spec)
+        dispatch(
+            spec, principal=make_user("ada"), arguments={}, call_context=build_call_context("mcp")
+        )
+        assert _HANDED == ["mcp"]
+
+    @pytest.mark.parametrize(
+        ("filter_set", "name"), [(_NamesPrefix, "prefix"), (_NamesShapes, "shapes")]
+    )
+    def test_prefix_and_shapes_are_never_handed(self, filter_set: Any, name: str) -> None:
+        spec = _list(_notes, filter_set=filter_set)
+        assert f"requires the keyword(s) ['{name}'], {_NOTHING_FILLS}" in _refusal(spec)
+        with pytest.raises(TypeError, match=name):
+            dispatch(spec, principal=make_user("ada"), arguments={})
+
+    def test_its_own_filter_is_an_optional_read_it_fails_without(self) -> None:
+        spec = _list(_notes, filter_set=_ReadsItsTitle)
+        refused = _refusal(spec)
+        assert f"['title'], {_OPTIONAL}" in refused
+        assert "fails with the FilterSet's own TypeError" in refused
+        with pytest.raises(TypeError, match="title"):
+            dispatch(spec, principal=make_user("ada"), arguments={})
+
+    def test_the_array_check_is_not_run_on_it(self) -> None:
+        pks = Parameters.of(Parameter("pks", "array"))
+        check_seeds(_list(_notes, filter_set=_TakesPks, reads=pks))
+
+    def test_beside_an_untyped_provider_it_is_left_to_dispatch(self) -> None:
+        with pytest.warns(UntypedProviderOverwriteWarning):
+            spec = _list(_notes, filter_set=_Tenanted, kwargs=lambda: {"tenant": "acme"})
+        check_seeds(spec)
+        dispatch(spec, principal=make_user("ada"), arguments={})
+        assert _HANDED == ["acme"]
+
+    @pytest.mark.parametrize(
+        ("role", "kind"),
+        [
+            ("instance", SelectorKind.RETRIEVE),
+            ("collection", SelectorKind.LIST),
+            ("output", SelectorKind.LIST),
+        ],
+    )
+    def test_a_service_s_selectors_are_read_too(self, role: str, kind: SelectorKind) -> None:
+        Note.objects.create(owner=make_user("bo"), title="t")
+        nested = SelectorSpec(kind=kind, selector=_notes, filter_set=_Tenanted)
+        spec = _service(lambda **_: 1, **{f"{role}_selector_spec": nested})
+        seat = f"ServiceSpec.{role}_selector_spec.filter_set (_Tenanted)"
+        assert f"{seat} requires the keyword(s) ['tenant']" in _refusal(spec)
+        with pytest.raises(TypeError, match="tenant"):
+            dispatch(spec, principal=make_user("ada"), arguments={})

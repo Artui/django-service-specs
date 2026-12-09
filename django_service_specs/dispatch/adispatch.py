@@ -292,7 +292,9 @@ def _open_selector(
     overlay: Overlay,
     call_context: dict[str, Any],
     seeds: CallSeeds | None,
-) -> tuple[Any, Grant, dict[str, Any], dict[str, Any], dict[str, Any], CheckKeywords]:
+) -> tuple[
+    Any, Grant, dict[str, Any], frozenset[str], dict[str, Any], dict[str, Any], CheckKeywords
+]:
     """Steps one and two, the selector's pool, and its keywords, in the one sync hop."""
     who = _principal(principal, principal_id)
     keywords = CheckKeywords(call_context)
@@ -307,7 +309,7 @@ def _open_selector(
         keywords=keywords,
         carried=seeds,
     )
-    pool = selector_pool(
+    pool, served = selector_pool(
         spec,
         checked,
         principal=who,
@@ -324,13 +326,14 @@ def _open_selector(
         reserved=pool_seeds.reserved,
         transport=progress,
     )
-    return who, granted, pool, kwargs, checked, keywords
+    return who, granted, pool, served, kwargs, checked, keywords
 
 
 def _settle_and_conclude(
     spec: SelectorSpec,
     raw: Any,
     pool: dict[str, Any],
+    served: frozenset[str],
     who: Any,
     granted: Grant,
     reserved: frozenset[str],
@@ -338,7 +341,13 @@ def _settle_and_conclude(
     keywords: CheckKeywords,
 ) -> DispatchResult:
     value = settle(
-        spec, raw, pool, source=SELECTOR_SOURCE, reserved=reserved, fillable=spec.reads.names()
+        spec,
+        raw,
+        pool,
+        source=SELECTOR_SOURCE,
+        reserved=reserved,
+        fillable=spec.reads.names(),
+        served=served,
     )
     return conclude_selector(
         spec,
@@ -366,7 +375,7 @@ async def _await_selector(
     seeds: CallSeeds | None,
 ) -> DispatchResult:
     """An ``async def`` selector spec: steps one and two, the await, then shaping and step four."""
-    who, granted, pool, kwargs, checked, keywords = await sync_to_async(
+    who, granted, pool, served, kwargs, checked, keywords = await sync_to_async(
         _open_selector, thread_sensitive=True
     )(
         spec,
@@ -398,5 +407,5 @@ async def _await_selector(
             keywords=keywords,
         )
     return await sync_to_async(_settle_and_conclude, thread_sensitive=True)(
-        spec, raw, pool, who, granted, pool_seeds.reserved, checked, keywords
+        spec, raw, pool, served, who, granted, pool_seeds.reserved, checked, keywords
     )

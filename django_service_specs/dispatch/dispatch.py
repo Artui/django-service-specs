@@ -336,7 +336,7 @@ def dispatch(
             keywords=keywords,
             carried=seeds,
         )
-        pool = selector_pool(
+        pool, served = selector_pool(
             spec,
             checked,
             principal=principal,
@@ -354,6 +354,7 @@ def dispatch(
                 reserved=pool_seeds.reserved,
                 run=True,
                 transport=progress,
+                served=served,
             )
         except ListNotFound:
             return NOT_FOUND

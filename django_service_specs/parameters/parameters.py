@@ -29,7 +29,7 @@ operation is still one of the JSON types.
 takes, a key that may be ``3`` or ``"abc"``. It is a parameter's alone too, and
 no array's element, since an array with no ``items`` takes any element already."""
 
-FORMATS = frozenset({"decimal", "date-time", "date", "uuid"})
+FORMATS = frozenset({"decimal", "date-time", "date", "duration", "uuid"})
 """The Python values a string argument decodes into. Each is a value JSON cannot
 carry, so it travels as a string and the Validator decodes it.
 

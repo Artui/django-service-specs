@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Mapping
+from datetime import timedelta
 from types import MappingProxyType
 from typing import Any, Final
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.dateparse import parse_duration
 
 from django_service_specs.types.is_async import is_async
 
@@ -175,3 +178,19 @@ def check_callable(value: Any, *, label: str, sync: bool = False) -> None:
 def callable_name(value: Any) -> str:
     """A callable's own name, or its type's for an instance or a ``functools.partial``."""
     return getattr(value, "__qualname__", None) or type(value).__name__
+
+
+_YEARS: Final = re.compile(r"(-?)P(\d+)Y(.*)")
+
+
+def parse_iso_duration(value: str) -> timedelta | None:
+    """Django's ``parse_duration``, also reading pydantic's years (``P1Y35D``) as 365 days each."""
+    years = _YEARS.fullmatch(value)
+    if years is None:
+        return parse_duration(value)
+    sign, count, rest = years.groups()
+    remainder = parse_duration(f"{sign}P{rest}")
+    if remainder is None:
+        return None
+    span = timedelta(days=365 * int(count))
+    return remainder - span if sign else remainder + span

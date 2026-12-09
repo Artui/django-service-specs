@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Final
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import IntegerField
@@ -22,7 +22,8 @@ from django_service_specs.parameters.utils import (
 from django_service_specs.pool.utils import pool_kwargs, required_keywords
 from django_service_specs.selectors.is_queryset import is_queryset
 from django_service_specs.specs.selector_spec import SelectorSpec
-from django_service_specs.types.utils import CALL_CONTEXT
+from django_service_specs.types.utils import CALL_CONTEXT, SHAPES, callable_name
+from django_service_specs.validation.utils import filter_set_filters
 
 
 def call_keywords(
@@ -48,6 +49,7 @@ def apply_shaping(
     annotations: Mapping[str, Any] | None,
     source_label: str,
     fillable: frozenset[str],
+    served: frozenset[str] = frozenset(),
 ) -> Any:
     """``shape_queryset``, with the annotations it applies named by the caller."""
     if (
@@ -80,7 +82,8 @@ def apply_shaping(
             ),
         )
     if spec.filter_set is not None:
-        queryset = _filtered(spec.filter_set, queryset, pool)
+        label = f"{source_label.removesuffix('.selector')}.filter_set"
+        queryset = _filtered(spec.filter_set, queryset, pool, served=served, label=label)
     return queryset
 
 
@@ -99,15 +102,25 @@ def _settled(extend_queryset: Callable[..., Any], queryset: Any) -> Any:
     return queryset
 
 
-def _filtered(filter_set: Any, queryset: Any, pool: Mapping[str, Any]) -> Any:
+def _filtered(
+    filter_set: Any, queryset: Any, pool: Mapping[str, Any], *, served: frozenset[str], label: str
+) -> Any:
     """``queryset`` narrowed by ``filter_set``, from the arguments its filters read."""
-    seen = {name: pool[name] for name in ("request", CALL_CONTEXT) if name in pool}
-    asked = pool_kwargs(filter_set, seen)
-    bound = filter_set(
-        **({"request": asked["request"]} if "request" in asked else {}),
-        data=_filter_data(filter_set, pool),
-        queryset=queryset,
-    )
+    call_context = pool.get(CALL_CONTEXT)
+    data = _filter_data(filter_set, pool, call_context=call_context)
+    bound = filter_set(**_keywords(filter_set, pool), data=data, queryset=queryset)
+    unread = _unread(filter_set, bound, pool, call_context=call_context)
+    ignored = sorted(name for name in unread if name in served)
+    if ignored:
+        raise ImproperlyConfigured(
+            f"{label} ({callable_name(filter_set)}) leaves out {ignored} for this call, through "
+            "filters_for_call or its own __init__, and the server filled each one: a kwargs "
+            "provider or extra_kwargs. The FilterSet would ignore the server's value, so a "
+            "scope the server sets would be dropped. Declare the filter to every call the "
+            "server fills it on, or fill it elsewhere."
+        )
+    if unread:
+        raise InvalidArguments(unread)
     beyond = _choices_past_their_columns(bound)
     if beyond or not bound.is_valid():
         errors = {**bound.errors.as_data(), **beyond}
@@ -116,6 +129,52 @@ def _filtered(filter_set: Any, queryset: Any, pool: Mapping[str, Any]) -> Any:
     if past:
         raise InvalidArguments(past)
     return bound.qs
+
+
+def _keywords(filter_set: Any, pool: Mapping[str, Any]) -> dict[str, Any]:
+    """What ``filter_set``'s constructor names from ``pool``, and ``request`` as before."""
+    named = {
+        param.name
+        for param in inspect.signature(filter_set).parameters.values()
+        if param.kind in _BY_KEYWORD
+    }
+    seen = {name: value for name, value in pool.items() if name not in FILTER_SET_NOT_HANDED}
+    return {
+        name: value
+        for name, value in pool_kwargs(filter_set, seen).items()
+        if name in named or name == "request"
+    }
+
+
+# What django-filter's constructor takes that the kernel hands itself, or never:
+# ``data`` and ``queryset`` are the call's own, ``prefix`` a form's, ``shapes``
+# a spec's (test_a_filter_naming_the_shapes_is_handed_none).
+FILTER_SET_NOT_HANDED: Final = frozenset({"data", "queryset", "prefix", SHAPES})
+_BY_KEYWORD: Final = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+
+
+def _unread(
+    filter_set: Any, bound: Any, pool: Mapping[str, Any], *, call_context: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Each filter argument sent that the call's declaration or the bound instance does not read."""
+    declared = _argument_names(filter_set_filters(filter_set, call_context=call_context))
+    bound_filters = getattr(bound, "filters", None)
+    read = declared if bound_filters is None else _argument_names(bound_filters)
+    every = _argument_names(getattr(filter_set, "base_filters", None) or {})
+    return {
+        name: [CodedMessage(gettext("Unknown argument."), "unknown")]
+        for name in pool
+        if name in every and (name not in declared or name not in read)
+    }
+
+
+def _argument_names(filters: Mapping[str, Any]) -> frozenset[str]:
+    """The argument names ``filters`` read: a range filter's one per bound."""
+    return frozenset(
+        f"{name}_{suffix}" if suffix else name
+        for name, filter_obj in filters.items()
+        for suffix in (range_suffixes(filter_obj) or ("",))
+    )
 
 
 def _choices_past_their_columns(bound: Any) -> dict[str, Any]:
@@ -172,14 +231,16 @@ def _sent(name: str, filter_obj: Any, value: Any) -> list[tuple[str, int | None,
     return [entry for entry in keyed if entry[2] is not None]
 
 
-def _filter_data(filter_set: Any, pool: Mapping[str, Any]) -> dict[str, Any]:
-    """The pool's value for each name ``filter_set``'s filters read, as django-filter reads it."""
-    names = filter_set_parameters(filter_set).names()
+def _filter_data(
+    filter_set: Any, pool: Mapping[str, Any], *, call_context: dict[str, Any] | None
+) -> dict[str, Any]:
+    """The pool's value for each filter declared to the call, as django-filter reads it."""
+    names = filter_set_parameters(filter_set, call_context=call_context).names()
     data = {name: value for name, value in pool.items() if name in names}
     if not data:
         return data
     module = import_django_filters()
-    for name, filter_obj in filter_set.base_filters.items():
+    for name, filter_obj in filter_set_filters(filter_set, call_context=call_context).items():
         value = data.get(name)
         if isinstance(filter_obj, module.BaseCSVFilter) and isinstance(value, list):
             data[name] = ",".join(str(element) for element in value)

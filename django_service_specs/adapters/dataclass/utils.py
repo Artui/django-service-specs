@@ -24,7 +24,7 @@ from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.types.unset import UNSET
 
 _SUPPORTED = (
-    "str, int, float, bool, Decimal, datetime, date, a Literal, an Enum, "
+    "str, int, float, bool, Decimal, datetime, date, timedelta, a Literal, an Enum, "
     "a dataclass, dict[str, ...], or a list or tuple[X, ...] of any of these, "
     "each optionally '| None'"
 )
@@ -130,7 +130,25 @@ def encode(shape: Shape, value: Any) -> Any:
         return str(value)
     if isinstance(value, dt.date):
         return value.isoformat()
+    if isinstance(value, dt.timedelta):
+        return _iso_duration(value)
     return value
+
+
+def _iso_duration(value: dt.timedelta) -> str:
+    """Pydantic's compact ISO 8601 spelling, in days past a year, which ``parse_duration`` reads."""
+    sign = "-" if value < dt.timedelta(0) else ""
+    value = abs(value)
+    minutes, seconds = divmod(value.seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    clock = "".join(f"{n}{unit}" for n, unit in ((hours, "H"), (minutes, "M")) if n)
+    if seconds or value.microseconds:
+        fraction = f".{value.microseconds:06d}".rstrip("0") if value.microseconds else ""
+        clock += f"{seconds}{fraction}S"
+    days = f"{value.days}D" if value.days else ""
+    if not (days or clock):
+        return "PT0S"
+    return f"{sign}P{days}{'T' + clock if clock else ''}"
 
 
 def encode_fields(fields: tuple[FieldShape, ...], value: Any) -> dict[str, Any]:

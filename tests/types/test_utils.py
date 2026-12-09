@@ -23,6 +23,7 @@ from django_service_specs.types.utils import (
     gettext_noop,
     is_json_native,
     is_row_condition,
+    parse_iso_duration,
 )
 from tests.dispatch_app.models import Note
 
@@ -111,3 +112,24 @@ def test_gettext_noop_returns_the_msgid_unchanged_and_reads_no_setting() -> None
     # Unlike Django's public marker, which reads USE_I18N when called.
     message = "Not found."
     assert gettext_noop(message) is message
+
+
+@pytest.mark.parametrize(
+    ("value", "parsed"),
+    [
+        ("P1Y", dt.timedelta(days=365)),
+        ("P1Y35DT1H", dt.timedelta(days=400, hours=1)),
+        ("-P1Y35DT1H", -dt.timedelta(days=400, hours=1)),
+        ("P2Y70DT1.5S", dt.timedelta(days=800, seconds=1.5)),
+        ("PT1H30M", dt.timedelta(hours=1, minutes=30)),
+    ],
+)
+def test_parse_iso_duration_reads_pydantics_years_as_365_days(
+    value: str, parsed: dt.timedelta
+) -> None:
+    assert parse_iso_duration(value) == parsed
+
+
+@pytest.mark.parametrize("value", ["P1YX", "P1Y1M", "soon"])
+def test_parse_iso_duration_answers_none_for_what_it_cannot_read(value: str) -> None:
+    assert parse_iso_duration(value) is None

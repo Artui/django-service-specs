@@ -115,6 +115,7 @@ class TestLinkReads:
         spec = service().derive(instance_selector_spec=target(PK, kwargs=untyped))
         assert spec.link_reads() == ("pk",)
 
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_a_read_the_specs_own_kwargs_fills_is_left_out(self) -> None:
         assert service(own=(TENANT, TITLE), kwargs=tenant_of).link_reads() == ("title",)
         assert service(own=(TITLE,), kwargs=untyped).link_reads() == ("title",)

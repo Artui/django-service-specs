@@ -553,6 +553,7 @@ def test_a_required_read_the_provider_declines_is_refused_though_its_callable_ha
     assert ran == []
 
 
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
 def test_an_optional_read_nobody_fills_is_not_refused_at_the_seat(ada: Any) -> None:
     # Holds the seat's ``required`` conjunct: without it every absent read is refused.
     service = Record()
