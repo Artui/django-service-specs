@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.core.files.base import File
-from django.utils.dateparse import parse_date, parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime, parse_duration
 from django.utils.translation import gettext
 
 from django_service_specs.parameters.coded_message import CodedMessage
@@ -48,11 +48,14 @@ is handled before this table is read, since it subclasses ``int``. A file is
 Django's ``File``, which an upload is and a ``ContentFile`` a Python caller
 builds is too."""
 
-_DATE_PARSERS: dict[str, Callable[[str], object]] = {
-    "date-time": parse_datetime,
-    "date": parse_date,
+_PARSERS: dict[str, tuple[Callable[[str], object], Callable[[], str]]] = {
+    "date-time": (parse_datetime, lambda: gettext("Enter a valid date/time.")),
+    "date": (parse_date, lambda: gettext("Enter a valid date.")),
+    "duration": (parse_duration, lambda: gettext("Enter a valid duration.")),
 }
-"""Django's own parsers, because a Django Validator decodes the string with the
+"""Each parsed format's parser and refusal, translated when it is given.
+
+Django's own parsers, because a Django Validator decodes the string with the
 same ones, and a check that parsed differently would refuse what the worker
 accepts or pass what it refuses."""
 
@@ -347,18 +350,12 @@ def _type_problem(json_type: str | None, fmt: str | None, value: Any) -> CodedMe
         return None
     if fmt == "uuid":
         return _uuid_problem(value)
+    parse, message = _PARSERS[fmt]
     try:
-        parsed = _DATE_PARSERS[fmt](value)
-    except ValueError:
+        parsed = parse(value)
+    except (ValueError, OverflowError):
         parsed = None
-    if parsed is not None:
-        return None
-    return CodedMessage(
-        gettext("Enter a valid date/time.")
-        if fmt == "date-time"
-        else gettext("Enter a valid date."),
-        "invalid",
-    )
+    return None if parsed is not None else CodedMessage(message(), "invalid")
 
 
 def _uuid_problem(value: str) -> CodedMessage | None:

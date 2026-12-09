@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-from datetime import datetime
+from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
 from typing import Any
 
@@ -152,5 +152,56 @@ class TestTimestamp:
     def test_a_timestamp_is_a_string(self) -> None:
         assert ValueFormatter.timestamp().json_schema() == {
             "examples": ["31 Jan 2026 14:05"],
+            "type": "string",
+        }
+
+
+class TestDuration:
+    @pytest.mark.parametrize(
+        ("value", "rendered"),
+        [
+            (timedelta(hours=1, minutes=30), "1h 30m"),
+            (timedelta(days=2, seconds=5), "2d 5s"),
+            (timedelta(days=1, hours=2, minutes=3, seconds=4), "1d 2h 3m 4s"),
+            (timedelta(0), "0s"),
+            (timedelta(seconds=1.5), "1.5s"),
+            (timedelta(microseconds=250), "0.00025s"),
+            (timedelta(hours=-1, minutes=-30), "-1h 30m"),
+            (timedelta(days=400), "400d"),
+        ],
+        ids=str,
+    )
+    def test_a_timedelta_is_rendered_by_unit(self, value: timedelta, rendered: str) -> None:
+        assert ValueFormatter.duration().apply(value) == rendered
+
+    @pytest.mark.parametrize(
+        ("value", "rendered"),
+        [("PT1H30M", "1h 30m"), ("-P1DT2H", "-1d 2h"), ("P400D", "400d"), ("1 01:00:00", "1d 1h")],
+    )
+    def test_a_duration_string_is_rendered_as_its_timedelta_is(
+        self, value: str, rendered: str
+    ) -> None:
+        """What a presenter returned: the ISO spelling, or Django's own."""
+        assert ValueFormatter.duration().apply(value) == rendered
+
+    @pytest.mark.parametrize(
+        "value",
+        ["soon", 90, 1.5, ["PT1H"], "P1000000000D", "P1Y"],
+        ids=["text", "integer", "float", "list", "past-timedelta-range", "years"],
+    )
+    def test_anything_that_is_not_a_duration_passes_through(self, value: Any) -> None:
+        assert ValueFormatter.duration().apply(value) == value
+
+    def test_a_null_is_never_rendered(self) -> None:
+        assert ValueFormatter.duration().apply(None) is None
+
+    def test_the_example_is_rendered_from_its_own_output(self) -> None:
+        formatter = ValueFormatter.duration()
+        assert formatter.schema == {"examples": [formatter.apply(timedelta(hours=1, minutes=30))]}
+
+    def test_a_duration_is_a_string_with_no_format(self) -> None:
+        """The rendering is for a reader, not ISO 8601, so it names no format."""
+        assert ValueFormatter.duration().json_schema() == {
+            "examples": ["1h 30m"],
             "type": "string",
         }

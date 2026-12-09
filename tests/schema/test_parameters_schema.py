@@ -192,7 +192,7 @@ class TestTypes:
     def test_a_scalar_states_its_type(self, json_type: str) -> None:
         assert one(Parameter("value", json_type)) == {"type": json_type}
 
-    @pytest.mark.parametrize("fmt", ["decimal", "date-time", "date", "uuid"])
+    @pytest.mark.parametrize("fmt", ["decimal", "date-time", "date", "uuid", "duration"])
     def test_a_format_is_stated_beside_its_string_type(self, fmt: str) -> None:
         assert one(Parameter("value", "string", format=fmt)) == {"type": "string", "format": fmt}
 

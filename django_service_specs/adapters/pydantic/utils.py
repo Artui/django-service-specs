@@ -48,8 +48,9 @@ adapter.
 """
 
 _SUPPORTED = (
-    "str, int, float, bool, Decimal, datetime, date, a Literal, an Enum, a pydantic "
-    "model, dict[str, ...], or a list or tuple[X, ...] of any of these, each optionally '| None'"
+    "str, int, float, bool, Decimal, datetime, date, timedelta, a Literal, an Enum, a "
+    "pydantic model, dict[str, ...], or a list or tuple[X, ...] of any of these, each "
+    "optionally '| None'"
 )
 
 

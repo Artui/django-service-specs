@@ -21,6 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   silences each on its own; a filter on `UntypedProviderWarning` does not silence it. A
   typed provider is not warned of (its keys leave the caller's schema), and dispatch is
   unchanged. `derive()` never warns again.
+- **A `timedelta` is a `string` in the `duration` format on both the dataclass and the
+  pydantic adapters.** Either presenter and either validator used to refuse the annotation
+  as having no JSON type. A `DataclassPresenter` writes pydantic's compact ISO 8601
+  (`PT1H30M`, `-PT1H`, `PT0.5S`), the same string pydantic writes for durations under a
+  year. Past a year it writes days (`P400D`) where pydantic writes years, because Django's
+  `parse_duration` reads days and refuses years. A `DataclassValidator` decodes with
+  `parse_duration` and refuses anything else, a span past `timedelta`'s range included,
+  with `"Enter a valid duration."`.
+- **`format="duration"` is accepted on a declared `Parameter` and `OutputField`**, and the
+  shape check reads it with `parse_duration`, refusing a string it cannot read with
+  `"Enter a valid duration."`, code `invalid`.
+- **`ValueFormatter.duration()`** renders a duration for a reader, `1h 30m`, beside
+  `timestamp()`. It reads a `timedelta` or a duration string, passes anything else and
+  `None` through unchanged, and states a `string` whose example is its own rendering of 90
+  minutes, with no `format`. Money has no constructor: currency, symbol and places are a
+  host's to say, so a host declares its own `ValueFormatter`.
 
 ### Changed
 - **More spec builds warn.** A suite that turns warnings into errors, or a host that
@@ -28,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an untyped `kwargs` provider sits beside an optional read or a filter. Annotate the
   provider's return as a `TypedDict`, take the read by name, or add
   `warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)`.
+- **Every `forms.DurationField` parameter now advertises `format: duration`**, on every
+  transport, where it was a bare `string`. A client that held such a schema sees the
+  narrower one; the arguments the field accepts are unchanged.
 
 ## [0.40.0] — 2026-12-01
 

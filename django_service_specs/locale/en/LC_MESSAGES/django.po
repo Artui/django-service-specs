@@ -40,6 +40,9 @@ msgstr ""
 msgid "Enter a valid date."
 msgstr ""
 
+msgid "Enter a valid duration."
+msgstr ""
+
 msgid "You do not have permission to perform this action."
 msgstr ""
 

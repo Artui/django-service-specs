@@ -65,6 +65,11 @@ class _Day:
 
 
 @dataclass
+class _Took:
+    took: dt.timedelta
+
+
+@dataclass
 class _Patch:
     # No default: UnsetType alone is what makes it optional.
     bio: str | None | UnsetType
@@ -383,6 +388,16 @@ def test_a_date_time_django_cannot_parse_is_refused(argument: Any) -> None:
 @pytest.mark.parametrize("argument", [20240601, "June", "2024-02-30"])
 def test_a_date_django_cannot_parse_is_refused(argument: Any) -> None:
     assert _refusal(_Day, {"on": argument}) == {"on": ["Enter a valid date."]}
+
+
+@pytest.mark.parametrize(
+    "argument",
+    [5400, "soon", "P1Y", "P1000000000D"],
+    ids=["number", "text", "years", "past-timedelta-range"],
+)
+def test_a_duration_django_cannot_parse_is_refused(argument: Any) -> None:
+    """Past a ``timedelta``'s range Django's parser raises ``OverflowError``, not ``ValueError``."""
+    assert _refusal(_Took, {"took": argument}) == {"took": ["Enter a valid duration."]}
 
 
 def test_a_scalar_element_is_refused_at_its_index() -> None:

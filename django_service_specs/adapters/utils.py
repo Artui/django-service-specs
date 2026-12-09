@@ -21,11 +21,12 @@ SCALARS: dict[type, tuple[str, str | None]] = {
     int: ("integer", None),
     float: ("number", None),
     bool: ("boolean", None),
-    # JSON has no decimal, date-time or date, so each travels as a string and
-    # the format names what the string decodes into.
+    # JSON has no decimal, date-time, date or duration, so each travels as a
+    # string and the format names what the string decodes into.
     Decimal: ("string", "decimal"),
     dt.datetime: ("string", "date-time"),
     dt.date: ("string", "date"),
+    dt.timedelta: ("string", "duration"),
 }
 """The scalar annotations and their JSON type and format. Looked up by
 identity, so ``bool`` is not read as ``int`` and ``datetime`` is not read as

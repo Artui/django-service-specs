@@ -578,7 +578,7 @@ the same declaration.
   `"type"` for it. It takes no `choices`, `format`, `fields`, `items` or
   bound, and an array's `items` never name it: an array with no `items` takes
   any element already.
-- **`format`** is `decimal`, `date-time`, `date` or `uuid`, on a `string`: a
+- **`format`** is `decimal`, `date-time`, `date`, `duration` or `uuid`, on a `string`: a
   value JSON cannot carry, which travels as a string for the Validator to
   decode. A `uuid` is an identifier's: the shape check refuses a string that
   spells none - `"null"`, `"undefined"`, the parameter's own name - with
@@ -827,7 +827,7 @@ docs/examples/declaring.py:validator
 | Annotation | Declares |
 | --- | --- |
 | `str`, `int`, `float`, `bool` | Their JSON types. `float` also takes an integer; nothing else crosses types, so `true` is not an `int`. Through dispatch, the shape check hands an `int` field a whole float such as `2.0` as `2`. An integer past a float's range is refused as no number, `"Enter a number."`, since no finite float stands for it. |
-| `Decimal`, `datetime`, `date` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. |
+| `Decimal`, `datetime`, `date`, `timedelta` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A `timedelta` is a `duration`, decoded with Django's `parse_duration`. |
 | `X \| None` | Nullable. Inside a list, `list[X \| None]`, the element is: `items_nullable`. |
 | `Literal[...]`, an `Enum` (Django's `TextChoices` and `IntegerChoices` included) | Choices. An `Enum` decodes to the member. A Django `Choices` enum's labels are its `choice_labels`; a plain `Enum`'s member names and a `Literal` label nothing. |
 | `list[X]` | An array. `list[SomeDataclass]` is an array of rows, each declared as nested Parameters. `list[Decimal]` declares the `decimal` format for each element, so each is read as a decimal is, a JSON number included, and `?prices=1.5,2.25` is two of them; a list of dates or date-times is an array of strings, since an element takes no other format. A list declares no length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds it. A homogeneous `tuple[X, ...]` is the same array, decoded into a tuple; a fixed-length `tuple[A, B]` is refused. |
@@ -948,7 +948,11 @@ out to a person, and `HIDDEN` for plumbing. A marking may also carry a
 [`ValueFormatter`][django_service_specs.types.value_formatter.ValueFormatter],
 which renders the field's value for that audience, a date-time in the
 active time zone say, and states the JSON type it produces (see
-[formatting a value](paging-and-projection.md#formatting-a-value)). The kernel
+[formatting a value](paging-and-projection.md#formatting-a-value)).
+`ValueFormatter.timestamp()` and `ValueFormatter.duration()`, which reads a
+duration as `1h 30m`, are the two written here; money has none, because the
+currency, symbol and places are the host's to say, so a host declares its own
+`ValueFormatter` for it. The kernel
 carries the marking on the declaration and applies it only for a caller that
 names an audience,
 through
@@ -961,8 +965,9 @@ declares the output as a dataclass and reads each field off the value **by
 attribute**, so the value is usually a model row and is never converted into
 the dataclass first. A nested dataclass field is read the same way, and a list
 field may be a related manager, read through `.all()` so a prefetch is used.
-A `Decimal` is rendered as its string, a date or date-time in ISO 8601, an
-`Enum` as its value. A marking is declared in the field's annotation, as
+A `Decimal` is rendered as its string, a date or date-time in ISO 8601, a
+`timedelta` in pydantic's compact ISO 8601 (`PT1H30M`, in days past a year:
+`P400D`, which Django's `parse_duration` reads back), an `Enum` as its value. A marking is declared in the field's annotation, as
 `NoteRow` does above: `Annotated[int, FieldMarking.handle()]`.
 
 A read's presenter is its own `presenter`. A write's is its own, or its output

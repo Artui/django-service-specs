@@ -195,7 +195,7 @@ def test_an_annotation_with_no_json_type_is_refused_naming_field_and_annotation(
     assert named in message
     assert "has no JSON type this adapter can declare" in message
     assert message.endswith(
-        "Use str, int, float, bool, Decimal, datetime, date, a Literal, an Enum, "
+        "Use str, int, float, bool, Decimal, datetime, date, timedelta, a Literal, an Enum, "
         "a dataclass, dict[str, ...], or a list or tuple[X, ...] of any of these, "
         "each optionally '| None'."
     )
