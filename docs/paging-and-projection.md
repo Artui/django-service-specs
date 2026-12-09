@@ -157,6 +157,15 @@ one shaped like a date-time that names no real moment (the thirtieth of
 February), is served as stored: one row's bad data does not fail the page it is
 on.
 
+[`ValueFormatter.duration`][django_service_specs.types.value_formatter.ValueFormatter.duration]
+is the other one written, declared through
+`FieldMarking.formatted(ValueFormatter.duration())`: a duration as `1h 30m`,
+in days, hours, minutes and seconds, never folded into months or years. It
+reads a `timedelta`, or the ISO 8601 or Django spelling a presenter wrote for
+one; anything else is served as stored, as with `timestamp`. The field's own
+`format: duration` describes the stored value for every other caller, so a REST
+reader still gets `PT1H30M`.
+
 Both sides of the projection read one formatter, so the payload and the
 schema change together, and a formatter decides over the rest of the field's
 declaration:

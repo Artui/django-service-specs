@@ -878,7 +878,7 @@ docs/examples/declaring.py:validator
 | `Decimal`, `datetime`, `date`, `timedelta` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A `timedelta` is a `duration`, decoded with Django's `parse_duration`. |
 | `X \| None` | Nullable. Inside a list, `list[X \| None]`, the element is: `items_nullable`. |
 | `Literal[...]`, an `Enum` (Django's `TextChoices` and `IntegerChoices` included) | Choices. An `Enum` decodes to the member. A Django `Choices` enum's labels are its `choice_labels`; a plain `Enum`'s member names and a `Literal` label nothing. |
-| `list[X]` | An array. `list[SomeDataclass]` is an array of rows, each declared as nested Parameters. `list[Decimal]` declares the `decimal` format for each element, so each is read as a decimal is, a JSON number included, and `?prices=1.5,2.25` is two of them; a list of dates or date-times is an array of strings, since an element takes no other format. A list declares no length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds it. A homogeneous `tuple[X, ...]` is the same array, decoded into a tuple; a fixed-length `tuple[A, B]` is refused. |
+| `list[X]` | An array. `list[SomeDataclass]` is an array of rows, each declared as nested Parameters. `list[Decimal]` declares the `decimal` format for each element, so each is read as a decimal is, a JSON number included, and `?prices=1.5,2.25` is two of them; a list of dates, date-times or `timedelta`s is an array of strings, since an element takes no other format. A list declares no length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds it. A homogeneous `tuple[X, ...]` is the same array, decoded into a tuple; a fixed-length `tuple[A, B]` is refused. |
 | a dataclass | An object, with its fields as nested Parameters. |
 | `dict[str, X]`, for any `X` above | An object with no declared fields, as the pydantic adapter declares one, since Parameters cannot say "every value is an `X`". Each value is decoded as `X` and refused under its own key: `{"scores": {"rigour": ["Expected an integer."]}}`. Only a `str` key, since a JSON object has no other. |
 | `X \| UnsetType` | The argument may be left out, and the field then holds `UNSET`. |
@@ -1015,7 +1015,10 @@ the dataclass first. A nested dataclass field is read the same way, and a list
 field may be a related manager, read through `.all()` so a prefetch is used.
 A `Decimal` is rendered as its string, a date or date-time in ISO 8601, a
 `timedelta` in pydantic's compact ISO 8601 (`PT1H30M`, in days past a year:
-`P400D`, which Django's `parse_duration` reads back), an `Enum` as its value. A marking is declared in the field's annotation, as
+`P400D`, which Django's `parse_duration` reads back), an `Enum` as its value. A
+`PydanticPresenter` writes what pydantic's `model_dump` writes, which past a
+year names years (`P1Y35D`); `parse_duration` reads no years, so such a value
+is refused if a caller sends it back as an argument. A marking is declared in the field's annotation, as
 `NoteRow` does above: `Annotated[int, FieldMarking.handle()]`.
 
 A read's presenter is its own `presenter`. A write's is its own, or its output

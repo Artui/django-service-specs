@@ -155,7 +155,9 @@ def test_the_date_time_and_choice_shapes() -> None:
             choices=("username", "-username"),
             choice_labels=(("username", "Username"), ("-username", "Username (descending)")),
         ),
-        Parameter("spent", "string", help="Matches `pk` with the `exact` lookup."),
+        Parameter(
+            "spent", "string", format="duration", help="Matches `pk` with the `exact` lookup."
+        ),
     )
 
 
@@ -803,3 +805,23 @@ def test_a_csv_number_filter_s_fraction_reaches_the_filter_exactly(
     checked = check_arguments(params, arguments)
     shape_queryset(Note.objects.all(), _spec(_Recorded), checked, source_label="x")
     assert _Recorded.seen == [[Decimal(_FORTY_DIGITS), Decimal(2)]]
+
+
+class _DurationIn(django_filters.BaseInFilter, django_filters.DurationFilter): ...
+
+
+class _Lasting(django_filters.FilterSet):
+    lasts = django_filters.DurationFilter(field_name="lasts")
+    lasts_in = _DurationIn(field_name="lasts", lookup_expr="in")
+
+
+def test_a_duration_filter_reads_an_iso_8601_duration() -> None:
+    assert filter_set_parameters(_Lasting) == Parameters.of(
+        Parameter("lasts", "string", format="duration"),
+        Parameter(
+            "lasts_in",
+            "array",
+            items="string",
+            help="Multiple values may be separated by commas.",
+        ),
+    )

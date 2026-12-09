@@ -46,8 +46,8 @@ def filter_set_parameters(
     ``int`` and otherwise as the strings Django's ``ChoiceField`` compares, each
     with the label it was declared with as its ``choice_labels``, so the schema
     names it for a reader; a choice set built by a callable, and a related row's
-    key, offer only ``string``. Every other filter is its scalar: ``boolean``, a ``date`` or
-    ``date-time`` string, and ``string`` for the rest. **A number filter, and
+    key, offer only ``string``. Every other filter is its scalar: ``boolean``, a ``date``,
+    ``date-time`` or ``duration`` string, and ``string`` for the rest. **A number filter, and
     each bound of a numeric range, is a** ``decimal`` **string**, because its
     form field is a ``DecimalField`` and reads one exactly, where a float read
     on the way loses a key past ``2**53``; a JSON number is still taken. **So
@@ -188,6 +188,8 @@ def _scalar(module: Any, filter_obj: Any) -> tuple[str, str | None]:
         return "string", "date-time"
     if isinstance(filter_obj, module.DateFilter):
         return "string", "date"
+    if isinstance(filter_obj, module.DurationFilter):
+        return "string", "duration"
     if isinstance(filter_obj, module.NumberFilter):
         return "string", "decimal"
     return "string", None
