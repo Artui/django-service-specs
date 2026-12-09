@@ -392,8 +392,8 @@ def test_a_date_django_cannot_parse_is_refused(argument: Any) -> None:
 
 @pytest.mark.parametrize(
     "argument",
-    [5400, "soon", "P1Y", "P1000000000D"],
-    ids=["number", "text", "years", "past-timedelta-range"],
+    [5400, "soon", "P1M", "P1000000000D", "P9999999Y"],
+    ids=["number", "text", "months", "past-timedelta-range", "years-past-timedelta-range"],
 )
 def test_a_duration_django_cannot_parse_is_refused(argument: Any) -> None:
     """Past a ``timedelta``'s range Django's parser raises ``OverflowError``, not ``ValueError``."""

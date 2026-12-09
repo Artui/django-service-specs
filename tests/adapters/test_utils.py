@@ -184,7 +184,20 @@ class TestDuration:
         assert DataclassValidator(_TookOut).validate({"took": encoded}, context) == {"took": value}
         assert PydanticValidator(_TookModel).validate({"took": encoded}, context) == {"took": value}
 
+    @pytest.mark.parametrize(
+        "value",
+        [dt.timedelta(days=400), -dt.timedelta(days=400, hours=1), dt.timedelta(days=730)],
+        ids=str,
+    )
+    def test_pydantics_spelling_past_a_year_decodes_back_through_both_validators(
+        self, value: dt.timedelta
+    ) -> None:
+        (encoded,) = PydanticPresenter(_TookModel).present(_TookModel(took=value)).values()
+        assert "Y" in encoded
+        context = ValidationContext(principal=None)
+        assert DataclassValidator(_TookOut).validate({"took": encoded}, context) == {"took": value}
+        assert PydanticValidator(_TookModel).validate({"took": encoded}, context) == {"took": value}
+
     def test_past_a_year_the_dataclass_spells_days_which_django_reads(self) -> None:
-        """Pydantic writes ``P1Y35D``, which ``parse_duration`` refuses."""
         presented = DataclassPresenter(_TookOut).present(_TookOut(dt.timedelta(days=400)))
         assert presented == {"took": "P400D"}

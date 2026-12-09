@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.core.files.base import File
-from django.utils.dateparse import parse_date, parse_datetime, parse_duration
+from django.utils.dateparse import parse_date, parse_datetime
 from django.utils.translation import gettext
 
 from django_service_specs.parameters.coded_message import CodedMessage
@@ -23,6 +23,7 @@ from django_service_specs.parameters.utils import (
 )
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.types.unset import UNSET
+from django_service_specs.types.utils import parse_iso_duration
 
 # Messages are translated where they are raised, never at import: every
 # ``django.utils.translation`` function reads settings, and a module that did
@@ -51,7 +52,7 @@ builds is too."""
 _PARSERS: dict[str, tuple[Callable[[str], object], Callable[[], str]]] = {
     "date-time": (parse_datetime, lambda: gettext("Enter a valid date/time.")),
     "date": (parse_date, lambda: gettext("Enter a valid date.")),
-    "duration": (parse_duration, lambda: gettext("Enter a valid duration.")),
+    "duration": (parse_iso_duration, lambda: gettext("Enter a valid duration.")),
 }
 """Each parsed format's parser and refusal, translated when it is given.
 

@@ -176,7 +176,13 @@ class TestDuration:
 
     @pytest.mark.parametrize(
         ("value", "rendered"),
-        [("PT1H30M", "1h 30m"), ("-P1DT2H", "-1d 2h"), ("P400D", "400d"), ("1 01:00:00", "1d 1h")],
+        [
+            ("PT1H30M", "1h 30m"),
+            ("-P1DT2H", "-1d 2h"),
+            ("P400D", "400d"),
+            ("1 01:00:00", "1d 1h"),
+            ("P1Y35D", "400d"),
+        ],
     )
     def test_a_duration_string_is_rendered_as_its_timedelta_is(
         self, value: str, rendered: str
@@ -186,7 +192,7 @@ class TestDuration:
 
     @pytest.mark.parametrize(
         "value",
-        ["soon", 90, 1.5, ["PT1H"], "P1000000000D", "P1Y"],
+        ["soon", 90, 1.5, ["PT1H"], "P1000000000D", "P1M"],
         ids=["text", "integer", "float", "list", "past-timedelta-range", "years"],
     )
     def test_anything_that_is_not_a_duration_passes_through(self, value: Any) -> None:

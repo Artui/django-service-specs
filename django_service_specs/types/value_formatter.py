@@ -7,7 +7,9 @@ from typing import Any, Final, Literal
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime, parse_duration
+from django.utils.dateparse import parse_datetime
+
+from django_service_specs.types.utils import parse_iso_duration
 
 _JSON_TYPES: Final = ("string", "number", "integer", "boolean")
 """What a formatter may declare it produces.
@@ -230,8 +232,8 @@ class ValueFormatter:
         months or years, whose length varies.
 
         The value is a ``timedelta``, or the string a presenter wrote for one:
-        the ISO 8601 spelling (``PT1H30M``) or Django's own, read with
-        Django's ``parse_duration``. Anything else, a bare number included,
+        the ISO 8601 spelling (``PT1H30M``, or pydantic's ``P1Y35D`` with a
+        year of 365 days) or Django's own. Anything else, a bare number included,
         passes through unchanged, as an unrecognised value does for
         [`timestamp`][django_service_specs.types.value_formatter.ValueFormatter.timestamp].
 
@@ -290,6 +292,6 @@ def _parsed_duration(value: Any) -> timedelta | None:
     if not isinstance(value, str):
         return None
     try:
-        return parse_duration(value)
+        return parse_iso_duration(value)
     except (ValueError, OverflowError):
         return None

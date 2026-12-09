@@ -514,7 +514,9 @@ def test_a_date_or_a_date_time_that_does_not_parse_is_refused(
     assert refusal(params, {"on": value}) == {"on": [message]}
 
 
-@pytest.mark.parametrize("value", ["PT1H30M", "-P1DT2H", "P400D", "PT0.5S", "1 01:00:00"])
+@pytest.mark.parametrize(
+    "value", ["PT1H30M", "-P1DT2H", "P400D", "PT0.5S", "1 01:00:00", "P1Y35D", "-P1Y"]
+)
 def test_a_duration_is_what_djangos_parser_reads(value: str) -> None:
     params = one(Parameter("took", "string", format="duration"))
     assert check_arguments(params, {"took": value}) == {"took": value}
@@ -522,8 +524,8 @@ def test_a_duration_is_what_djangos_parser_reads(value: str) -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["soon", "P1Y", "P1000000000D"],
-    ids=["text", "years", "past-timedelta-range"],
+    ["soon", "P1M", "P1000000000D", "P9999999Y"],
+    ids=["text", "months", "past-timedelta-range", "years-past-timedelta-range"],
 )
 def test_a_duration_that_does_not_parse_is_refused(value: str) -> None:
     """Past a ``timedelta``'s range Django's parser raises ``OverflowError``, not ``ValueError``."""
