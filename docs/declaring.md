@@ -508,16 +508,30 @@ provider has answered. Building a `ServiceSpec` or `SelectorSpec` whose `kwargs`
 is untyped beside a read that is required with no default, and that the
 provider does not take by name, warns with
 [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning],
-naming the spec, the provider and those reads. Annotate the return as a
-`TypedDict` naming the keys it fills, or take the read by name as
-`project_scope` does. Where the reach is intended, silence it:
+naming the spec, the provider and those reads.
+
+A read that is optional or has default, a `filter_set`'s filters included, stays
+in every caller's schema, and the caller may send it. The provider's answer
+outranks it: where the answer names that read, the operation is handed the
+provider's value and the caller's is dropped without a refusal. Building such a
+spec, with a read of that kind the provider does not take by name, warns with the
+sibling
+[`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning],
+naming those reads. A typed provider is not warned of: the keys its `TypedDict`
+names are server-owned and leave the caller's schema, so no caller is asked for a
+value it would replace.
+
+For either warning, annotate the return as a `TypedDict` naming the keys it
+fills, or take the read by name as `project_scope` does. Where the reach is
+intended, silence one, or both; each class is silenced on its own:
 
 ```python
 import warnings
 
-from django_service_specs import UntypedProviderWarning
+from django_service_specs import UntypedProviderOverwriteWarning, UntypedProviderWarning
 
 warnings.filterwarnings("ignore", category=UntypedProviderWarning)
+warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)
 ```
 
 [`server_owned_keys`][django_service_specs.specs.server_owned_keys.server_owned_keys]

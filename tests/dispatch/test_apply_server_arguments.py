@@ -209,6 +209,7 @@ def test_the_permission_check_sees_the_bound_value(ada: Any) -> None:
     assert seen.selector[0]["project_pk"] == 7
 
 
+@pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
 def test_a_kwargs_provider_sees_the_bound_value(ada: Any) -> None:
     # A provider declaring a read receives it from the same arguments the selector does.
     provided: list[Any] = []

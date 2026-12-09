@@ -43,4 +43,7 @@ behaviour.
   [`call_seeds`](https://artui.github.io/django-spec-agents/spec-tools/quickstart/#per-call-seeds-and-the-runs-context).
 - **Untyped providers.** The reach is the kernel's, so it holds for every
   transport. Building such a spec warns with
-  [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning].
+  [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]
+  of a required read it relaxes, and with
+  [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
+  of an optional read or filter whose sent value its answer may replace.

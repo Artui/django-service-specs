@@ -11,7 +11,9 @@ class UntypedProviderWarning(UserWarning):
     seat, so dispatch does not demand those reads of the caller and an MCP or
     agent caller's schema offers them as optional
     ([`provider_reached`][django_service_specs.dispatch.provider_reached.provider_reached]).
-    Annotate the provider's return as a ``TypedDict`` naming the keys it fills,
-    or silence it with
+    A read that is optional or has a default warns with the sibling
+    [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
+    instead. Annotate the provider's return as a ``TypedDict`` naming the keys it
+    fills, or silence it with
     ``warnings.filterwarnings("ignore", category=UntypedProviderWarning)``.
     """

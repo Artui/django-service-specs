@@ -229,6 +229,7 @@ class TestProvider:
         only(refusal(check, spec, ServerArguments(values={"tenant_pk": 2})), PROVIDER)
 
     @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_a_provider_whose_return_names_no_keys_refuses_no_name(self, check: Check) -> None:
         # Such a provider may fill any name and so, as for ``server_owned_keys``, names none.
         def untyped(**_: object) -> dict[str, object]:
@@ -311,6 +312,7 @@ class TestWithheld:
         check(picky_spec(), ServerArguments(withheld=frozenset({"search"})))
 
     @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_a_provider_that_also_declares_a_read_is_not_judged(self, check: Check) -> None:
         # A stated limit: only the callable a read is handed to is read for a default.
         def scope(*, search: str) -> dict[str, object]:

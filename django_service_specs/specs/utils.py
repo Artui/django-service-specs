@@ -15,6 +15,9 @@ from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
 from django_service_specs.pool.utils import return_unresolved, taken_keywords
+from django_service_specs.specs.untyped_provider_overwrite_warning import (
+    UntypedProviderOverwriteWarning,
+)
 from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
 from django_service_specs.types.unset import UNSET
 from django_service_specs.types.utils import (
@@ -137,7 +140,7 @@ def warn_untyped_provider(
     label: str,
     also_takes: Callable[..., Any] | None = None,
 ) -> None:
-    """Warn when untyped ``provider`` relaxes a required read it and ``also_takes`` do not take."""
+    """Warn when untyped ``provider`` relaxes or may overwrite a read it does not take by name."""
     if (
         _DERIVING.get()
         or provider is None
@@ -145,14 +148,13 @@ def warn_untyped_provider(
         or return_unresolved(provider)
     ):
         return
-    taken = taken_keywords(provider) | taken_keywords(also_takes)
-    relaxed = sorted(
-        read.name
-        for read in reads
-        if read.required and read.default is UNSET and read.name not in taken
-    )
+    own = taken_keywords(provider)
+    taken = own | taken_keywords(also_takes)
+    demanded = {read.name for read in reads if read.required and read.default is UNSET}
+    relaxed = sorted(name for name in demanded if name not in taken)
+    overwritten = sorted(read.name for read in reads if read.name not in demanded | own)
+    named = f"{label} of {callable_name(run)}, {callable_name(provider)},"
     if relaxed:
-        named = f"{label} of {callable_name(run)}, {callable_name(provider)},"
         warnings.warn(
             f"{named} does not annotate its return as a TypedDict, so it may fill any read of "
             f"its seat: {relaxed} are no longer demanded of callers, and MCP and agent caller "
@@ -160,5 +162,16 @@ def warn_untyped_provider(
             "it fills, take a read by name to keep it the caller's, or silence this with "
             "warnings.filterwarnings('ignore', category=UntypedProviderWarning).",
             UntypedProviderWarning,
+            stacklevel=4,
+        )
+    if overwritten:
+        warnings.warn(
+            f"{named} does not annotate its return as a TypedDict, so it may fill any read of "
+            f"its seat: callers are still offered {overwritten}, and where its answer names one "
+            "the operation gets the provider's value in place of the caller's. Annotate its "
+            "return as a TypedDict naming the keys it fills, take a read by name to keep it the "
+            "caller's, or silence this with "
+            "warnings.filterwarnings('ignore', category=UntypedProviderOverwriteWarning).",
+            UntypedProviderOverwriteWarning,
             stacklevel=4,
         )

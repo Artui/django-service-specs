@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`UntypedProviderOverwriteWarning` warns when an untyped `kwargs` provider may replace
+  a value the caller is still invited to send.** A provider whose return is not a
+  `TypedDict` may fill any read of its seat, and its answer outranks the caller's
+  arguments: beside an optional read or a `filter_set` filter, a caller that sends
+  `owner=2` while the provider answers `{"owner": 1}` is served as if it sent `1`, with no
+  refusal, and the read stays in every caller's schema. Building a `ServiceSpec` or
+  `SelectorSpec` with such a provider beside a read that is optional or has a default,
+  filters included, and that the provider does not take by name, now warns, naming the
+  spec, the provider and those reads. A `UserWarning` beside `UntypedProviderWarning`, not
+  a subclass of it, exported from the root and `django_service_specs.specs`, so a host
+  silences each on its own; a filter on `UntypedProviderWarning` does not silence it. A
+  typed provider is not warned of (its keys leave the caller's schema), and dispatch is
+  unchanged. `derive()` never warns again.
+
+### Changed
+- **More spec builds warn.** A suite that turns warnings into errors, or a host that
+  silenced `UntypedProviderWarning` only, now sees `UntypedProviderOverwriteWarning` where
+  an untyped `kwargs` provider sits beside an optional read or a filter. Annotate the
+  provider's return as a `TypedDict`, take the read by name, or add
+  `warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)`.
+
 ## [0.40.0] — 2026-12-01
 
 ### Added

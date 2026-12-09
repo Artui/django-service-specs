@@ -349,7 +349,9 @@ class ServiceSpec(AffordanceDeclarer):
         ``reads=base.reads + Parameters.of(...)``.
 
         It never raises an
-        [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]:
+        [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]
+        or an
+        [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]:
         the spec it derives from was warned of where its author declared it,
         and a transport deriving its own variant would otherwise repeat that
         warning at a line in the standard library.

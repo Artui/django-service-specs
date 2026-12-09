@@ -1343,6 +1343,7 @@ class TestAnOptionalReadTheCallableRequires:
         ],
     )
     @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderWarning")
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_one_something_else_fills_is_not(
         self, limit: Parameter, keywords: dict[str, Any]
     ) -> None:
@@ -1796,6 +1797,7 @@ class TestAnOptionalReadOnTheOtherSeats:
         assert _POSITIONAL not in refused
 
     @pytest.mark.parametrize(("build", "arguments"), _OPTIONAL_BESIDE)
+    @pytest.mark.filterwarnings("ignore::django_service_specs.UntypedProviderOverwriteWarning")
     def test_it_is_left_to_dispatch_beside_an_untyped_provider_or_a_validator(
         self, build: Callable[[dict[str, Any]], Any], arguments: dict[str, Any]
     ) -> None:
