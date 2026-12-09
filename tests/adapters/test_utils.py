@@ -181,10 +181,8 @@ class TestDuration:
     ) -> None:
         (encoded,) = DataclassPresenter(_TookOut).present(_TookOut(value)).values()
         context = ValidationContext(principal=None)
-        assert DataclassValidator(_TookOut).validate({"took": encoded}, context) == _TookOut(value)
-        assert PydanticValidator(_TookModel).validate({"took": encoded}, context) == _TookModel(
-            took=value
-        )
+        assert DataclassValidator(_TookOut).validate({"took": encoded}, context) == {"took": value}
+        assert PydanticValidator(_TookModel).validate({"took": encoded}, context) == {"took": value}
 
     def test_past_a_year_the_dataclass_spells_days_which_django_reads(self) -> None:
         """Pydantic writes ``P1Y35D``, which ``parse_duration`` refuses."""

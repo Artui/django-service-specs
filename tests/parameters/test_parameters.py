@@ -116,7 +116,7 @@ def test_nested_is_an_objects_fields_or_an_arrays_rows() -> None:
     assert Parameter("title", "string").nested is None
 
 
-@pytest.mark.parametrize("fmt", ["decimal", "uuid"])
+@pytest.mark.parametrize("fmt", ["decimal", "uuid", "duration"])
 def test_a_format_on_a_string_is_kept(fmt: str) -> None:
     assert Parameter("price", "string", format=fmt).format == fmt
 

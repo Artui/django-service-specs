@@ -66,7 +66,7 @@ def test_any_declares_a_value_whose_json_type_is_open() -> None:
 
 
 # Output shares the formats with Parameter.
-@pytest.mark.parametrize("fmt", ["decimal", "uuid"])
+@pytest.mark.parametrize("fmt", ["decimal", "uuid", "duration"])
 def test_a_format_on_a_string_is_kept(fmt: str) -> None:
     assert OutputField("x", "string", format=fmt).format == fmt
 

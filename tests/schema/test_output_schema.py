@@ -87,7 +87,7 @@ class TestFields:
         """``{}`` admits a null already, so there is no type to widen; a label is still a title."""
         assert one(OutputField("extra", "any", nullable=True, label="Extra")) == {"title": "Extra"}
 
-    @pytest.mark.parametrize("fmt", ["decimal", "date-time", "date", "uuid"])
+    @pytest.mark.parametrize("fmt", ["decimal", "date-time", "date", "uuid", "duration"])
     def test_a_format_is_stated_beside_its_type(self, fmt: str) -> None:
         assert one(OutputField("value", "string", format=fmt)) == {"type": "string", "format": fmt}
 
