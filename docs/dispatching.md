@@ -1413,6 +1413,13 @@ what the service left there.
   transport asking the Validator itself during the call does so through
   [`validator_parameters`][django_service_specs.validation.validator_parameters.validator_parameters],
   handing it the same dict.
+- **A `FilterSet`'s declaration is asked with it.** One declaring
+  `filters_for_call(cls, *, call_context)` is asked under the call's dict for
+  the filters the call may send, so the closed argument set, the schema under
+  the same dict and the data handed to django-filter agree, and a filter it
+  leaves out is refused as an unknown argument
+  ([filters](declaring.md#a-read)). A `FilterSet` naming
+  `call_context` in its `__init__` is handed the dict itself.
 - **An inner dispatch handed the outer dict is described as the outer call.**
   A service that forwards its own `call_context` to a `dispatch` it makes
   for another principal or operation has every stage of that inner call -

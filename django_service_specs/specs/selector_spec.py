@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any
 
@@ -29,6 +29,7 @@ from django_service_specs.specs.utils import (
 from django_service_specs.types.affordance_declarer import AffordanceDeclarer
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.utils import affordance_alias, check_callable
+from django_service_specs.validation.utils import filter_set_filters
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -299,15 +300,26 @@ class SelectorSpec:
         return self
 
     def parameters(self, *, call_context: dict[str, Any] | None = None) -> Parameters:
-        """Everything this spec takes: its ``reads``, then its ``shapes``.
+        """Everything this spec takes for one call: its ``reads``, then its ``shapes``.
 
-        ``call_context`` is taken and ignored, so a reader asking a
-        ``ServiceSpec`` or a ``SelectorSpec`` asks both alike: a selector spec
-        has no Validator to hand it to.
+        Handed a call's ``call_context``, a ``filter_set``'s filters are those
+        it declares to that call, after the author's own reads, as
+        [`filter_set_parameters`][django_service_specs.adapters.filters.filter_set_parameters.filter_set_parameters]
+        describes them under it; every reader of one call (binding, the closed
+        argument set, the schema) asks here, so a filter the ``FilterSet``
+        does not declare to the call is neither advertised nor admitted. With
+        no ``call_context``, or no ``filter_set``, the filters are the ones
+        ``reads`` holds: the declaration made to no call.
         """
+        reads = self.reads
+        if call_context is not None and self.filter_set is not None:
+            declared = filter_set_filters(self.filter_set, call_context=call_context)
+            if declared.keys() != self.filter_set.base_filters.keys():
+                filters = filter_set_parameters(self.filter_set, call_context=call_context)
+                reads = _with_filters(self, filters)
         if not self.shapes:
-            return self.reads
-        return self.reads + self.shapes
+            return reads
+        return reads + self.shapes
 
     def output(self) -> Output | None:
         """What this spec returns, as its presenter declares it, or ``None``."""
@@ -326,15 +338,31 @@ def _is_filter_set(filter_set: Any) -> bool:
 
 def _read_filters(spec: SelectorSpec) -> None:
     """Set ``reads`` to the author's own, then each filter's Parameter after them, once."""
-    previous = spec._filter_reads.items
-    if not previous and spec.filter_set is None:
+    if not spec._filter_reads.items and spec.filter_set is None:
         return
-    own = Parameters(tuple(p for p in spec.reads.items if not any(p is q for q in previous)))
     filters = filter_set_parameters(spec.filter_set) if spec.filter_set is not None else ()
-    declared = tuple(_unlabelled(p) for p in own.items)
-    added = Parameters(tuple(p for p in filters if _unlabelled(p) not in declared))
+    own = _own_reads(spec)
+    added = _added(own, filters)
     object.__setattr__(spec, "reads", own + added)
     object.__setattr__(spec, "_filter_reads", added)
+
+
+def _with_filters(spec: SelectorSpec, filters: Parameters) -> Parameters:
+    """The author's own reads, then ``filters`` where no own read already declares one."""
+    own = _own_reads(spec)
+    return own + _added(own, filters)
+
+
+def _own_reads(spec: SelectorSpec) -> Parameters:
+    """``reads`` less the filters ``_read_filters`` added to it."""
+    previous = spec._filter_reads.items
+    return Parameters(tuple(p for p in spec.reads.items if not any(p is q for q in previous)))
+
+
+def _added(own: Parameters, filters: Iterable[Parameter]) -> Parameters:
+    """Each of ``filters`` no read in ``own`` declares alike."""
+    declared = tuple(_unlabelled(p) for p in own.items)
+    return Parameters(tuple(p for p in filters if _unlabelled(p) not in declared))
 
 
 def _unlabelled(parameter: Parameter) -> Parameter:

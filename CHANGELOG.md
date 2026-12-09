@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A `FilterSet` declares its filters per call.** A classmethod
+  `filters_for_call(cls, *, call_context)` answers the names of the `base_filters` a call
+  may send, and `SelectorSpec.parameters(call_context=...)` answers the author's own reads
+  and then only those filters, so the schema a transport offers under its stamp, the
+  closed argument set dispatch admits and the data handed to django-filter are one set.
+  It is asked only with a call's dict and only where it names `call_context`; a
+  `FilterSet` without it declares every filter, as before, and `reads` stays the
+  declaration made to no call. A declaration reads the transport stamp, never
+  `call_context["request"]`, since a listing on either agent route has no request. A name
+  no base filter holds is `ImproperlyConfigured`.
+- **`filter_set_parameters` takes `call_context=`**, keyword-only and `None` by default,
+  which answers as before; handed a dict it describes the filters declared to that call.
+- **A `FilterSet` is handed `call_context` and the pool values its `__init__` names**, a
+  registered seed such as `tenant` included, by name as any pool-resolved callable is. A
+  `**kwargs` constructor is handed `request` alone, as before; `data`, `queryset`, `prefix`
+  and `shapes` are never filled from the pool.
+
+### Fixed
+- **A filter the bound `FilterSet` dropped is refused, not ignored.** django-filter's
+  request-scoped idiom pops a filter from `self.filters` in `__init__`; a caller sending
+  that filter had it pass the closed argument set and narrow nothing. It is now refused as
+  an unknown argument (`InvalidArguments`, code `unknown`), as is a filter the call's
+  declaration leaves out, on dispatch and on `shape_queryset` alike.
+
+### Changed
+- **A `FilterSet` naming `call_context` in its `__init__` is handed the call's dict**,
+  where before it was never handed one.
+
 ## [0.40.0] — 2026-12-01
 
 ### Added

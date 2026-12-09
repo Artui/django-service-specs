@@ -8,6 +8,7 @@ from django.utils.functional import Promise
 
 from django_service_specs.adapters.filters.utils import import_django_filters, range_suffixes
 from django_service_specs.parameters.parameters import Parameter, Parameters
+from django_service_specs.validation.utils import filter_set_filters
 
 _NUMBER_BOUND = 1e50
 """The bound on every decimal a FilterSet reads: django-filter's own.
@@ -23,7 +24,9 @@ django-filter counterpart, because the cost is the same on either side.
 """
 
 
-def filter_set_parameters(filter_set: Any) -> Parameters:
+def filter_set_parameters(
+    filter_set: Any, *, call_context: dict[str, Any] | None = None
+) -> Parameters:
     """The arguments a ``FilterSet`` reads, as the Parameters a caller sends.
 
     This is what lets a filter be a read like any other: the schema describes
@@ -75,8 +78,38 @@ def filter_set_parameters(filter_set: Any) -> Parameters:
     refuses one as its ``filter_set`` unless it is a django-filter
     ``FilterSet`` class, since none of the caller's data would be handed to
     it. Reading any filter needs the ``[filter]`` extra.
+
+    **Declared per call.** Handed ``None``, the default, this describes every
+    one of ``base_filters``: the declaration made to no call, which is a
+    ``SelectorSpec``'s ``reads``. Handed a call's ``call_context``, it
+    describes only the filters the ``FilterSet`` declares to that call, where
+    it opts in with a classmethod naming the keyword:
+
+    ```python
+    class NoteFilters(django_filters.FilterSet):
+        title = django_filters.CharFilter()
+        owner = django_filters.ModelChoiceFilter(queryset=User.objects.all())
+
+        @classmethod
+        def filters_for_call(cls, *, call_context):
+            if call_context["transport"] == "mcp":
+                return ("title",)
+            return tuple(cls.base_filters)
+    ```
+
+    It answers the names of the ``base_filters`` the call may send, in any
+    order; the Parameters keep ``base_filters``' order, and a name not among
+    them is refused with ``ImproperlyConfigured``. It is asked only with a
+    dict, and only where it names ``call_context`` as a keyword, as
+    [`validator_parameters`][django_service_specs.validation.validator_parameters.validator_parameters]
+    asks a Validator (test_a_classmethod_not_naming_call_context_is_never_asked);
+    a ``FilterSet`` without it declares every filter to every call. A
+    declaration reads the transport stamp, ``call_context["transport"]``, and
+    never ``call_context["request"]``: a listing is described with no request
+    on either agent route, so one reading it would advertise one set and admit
+    another.
     """
-    base_filters: dict[str, Any] = dict(getattr(filter_set, "base_filters", None) or {})
+    base_filters = filter_set_filters(filter_set, call_context=call_context)
     if not base_filters:
         return Parameters()
     module = import_django_filters()
