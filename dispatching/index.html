@@ -2443,7 +2443,11 @@ the spec and the mount's <code>pool_seeds</code> and refuses it, as one
   condition reads <code>frozen</code> is refused on a mount registering no <code>frozen</code> seed;
   the output selector is handed the service's return as <code>instance</code> and
   <code>result</code> and what every pool carries, never an argument nor its own reads;
-  an <code>extend_queryset</code> its selector's pool with the <code>queryset</code>; a <code>kwargs</code>
+  an <code>extend_queryset</code> its selector's pool with the <code>queryset</code>; a <code>filter_set</code>'s
+  constructor its selector's pool less <code>prefix</code> and <code>shapes</code>, beside the <code>data</code>
+  and <code>queryset</code> the kernel hands it, so a <code>FilterSet</code> whose <code>__init__</code> requires
+  an unregistered <code>tenant</code> is refused rather than failing every call with a
+  <code>TypeError</code>; a <code>kwargs</code>
   provider, the spec's own or its target selector's, and a service spec's
   <code>input_data</code> are handed what every pool carries, the mount's seeds and their
   seat's reads less those the seat's typed <code>kwargs</code> provider fills, and for a
@@ -2460,9 +2464,9 @@ the spec and the mount's <code>pool_seeds</code> and refuses it, as one
   <code>ServiceSpec.instance_selector_spec.kwargs</code>;</li>
 <li>an optional read over a keyword that requires it: a call sending the read
   runs, and one leaving it out, as the declaration says it may, is refused as
-  missing, or on a provider fails with the provider's own <code>TypeError</code>. A
-  precondition, an <code>extend_queryset</code> and a <code>kwargs</code> or <code>input_data</code> provider
-  are asked this against the reads they are handed; a condition, the output
+  missing, or on a provider or a <code>filter_set</code> fails with its own <code>TypeError</code>. A
+  precondition, an <code>extend_queryset</code>, a <code>filter_set</code> and a <code>kwargs</code> or
+  <code>input_data</code> provider are asked this against the reads they are handed; a condition, the output
   selector and a <code>progress_reporter</code> are handed none, so it finds nothing on
   them;</li>
 <li>an array read with no <code>items</code> over a keyword its own seat annotates with an
@@ -2527,7 +2531,7 @@ see it leaves to dispatch: a provider that does not annotate its keys may fill
 any keyword of the callable it provides for, and a Validator may return or bind
 a value it does not declare, so neither callable is held to the keywords it
 requires (a provider's own keywords are read all the same), nor is a
-precondition or an <code>extend_queryset</code> beside one, though a positional-only
+precondition, an <code>extend_queryset</code> or a <code>filter_set</code> beside one, though a positional-only
 parameter is refused whatever stands beside it. An <code>extra_kwargs</code> overlay fills
 keywords it cannot see either. A read a provider requires by name is not
 refused even where that provider may fill it, as in <code>kwargs=lambda *, pk: {...}</code>
@@ -2535,14 +2539,13 @@ over a required <code>pk</code>: a provider is handed the caller's reads and the
 never another provider's answer, so dispatch demands such a read of the caller
 and refuses a call leaving it out before any provider runs, as
 <a href="../declaring/#providers-and-preconditions">the example</a> runs. The array check alone is not run on a precondition, a
-condition, the output selector, an <code>extend_queryset</code>, a provider or a
-<code>progress_reporter</code>. A
+condition, the output selector, an <code>extend_queryset</code>, a <code>filter_set</code>, a provider
+or a <code>progress_reporter</code>. A
 callable taking <code>**kwargs</code> requires nothing, so one forwarding into a stricter
 callable is not judged by what that callable requires; and a pool a transport
 builds itself to answer a condition before any call is its own, not the one
 this reads.
-A <code>filter_set</code>, a form's <code>form_kwargs</code> and a seed's resolver are not read
-either.</p>
+A form's <code>form_kwargs</code> and a seed's resolver are not read either.</p>
 <p>Two of the readers it shares with dispatch are public for a transport building
 its own answer: <a class="autorefs autorefs-internal" title="seed_named_parameters" href="../reference/#django_service_specs.dispatch.seed_named_parameters.seed_named_parameters"><code>seed_named_parameters</code></a>,
 the reflected reads a seed fills and the parameters dispatch refuses, and
@@ -3207,6 +3210,15 @@ what the service left there.</p>
   transport asking the Validator itself during the call does so through
   <a class="autorefs autorefs-internal" title="validator_parameters" href="../reference/#django_service_specs.validation.validator_parameters.validator_parameters"><code>validator_parameters</code></a>,
   handing it the same dict.</li>
+<li><strong>A <code>FilterSet</code>'s declaration is asked with it.</strong> One declaring
+  <code>filters_for_call(cls, *, call_context)</code> is asked under the call's dict for
+  the filters the call may send, so the closed argument set, the schema under
+  the same dict and the data handed to django-filter agree, and a filter it
+  leaves out is refused as an unknown argument
+  (<a href="../declaring/#a-read">filters</a>); one a provider or <code>extra_kwargs</code> filled
+  raises <code>ImproperlyConfigured</code>, as the server's value the <code>FilterSet</code> would
+  ignore. A <code>FilterSet</code> naming <code>call_context</code> in its <code>__init__</code> is handed the
+  dict itself.</li>
 <li><strong>An inner dispatch handed the outer dict is described as the outer call.</strong>
   A service that forwards its own <code>call_context</code> to a <code>dispatch</code> it makes
   for another principal or operation has every stage of that inner call -

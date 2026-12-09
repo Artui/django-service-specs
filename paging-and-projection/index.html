@@ -1219,6 +1219,19 @@ which is why its format names no time. A string that is not a date-time, and
 one shaped like a date-time that names no real moment (the thirtieth of
 February), is served as stored: one row's bad data does not fail the page it is
 on.</p>
+<p><a class="autorefs autorefs-internal" title="duration
+
+
+  
+      classmethod
+  " href="../reference/#django_service_specs.types.value_formatter.ValueFormatter.duration"><code>ValueFormatter.duration</code></a>
+is the other one written, declared through
+<code>FieldMarking.formatted(ValueFormatter.duration())</code>: a duration as <code>1h 30m</code>,
+in days, hours, minutes and seconds, never folded into months or years. It
+reads a <code>timedelta</code>, or the ISO 8601 or Django spelling a presenter wrote for
+one; anything else is served as stored, as with <code>timestamp</code>. The field's own
+<code>format: duration</code> describes the stored value for every other caller, so a REST
+reader still gets <code>PT1H30M</code>.</p>
 <p>Both sides of the projection read one formatter, so the payload and the
 schema change together, and a formatter decides over the rest of the field's
 declaration:</p>

@@ -1019,6 +1019,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UntypedProviderOverwriteWarning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4415,6 +4426,17 @@
     <span class="md-ellipsis">
       
         timestamp
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.types.value_formatter.ValueFormatter.duration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        duration
       
     </span>
   </a>
@@ -5109,6 +5131,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UntypedProviderOverwriteWarning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8505,6 +8538,17 @@
     <span class="md-ellipsis">
       
         timestamp
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.types.value_formatter.ValueFormatter.duration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        duration
       
     </span>
   </a>
@@ -9433,7 +9477,13 @@ before it runs: a read it fills is not demanded of the caller,
 and is the server's even when the provider does not answer it,
 since the caller's value for it is dropped once checked; and a
 filled key that a target selector's read or a Validator field
-declares is refused, since its values never reach either.</p>
+declares is refused, since its values never reach either. Left
+unannotated, it makes the spec's construction warn with
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>
+of a required read with no default that it does not take by name,
+and with
+<a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>
+of an optional or defaulted read that it does not take by name.</p>
               </div>
             </td>
           </tr>
@@ -9539,7 +9589,9 @@ named are the same objects, not copies.</p>
 <code>reads</code>. Name the base's value to keep it and add to it,
 <code>reads=base.reads + Parameters.of(...)</code>.</p>
 <p>It never raises an
-<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>:
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>
+or an
+<a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>:
 the spec it derives from was warned of where its author declared it,
 and a transport deriving its own variant would otherwise repeat that
 warning at a line in the standard library.</p>
@@ -10048,7 +10100,17 @@ not demanded of the caller. On a target selector it scopes the
 lookup, and a filled key that the service spec's <code>reads</code> or its
 Validator declares is refused, since its values reach only the
 lookup; an output selector's is refused, since nothing would run
-it.</p>
+it. A filter it fills that the call's <code>filter_set</code> leaves out,
+through <code>filters_for_call</code> or its own <code>__init__</code>, raises
+<code>ImproperlyConfigured</code> at the call rather than drop the server's
+value. Left unannotated, it makes the spec's construction warn
+with
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>
+of a required read with no default that it does not take by name,
+and with
+<a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>
+of an optional or defaulted read, or a filter, that it does not
+take by name.</p>
               </div>
             </td>
           </tr>
@@ -10160,7 +10222,9 @@ constructor rebuilds one: a spec with a <code>filter_set</code> has its
 after a declared one. Name the base's value to keep it and add to it,
 <code>reads=base.reads + Parameters.of(...)</code>.</p>
 <p>It never raises an
-<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>:
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>
+or an
+<a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>:
 the spec it derives from was warned of where its author declared it,
 and a transport deriving its own variant would otherwise repeat that
 warning at a line in the standard library.</p>
@@ -10251,10 +10315,18 @@ tells the two apart: a spec compiles to itself, and is never cached.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Everything this spec takes: its <code>reads</code>, then its <code>shapes</code>.</p>
-<p><code>call_context</code> is taken and ignored, so a reader asking a
-<code>ServiceSpec</code> or a <code>SelectorSpec</code> asks both alike: a selector spec
-has no Validator to hand it to.</p>
+        <p>Everything this spec takes for one call: its <code>reads</code>, then its <code>shapes</code>.</p>
+<p>Handed a call's <code>call_context</code>, a <code>filter_set</code>'s filters are those
+it declares to that call, after the author's own reads, as
+<a class="autorefs autorefs-internal" title="filter_set_parameters" href="#django_service_specs.adapters.filters.filter_set_parameters.filter_set_parameters"><code>filter_set_parameters</code></a>
+describes them under it; every reader of one call (binding, the closed
+argument set, the schema) asks here, so a filter the <code>FilterSet</code>
+does not declare to the call is neither advertised nor admitted, nor is
+an own read alike to it, which is that filter's declaration. Each of
+those readers asks <code>filters_for_call</code> again, several times in one
+call, so it must be pure and cheap: a function of the dict alone. With
+no <code>call_context</code>, or no <code>filter_set</code>, the filters are the ones
+<code>reads</code> holds: the declaration made to no call.</p>
 
 
     </div>
@@ -10514,9 +10586,56 @@ provider does not take by name. Such a provider may fill any read of its
 seat, so dispatch does not demand those reads of the caller and an MCP or
 agent caller's schema offers them as optional
 (<a class="autorefs autorefs-internal" title="provider_reached" href="#django_service_specs.dispatch.provider_reached.provider_reached"><code>provider_reached</code></a>).
-Annotate the provider's return as a <code>TypedDict</code> naming the keys it fills,
-or silence it with
+A read that is optional or has a default warns with the sibling
+<a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>
+instead. Annotate the provider's return as a <code>TypedDict</code> naming the keys it
+fills, or silence it with
 <code>warnings.filterwarnings("ignore", category=UntypedProviderWarning)</code>.</p>
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">UntypedProviderOverwriteWarning</span>
+
+
+<a href="#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="UserWarning">UserWarning</span></code></p>
+
+
+
+        <p>A spec's untyped <code>kwargs</code> provider may replace a value the caller is still invited to send.</p>
+<p>Warned when a <code>ServiceSpec</code> or <code>SelectorSpec</code> is built whose <code>kwargs</code>
+returns no <code>TypedDict</code> (no annotation, a plain <code>dict</code>, <code>dict[str, Any]</code>,
+a lambda) beside a read that is optional or has a default, a <code>filter_set</code>'s
+filters included, and that the provider does not take by name. The caller's
+schema still offers such a read, and when the provider's answer names it,
+dispatch hands the operation the provider's value in place of the caller's.
+The documented semantics are unchanged; this says so where the spec is built.</p>
+<p>A sibling of
+<a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>,
+which warns of the required reads such a provider relaxes, so a host silences
+each on its own. Annotate the provider's return as a <code>TypedDict</code> naming the
+keys it fills (they leave the caller's schema), take the read by name to keep
+it the caller's, or silence it with
+<code>warnings.filterwarnings("ignore", category=UntypedProviderOverwriteWarning)</code>.</p>
 
 
 
@@ -15034,8 +15153,9 @@ shape check in front of it enforces what the declaration can see.</p>
   sets for a column the form has no field for, and a field declared over
   a column <code>Meta.fields</code> leaves out or <code>Meta.exclude</code> names, are the
   form's, as Django never writes them onto the row.</li>
-<li><code>DateTimeField</code> and <code>DateField</code>: a <code>string</code> in the <code>date-time</code> or
-  <code>date</code> format. <code>TimeField</code> and <code>DurationField</code>: a <code>string</code>.</li>
+<li><code>DateTimeField</code>, <code>DateField</code> and <code>DurationField</code>: a <code>string</code> in
+  the <code>date-time</code>, <code>date</code> or <code>duration</code> format. <code>TimeField</code>: a
+  <code>string</code>.</li>
 <li><code>ChoiceField</code>: choices, with the empty choice dropped and option
   groups flattened. A plain one cleans with <code>str</code> and matches the
   string against each choice's <code>str</code>, so it takes a <code>string</code> and its
@@ -15500,7 +15620,9 @@ once with <code>sync_to_async</code>.</p>
 
 
 <a href="#django_service_specs.adapters.filters.filter_set_parameters.filter_set_parameters" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">filter_set_parameters</span><span class="p">(</span><span class="n">filter_set</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameters</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">filter_set_parameters</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">filter_set</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">call_context</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Parameters</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15522,8 +15644,8 @@ values, flattened out of any group, as <code>integer</code> when every value is 
 <code>int</code> and otherwise as the strings Django's <code>ChoiceField</code> compares, each
 with the label it was declared with as its <code>choice_labels</code>, so the schema
 names it for a reader; a choice set built by a callable, and a related row's
-key, offer only <code>string</code>. Every other filter is its scalar: <code>boolean</code>, a <code>date</code> or
-<code>date-time</code> string, and <code>string</code> for the rest. <strong>A number filter, and
+key, offer only <code>string</code>. Every other filter is its scalar: <code>boolean</code>, a <code>date</code>,
+<code>date-time</code> or <code>duration</code> string, and <code>string</code> for the rest. <strong>A number filter, and
 each bound of a numeric range, is a</strong> <code>decimal</code> <strong>string</strong>, because its
 form field is a <code>DecimalField</code> and reads one exactly, where a float read
 on the way loses a key past <code>2**53</code>; a JSON number is still taken. <strong>So
@@ -15556,6 +15678,32 @@ nothing, and is read without django-filter. A
 refuses one as its <code>filter_set</code> unless it is a django-filter
 <code>FilterSet</code> class, since none of the caller's data would be handed to
 it. Reading any filter needs the <code>[filter]</code> extra.</p>
+<p><strong>Declared per call.</strong> Handed <code>None</code>, the default, this describes every
+one of <code>base_filters</code>: the declaration made to no call, which is a
+<code>SelectorSpec</code>'s <code>reads</code>. Handed a call's <code>call_context</code>, it
+describes only the filters the <code>FilterSet</code> declares to that call, where
+it opts in with a classmethod naming the keyword:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteFilters</span><span class="p">(</span><span class="n">django_filters</span><span class="o">.</span><span class="n">FilterSet</span><span class="p">):</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">title</span> <span class="o">=</span> <span class="n">django_filters</span><span class="o">.</span><span class="n">CharFilter</span><span class="p">()</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">owner</span> <span class="o">=</span> <span class="n">django_filters</span><span class="o">.</span><span class="n">ModelChoiceFilter</span><span class="p">(</span><span class="n">queryset</span><span class="o">=</span><span class="n">User</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="nd">@classmethod</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">filters_for_call</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">call_context</span><span class="p">):</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="k">if</span> <span class="n">call_transport</span><span class="p">(</span><span class="n">call_context</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"mcp"</span><span class="p">:</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>            <span class="k">return</span> <span class="p">(</span><span class="s2">"title"</span><span class="p">,)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">base_filters</span><span class="p">)</span>
+</span></code></pre></div>
+<p>It answers the names of the <code>base_filters</code> the call may send, in any
+order; the Parameters keep <code>base_filters</code>' order, and a name not among
+them is refused with <code>ImproperlyConfigured</code>. It is asked only with a
+dict, and only where it names <code>call_context</code> as a keyword, as
+<a class="autorefs autorefs-internal" title="validator_parameters" href="#django_service_specs.validation.validator_parameters.validator_parameters"><code>validator_parameters</code></a>
+asks a Validator (test_a_classmethod_not_naming_call_context_is_never_asked);
+a <code>FilterSet</code> without it declares every filter to every call. A
+declaration reads the transport stamp, with <code>call_transport</code>, and
+never <code>call_context["request"]</code>: a listing is described with no request
+on either agent route, so one reading it would advertise one set and admit
+another.</p>
 
 
     </div>
@@ -17922,8 +18070,8 @@ offender in a sorted list such as <code>['tenant']</code>.</p>
 <li><strong>A positional-only parameter with no default</strong>, of the service, the
    selector or the target selector, and of each callable the third reads
    below: a precondition, a callable condition, the output selector, an
-   <code>extend_queryset</code>, a <code>kwargs</code> or <code>input_data</code> provider and a
-   <code>progress_reporter</code>. Dispatch calls each by keyword, so nothing
+   <code>extend_queryset</code>, a <code>filter_set</code>, a <code>kwargs</code> or <code>input_data</code>
+   provider and a <code>progress_reporter</code>. Dispatch calls each by keyword, so nothing
    fills one, a read of its name included.</li>
 <li><strong>A keyword the callable requires that nothing fills</strong>: by name, with
    no default, and in none of the places dispatch fills a keyword from</li>
@@ -17955,6 +18103,11 @@ offender in a sorted list such as <code>['tenant']</code>.</p>
      its own reads;</li>
 <li>each selector's <code>extend_queryset</code>, handed its selector's pool
      with the <code>queryset</code>;</li>
+<li>each selector's <code>filter_set</code>, whose constructor is handed its
+     selector's pool less <code>prefix</code> and <code>shapes</code>, beside the <code>data</code>
+     and <code>queryset</code> the kernel hands it itself, so one requiring a seed
+     the mount does not register is refused here rather than failing
+     with a <code>TypeError</code> at the first call;</li>
 <li>each <code>kwargs</code> provider - the spec's own and its target
      selector's - and a service spec's <code>input_data</code>, handed what
      every pool carries, a seed <code>pool_seeds</code> registers and its seat's
@@ -17986,8 +18139,9 @@ offender in a sorted list such as <code>['tenant']</code>.</p>
    (<code>call_keywords</code>), or on a provider fails with its own
    <code>TypeError</code>, so a caller reading the declaration is told the read
    is optional and refused for omitting it. It reads every callable the
-   third does that sees reads: a precondition, an <code>extend_queryset</code>
-   and a <code>kwargs</code> or <code>input_data</code> provider as well as the service,
+   third does that sees reads: a precondition, an <code>extend_queryset</code>, a
+   <code>filter_set</code> and a <code>kwargs</code> or <code>input_data</code> provider as well as
+   the service,
    the selector and the target selector. A condition, the output
    selector and a <code>progress_reporter</code> are handed none of their spec's
    reads, so it finds nothing on them.
@@ -18029,16 +18183,16 @@ either (test_a_service_beside_a_validator_is_left_to_dispatch). A transport
 handing <code>dispatch</code> an <code>extra_kwargs</code> overlay fills keywords this cannot
 see, and should not call it for such a spec. Only the fifth refusal is not
 run on a precondition, a condition, the output selector, an
-<code>extend_queryset</code>, a provider or a <code>progress_reporter</code>. A precondition beside a Validator,
-or one or an
-<code>extend_queryset</code> beside an untyped provider, is left to dispatch by the
+<code>extend_queryset</code>, a <code>filter_set</code>, a provider or a <code>progress_reporter</code>. A precondition
+beside a Validator, or one, an <code>extend_queryset</code> or a <code>filter_set</code> beside an untyped
+provider, is left to dispatch by the
 third and fourth as the callable beside it is, never by the second. A
 callable taking <code>**kwargs</code> requires nothing, so one forwarding into a
 stricter callable is not judged by what that callable requires. Nor is the
 pool a transport builds itself to answer a condition at describe time
 (<code>unmet_operation_affordance</code>): this reads the pool dispatch builds. Nor
-does it read a <code>filter_set</code>, a form's <code>form_kwargs</code> or a seed's
-resolver: dispatch binds each by keyword, and this is not asked of any.</p>
+does it read a form's <code>form_kwargs</code> or a seed's resolver: dispatch binds
+each by keyword, and this is not asked of either.</p>
 <p><strong>Describe-time</strong>: run where a transport registers the spec, it reads
 the spec as it declares itself to no call, handing a Validator that
 declares <code>call_context</code> <code>None</code>
@@ -21979,8 +22133,8 @@ target, <code>result</code> the service's return (in an output selector's pool, 
 context: the one plain <code>dict</code> the transport handed <code>dispatch</code>, or a fresh
 one per call when it handed none, which every callable dispatch resolves -
 a <code>kwargs</code> or <code>input_data</code> provider, a selector and its
-<code>extend_queryset</code>, an affordance condition,
-a precondition, the service, the run's <code>progress_reporter</code> - receives as
+<code>extend_queryset</code>, a <code>filter_set</code> whose <code>__init__</code> names it, an affordance
+condition, a precondition, the service, the run's <code>progress_reporter</code> - receives as
 the same object by naming it, and never through <code>**kwargs</code>. Never a copy,
 and the kernel writes nothing to it. Seed resolvers do not see it: a seed resolves before
 anything the call adds. <code>shapes</code> is what the caller sent for the spec's declared
@@ -21997,8 +22151,8 @@ target's own parameters and the lookup must find the same row either way
 mapping on a spec declaring no shapes, and, like <code>call_context</code>, it is handed only to a
 callable naming it, never through <code>**kwargs</code>. Unlike <code>call_context</code> it
 is not in an affordance condition's pool, the Validator's (a
-<code>FormValidator</code>'s <code>form_kwargs</code> included) or a mutation helper's nested
-row services', and like it, not in a seed resolver's or a <code>filter_set</code>'s
+<code>FormValidator</code>'s <code>form_kwargs</code> included), a mutation helper's nested
+row services' or a <code>filter_set</code>'s, and like it, not in a seed resolver's
 (test_form_kwargs_naming_the_shapes_is_handed_no_seed,
 test_a_seed_resolver_naming_the_shapes_is_handed_none,
 test_a_filter_naming_the_shapes_is_handed_none; a helper's row services
@@ -27734,7 +27888,16 @@ marking type becomes a switch statement.
   
       classmethod
   " href="#django_service_specs.types.value_formatter.ValueFormatter.timestamp"><code>timestamp</code></a>
-is a named constructor over the mechanism rather than a branch inside it.</p>
+and
+<a class="autorefs autorefs-internal" title="duration
+
+
+  
+      classmethod
+  " href="#django_service_specs.types.value_formatter.ValueFormatter.duration"><code>duration</code></a>
+are named constructors over the mechanism rather than branches inside it.</p>
+<p>Money has none, on purpose: which currency, which symbol and how many
+places are a host's to say, so a host writes its own formatter, as here.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">money</span> <span class="o">=</span> <span class="n">ValueFormatter</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="k">lambda</span> <span class="n">amount</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"EUR </span><span class="si">{</span><span class="n">amount</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">produces</span><span class="o">=</span><span class="s2">"string"</span><span class="p">,</span>
@@ -27986,6 +28149,54 @@ February say, which Django's parser refuses with a <code>ValueError</code>: pagi
 would otherwise turn one row's bad data into a failed page. Declaring this on a field that
 never carries a date is a
 misdeclaration nothing here can detect.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="django_service_specs.types.value_formatter.ValueFormatter.duration" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">duration</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#django_service_specs.types.value_formatter.ValueFormatter.duration" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">duration</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">ValueFormatter</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A duration as a short reading, <code>1h 30m</code>, with an example of the shape.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">OutputField</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="s2">"took"</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="s2">"string"</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="nb">format</span><span class="o">=</span><span class="s2">"duration"</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">marking</span><span class="o">=</span><span class="n">FieldMarking</span><span class="p">(</span><span class="n">formatter</span><span class="o">=</span><span class="n">ValueFormatter</span><span class="o">.</span><span class="n">duration</span><span class="p">()),</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>Days, hours, minutes and seconds, each unit written only when it is
+not zero, a fraction of a second kept, and one leading <code>-</code> for a
+negative span; a zero span is <code>0s</code>. Days are never folded into
+months or years, whose length varies.</p>
+<p>The value is a <code>timedelta</code>, or the string a presenter wrote for one:
+the ISO 8601 spelling (<code>PT1H30M</code>, or pydantic's <code>P1Y35D</code> with a
+year of 365 days) or Django's own. Anything else, a bare number included,
+passes through unchanged, as an unrecognised value does for
+<a class="autorefs autorefs-internal" title="timestamp
+
+
+  
+      classmethod
+  " href="#django_service_specs.types.value_formatter.ValueFormatter.timestamp"><code>timestamp</code></a>.</p>
+<p>The schema names no <code>format</code>: the rendering is for a reader, not
+ISO 8601, so <code>duration</code> would describe a string it no longer is. The
+example is rendered from this formatter's own output.</p>
 
 
     </div>

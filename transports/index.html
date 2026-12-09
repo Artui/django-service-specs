@@ -977,7 +977,11 @@ behaviour.</p>
   <a href="https://artui.github.io/django-spec-agents/spec-tools/quickstart/#per-call-seeds-and-the-runs-context"><code>call_seeds</code></a>.</li>
 <li><strong>Untyped providers.</strong> The reach is the kernel's, so it holds for every
   transport. Building such a spec warns with
-  <a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="../reference/#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>.</li>
+  <a class="autorefs autorefs-internal" title="UntypedProviderWarning" href="../reference/#django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning"><code>UntypedProviderWarning</code></a>
+  of a required read it relaxes that it does not take by name, and with
+  <a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="../reference/#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>
+  of an optional read or filter whose sent value its answer may replace and
+  that it does not take by name.</li>
 </ul>
 
 

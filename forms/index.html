@@ -1319,7 +1319,11 @@ extends.</p>
 <td>A <code>string</code> in the <code>date-time</code> or <code>date</code> format.</td>
 </tr>
 <tr>
-<td><code>TimeField</code>, <code>DurationField</code></td>
+<td><code>DurationField</code></td>
+<td>A <code>string</code> in the <code>duration</code> format, which the shape check reads with Django's <code>parse_duration</code>: ISO 8601 (<code>PT1H30M</code>) or Django's own spelling (<code>1 01:30:00</code>), cleaned to a <code>timedelta</code>.</td>
+</tr>
+<tr>
+<td><code>TimeField</code></td>
 <td>A <code>string</code>.</td>
 </tr>
 <tr>
