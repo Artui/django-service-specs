@@ -230,6 +230,54 @@ and one past the line is refused at its index in the list. The
 (`{"type": "string", "format": "decimal"}`) and no bound, since JSON
 Schema applies `minimum` and `maximum` to a number instance only.
 
+A `FilterSet` may declare its filters **per call**, as a Validator declares its
+fields ([the Validator](#the-validator)): a classmethod
+`filters_for_call(cls, *, call_context)` answering the names of the
+`base_filters` the call may send. `reads` stays the declaration made to no
+call, every filter; `SelectorSpec.parameters(call_context=...)` answers the
+author's own reads and then only the filters declared to that call, and every
+reader of one call asks there, so the schema a transport offers under its
+stamp, the closed argument set dispatch admits and the data handed to
+django-filter are one set. A filter the call does not declare is refused as an
+unknown argument, never handed on. The classmethod is asked only with a call's
+dict, and only where it names `call_context` as a keyword; a `FilterSet`
+without it declares every filter to every call, as before, and a name it
+answers that no base filter holds is refused with `ImproperlyConfigured`.
+
+```python
+class NoteFilters(django_filters.FilterSet):
+    title = django_filters.CharFilter()
+    owner = django_filters.ModelChoiceFilter(queryset=User.objects.all())
+
+    @classmethod
+    def filters_for_call(cls, *, call_context):
+        if call_transport(call_context) == "mcp":
+            return ("title",)
+        return tuple(cls.base_filters)
+```
+
+**A declaration reads the transport stamp, with
+[`call_transport`][django_service_specs.types.call_transport.call_transport], and
+never `call_context["request"]`.** An in-process `dispatch` carries no stamp,
+and reads as `None`. django-spec-mcp's `tools/list` and
+django-spec-agents' toolset describe a spec with no request on either route,
+while the call carries one, so a declaration reading the request would
+advertise one set and admit another. Which caller may apply a filter is a
+question for the filter's own method or for `extend_queryset`, which run with
+the call.
+
+django-filter's own request-scoped idiom, popping a filter from `self.filters`
+in `__init__`, is honoured at the call: a filter the bound instance no longer
+holds is refused as an unknown argument when a caller sends it, rather than
+silently ignored. It is not advertised that way, since no schema constructs
+the `FilterSet`; declare the classmethod for that.
+
+The `FilterSet` is constructed with what its `__init__` names, by name as any
+pool-resolved callable is: `request` as before, `call_context`, and any seed
+or pool value, such as a registered `tenant`. A catch-all `**kwargs` is handed
+no seed and no `call_context`, as before, and `data`, `queryset`, `prefix` and
+`shapes` are never filled from the pool.
+
 A selector spec also takes `kwargs`, `preconditions` and `progress_reporter`,
 which [a write](#providers-and-preconditions) declares the same way. Its
 `kwargs` provider is called from the base pool and its `reads`, and on a

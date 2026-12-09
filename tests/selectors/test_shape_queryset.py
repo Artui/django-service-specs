@@ -342,9 +342,10 @@ class TestFilterSet:
         )
         assert _titles(rows) == ["draft", "final", "other"]
 
-    def test_a_filter_set_naming_the_call_context_is_never_handed_it(self) -> None:
+    def test_a_filter_set_naming_the_call_context_is_handed_it(self) -> None:
         handed: list[Any] = []
         not_handed = object()
+        context: dict[str, Any] = {"request": None}
 
         class NamesTheContext(TitleFilter):
             def __init__(
@@ -354,9 +355,9 @@ class TestFilterSet:
                 super().__init__(data=data, queryset=queryset)
 
         _three_notes()
-        pool = {"title": "draft", "call_context": {"request": None}}
+        pool = {"title": "draft", "call_context": context}
         shape_queryset(Note.objects.all(), _filtered(NamesTheContext), pool, source_label="x")
-        assert handed == [not_handed]
+        assert handed == [context]
 
     def test_a_filter_that_takes_no_request_is_not_handed_one(self) -> None:
         # Its constructor takes no ``request``, so handing it one would be a

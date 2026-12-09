@@ -159,7 +159,9 @@ SURFACE: dict[str, Pin] = {
         methods={"covers": "(spec, principal)"},
     ),
     # --- adapters -----------------------------------------------------------------------------
-    "filter_set_parameters": _fn("adapters.filters.filter_set_parameters", "filter_set"),
+    "filter_set_parameters": _fn(
+        "adapters.filters.filter_set_parameters", "filter_set, *, call_context="
+    ),
     # --- mutations ----------------------------------------------------------------------------
     "apply_input": _fn("mutations.apply_input", "instance, data, *, field_map=, exclude_fields="),
     "create_from_input": _fn(
