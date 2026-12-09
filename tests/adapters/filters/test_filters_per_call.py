@@ -72,6 +72,28 @@ class TestFilterSetFilters:
 
         assert list(filter_set_filters(Other, call_context=_MCP)) == ["title", "archived", "pk"]
 
+    def test_one_whose_signature_raises_value_error_is_never_asked(self) -> None:
+        class Other(_Three):
+            filters_for_call = max
+
+        assert list(filter_set_filters(Other, call_context=_MCP)) == ["title", "archived", "pk"]
+
+    def test_call_context_taken_positionally_only_is_never_asked(self) -> None:
+        class Other(_Three):
+            @classmethod
+            def filters_for_call(cls, call_context: dict[str, Any], /) -> Iterable[str]:
+                raise AssertionError("never asked")
+
+        assert list(filter_set_filters(Other, call_context=_MCP)) == ["title", "archived", "pk"]
+
+    def test_call_context_as_the_catch_all_s_name_is_never_asked(self) -> None:
+        class Other(_Three):
+            @classmethod
+            def filters_for_call(cls, **call_context: Any) -> Iterable[str]:
+                raise AssertionError("never asked")
+
+        assert list(filter_set_filters(Other, call_context=_MCP)) == ["title", "archived", "pk"]
+
     def test_a_name_no_base_filter_holds_is_refused(self) -> None:
         class Other(_Three):
             @classmethod

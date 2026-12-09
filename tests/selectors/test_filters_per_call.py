@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import replace
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypedDict
 
 import django_filters
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
+from django.test import RequestFactory
 
 from django_service_specs.adapters.filters.filter_set_parameters import filter_set_parameters
 from django_service_specs.authorization.unrestricted import Unrestricted
+from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.parameters.parameters import Parameters
@@ -18,9 +22,14 @@ from django_service_specs.schema.spec_caller_input_schema import spec_caller_inp
 from django_service_specs.selectors import utils as selector_utils
 from django_service_specs.selectors.shape_queryset import shape_queryset
 from django_service_specs.specs.selector_spec import SelectorSpec
+from django_service_specs.specs.service_spec import ServiceSpec
+from django_service_specs.specs.untyped_provider_overwrite_warning import (
+    UntypedProviderOverwriteWarning,
+)
 from django_service_specs.types.build_call_context import build_call_context
 from django_service_specs.types.call_transport import call_transport
 from django_service_specs.types.selector_kind import SelectorKind
+from django_service_specs.types.unset import UNSET
 from tests.dispatch.utils import make_user
 from tests.dispatch_app.models import Note
 from tests.parameters.utils import coded
@@ -53,7 +62,7 @@ def _three_notes() -> Any:
 
 
 class Kinds(django_filters.FilterSet):
-    """Two filters; ``archived`` is declared to every transport but MCP."""
+    """Three filters; ``archived`` and ``pk`` are declared to every transport but MCP."""
 
     title = django_filters.CharFilter()
     archived = django_filters.BooleanFilter()
@@ -71,7 +80,7 @@ class Kinds(django_filters.FilterSet):
 
 
 class AsDocumented(django_filters.FilterSet):
-    """The documented declaration, verbatim."""
+    """The documented declaration's shape, on ``Note``'s own columns."""
 
     title = django_filters.CharFilter()
     archived = django_filters.BooleanFilter()
@@ -245,6 +254,21 @@ class TestWhatTheFilterSetIsHanded:
         assert _titles(rows) == ["draft"]
         assert handed == [None]
 
+    def test_one_taking_keywords_is_handed_a_pool_s_request(self) -> None:
+        handed: list[dict[str, Any]] = []
+
+        class TakesKeywords(Kinds):
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
+                handed.append(dict(kwargs))
+                super().__init__(*args, **kwargs)
+
+        request = RequestFactory().get("/")
+        shape_queryset(
+            Note.objects.all(), _spec(TakesKeywords), {"request": request}, source_label="x"
+        )
+        [kwargs] = handed
+        assert kwargs["request"] is request
+
     def test_one_taking_keywords_is_handed_no_seed_and_no_context(self) -> None:
         handed: list[dict[str, Any]] = []
 
@@ -331,3 +355,152 @@ class TestAnOwnReadAlikeToAFilterFollowsIt:
             spec, principal=_three_notes(), arguments={"kind": "draft"}, call_context=_REST
         )
         assert _titles(result.value) == ["draft"]
+
+
+class _ServesArchived(TypedDict):
+    archived: bool
+
+
+class _ServesTitle(TypedDict):
+    title: str
+
+
+def _serves_archived() -> _ServesArchived:
+    return {"archived": False}
+
+
+def _serves_title() -> _ServesTitle:
+    return {"title": "draft"}
+
+
+def _untyped_archived() -> dict[str, Any]:
+    return {"archived": False}
+
+
+def _untyped_title() -> dict[str, Any]:
+    return {"title": "draft"}
+
+
+def _declines_title() -> dict[str, Any]:
+    return {"title": UNSET}
+
+
+def _untyped_nothing() -> dict[str, Any]:
+    return {}
+
+
+def _served(filter_set: Any, kwargs: Any) -> SelectorSpec:
+    return SelectorSpec(
+        kind=SelectorKind.LIST,
+        selector=_notes,
+        permissions=[Unrestricted()],
+        filter_set=filter_set,
+        kwargs=kwargs,
+    )
+
+
+@pytest.fixture
+def ada() -> Any:
+    return make_user("ada")
+
+
+def _server_dropped(source: str, filter_set: str, name: str) -> str:
+    return f"{source}.filter_set ({filter_set}) leaves out ['{name}'] for this call"
+
+
+@pytest.mark.django_db
+class TestAFilterTheServerFillsAndTheCallDrops:
+    def test_a_typed_provider_s_is_refused_as_the_server_s(self) -> None:
+        spec = _spec(Kinds).derive(kwargs=_serves_archived)
+        with pytest.raises(ImproperlyConfigured, match=re.escape(_DROPPED_ARCHIVED)):
+            dispatch(spec, principal=_three_notes(), arguments={}, call_context=_MCP)
+
+    def test_an_untyped_provider_s_is_refused_as_the_server_s(self) -> None:
+        with pytest.warns(UntypedProviderOverwriteWarning):
+            spec = _served(Kinds, _untyped_archived)
+        with pytest.raises(ImproperlyConfigured, match=re.escape(_DROPPED_ARCHIVED)):
+            dispatch(spec, principal=_three_notes(), arguments={}, call_context=_MCP)
+
+    def test_one_the_bound_instance_drops_is_refused_as_the_server_s(self) -> None:
+        spec = _spec(PopsInInit).derive(kwargs=_serves_title)
+        with pytest.raises(ImproperlyConfigured, match=re.escape(_DROPPED_TITLE)):
+            dispatch(spec, principal=_three_notes(), arguments={})
+
+    def test_one_the_caller_sent_and_the_provider_overwrote_is_the_server_s(self) -> None:
+        with pytest.warns(UntypedProviderOverwriteWarning):
+            spec = _served(PopsInInit, _untyped_title)
+        with pytest.raises(ImproperlyConfigured, match=re.escape(_DROPPED_TITLE)):
+            dispatch(spec, principal=_three_notes(), arguments={"title": "other"})
+
+    def test_one_only_the_caller_sent_is_still_the_caller_s(self) -> None:
+        with pytest.warns(UntypedProviderOverwriteWarning):
+            spec = _served(PopsInInit, _untyped_nothing)
+        with pytest.raises(InvalidArguments) as caught:
+            dispatch(spec, principal=_three_notes(), arguments={"title": "draft"})
+        assert coded(caught.value.detail) == {"title": _UNKNOWN}
+
+    def test_one_the_provider_declined_is_still_the_caller_s(self) -> None:
+        with pytest.warns(UntypedProviderOverwriteWarning):
+            spec = _served(PopsInInit, _declines_title)
+        with pytest.raises(InvalidArguments) as caught:
+            dispatch(spec, principal=_three_notes(), arguments={"title": "draft"})
+        assert coded(caught.value.detail) == {"title": _UNKNOWN}
+
+    def test_one_extra_kwargs_filled_is_refused_as_the_server_s(self) -> None:
+        with pytest.raises(ImproperlyConfigured, match=re.escape(_DROPPED_ARCHIVED)):
+            dispatch(
+                _spec(Kinds),
+                principal=_three_notes(),
+                arguments={},
+                call_context=_MCP,
+                extra_kwargs={"archived": False},
+            )
+
+    async def test_through_adispatch(self, ada: Any) -> None:
+        async def notes() -> QuerySet[Note]:
+            return Note.objects.all()
+
+        spec = _spec(Kinds).derive(selector=notes, kwargs=_serves_archived)
+        with pytest.raises(ImproperlyConfigured, match=re.escape(_DROPPED_ARCHIVED)):
+            await adispatch(spec, principal=ada, arguments={}, call_context=_MCP)
+
+    def test_through_a_write_s_target_selector(self) -> None:
+        target = _spec(Kinds).derive(permissions=None, kwargs=_serves_archived)
+        spec = ServiceSpec(
+            service=lambda **_: None, permissions=[Unrestricted()], collection_selector_spec=target
+        )
+        dropped = _server_dropped("ServiceSpec.collection_selector_spec", "Kinds", "archived")
+        with pytest.raises(ImproperlyConfigured, match=re.escape(dropped)):
+            dispatch(spec, principal=_three_notes(), arguments={}, call_context=_MCP)
+
+
+_DROPPED_ARCHIVED = _server_dropped("SelectorSpec", "Kinds", "archived")
+_DROPPED_TITLE = _server_dropped("SelectorSpec", "PopsInInit", "title")
+
+
+class Counted(Kinds):
+    """``Kinds``, counting each time its declaration is asked."""
+
+    asked: ClassVar[list[str | None]] = []
+
+    @classmethod
+    def filters_for_call(cls, *, call_context: dict[str, Any]) -> Iterable[str]:
+        cls.asked.append(call_transport(call_context))
+        return super().filters_for_call(call_context=call_context)
+
+
+@pytest.mark.django_db
+class TestHowOftenADispatchAsksTheDeclaration:
+    @pytest.mark.parametrize(
+        ("call_context", "sent", "asks"),
+        [(_MCP, {}, 4), (_MCP, {"title": "draft"}, 5), (_REST, {}, 3), (_REST, {"title": "x"}, 4)],
+    )
+    def test_each_reader_of_the_call_asks_it_again(
+        self, call_context: dict[str, Any], sent: dict[str, Any], asks: int
+    ) -> None:
+        """Pinned, not promised: a declaration is documented as pure and cheap for this reason."""
+        Counted.asked.clear()
+        dispatch(
+            _spec(Counted), principal=_three_notes(), arguments=sent, call_context=call_context
+        )
+        assert len(Counted.asked) == asks

@@ -241,8 +241,15 @@ stamp, the closed argument set dispatch admits and the data handed to
 django-filter are one set. A filter the call does not declare is refused as an
 unknown argument, never handed on. A read of the author's own alike to a filter,
 one relabelling its choices included, is that filter's declaration, so it is
-absent from a call that does not declare the filter and present where it does. The classmethod is asked only with a call's
-dict, and only where it names `call_context` as a keyword; a `FilterSet`
+absent from a call that does not declare the filter and present where it does.
+A filter a `kwargs` provider or a transport's `extra_kwargs` fills, and that
+the call's declaration or the bound instance leaves out, is the server's
+value, never the caller's mistake: the call raises `ImproperlyConfigured`
+naming the `FilterSet` and the filter, rather than run with a scope the
+`FilterSet` would ignore. The classmethod is asked only with a call's
+dict, and only where it names `call_context` as a keyword, and several times
+in one call (each reader of the call asks it), so it must be pure and cheap: a
+function of the dict alone; a `FilterSet`
 without it declares every filter to every call, as before, and a name it
 answers that no base filter holds is refused with `ImproperlyConfigured`.
 
@@ -560,7 +567,7 @@ provider does not take by name, warns with
 [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning],
 naming the spec, the provider and those reads.
 
-A read that is optional or has default, a `filter_set`'s filters included, stays
+A read that is optional or has a default, a `filter_set`'s filters included, stays
 in every caller's schema, and the caller may send it. The provider's answer
 outranks it: where the answer names that read, the operation is handed the
 provider's value and the caller's is dropped without a refusal. Building such a
@@ -1019,8 +1026,9 @@ A `Decimal` is rendered as its string, a date or date-time in ISO 8601, a
 `timedelta` in pydantic's compact ISO 8601 (`PT1H30M`, in days past a year:
 `P400D`, which Django's `parse_duration` reads back), an `Enum` as its value. A
 `PydanticPresenter` writes what pydantic's `model_dump` writes, which past a
-year names years (`P1Y35D`); `parse_duration` reads no years, so such a value
-is refused if a caller sends it back as an argument. A marking is declared in the field's annotation, as
+year names years (`P1Y35D`). The shape check and a `DataclassValidator` read
+that back as pydantic wrote it, a year counting 365 days; a form's
+`DurationField`, whose parser is Django's own, still refuses it. A marking is declared in the field's annotation, as
 `NoteRow` does above: `Annotated[int, FieldMarking.handle()]`.
 
 A read's presenter is its own `presenter`. A write's is its own, or its output

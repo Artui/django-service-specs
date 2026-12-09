@@ -44,6 +44,7 @@ behaviour.
 - **Untyped providers.** The reach is the kernel's, so it holds for every
   transport. Building such a spec warns with
   [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]
-  of a required read it relaxes, and with
+  of a required read it relaxes that it does not take by name, and with
   [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
-  of an optional read or filter whose sent value its answer may replace.
+  of an optional read or filter whose sent value its answer may replace and
+  that it does not take by name.

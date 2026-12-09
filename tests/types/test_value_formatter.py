@@ -166,6 +166,7 @@ class TestDuration:
             (timedelta(0), "0s"),
             (timedelta(seconds=1.5), "1.5s"),
             (timedelta(microseconds=250), "0.00025s"),
+            (timedelta(hours=1, milliseconds=500), "1h 0.5s"),
             (timedelta(hours=-1, minutes=-30), "-1h 30m"),
             (timedelta(days=400), "400d"),
         ],

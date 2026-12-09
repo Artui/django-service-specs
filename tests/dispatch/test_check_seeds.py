@@ -2433,6 +2433,11 @@ class _NamesShapes(_Titles):
         super().__init__(*args, **kwargs)
 
 
+class _TakesPks(_Titles):
+    def __init__(self, *args: Any, pks: list[int] | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+
 _HANDED: list[Any] = []
 _FILTER_SET = "SelectorSpec.filter_set (_Tenanted)"
 
@@ -2486,6 +2491,10 @@ class TestAFilterSetIsOneMoreCallable:
         assert "fails with the FilterSet's own TypeError" in refused
         with pytest.raises(TypeError, match="title"):
             dispatch(spec, principal=make_user("ada"), arguments={})
+
+    def test_the_array_check_is_not_run_on_it(self) -> None:
+        pks = Parameters.of(Parameter("pks", "array"))
+        check_seeds(_list(_notes, filter_set=_TakesPks, reads=pks))
 
     def test_beside_an_untyped_provider_it_is_left_to_dispatch(self) -> None:
         with pytest.warns(UntypedProviderOverwriteWarning):

@@ -1421,8 +1421,10 @@ what the service left there.
   the filters the call may send, so the closed argument set, the schema under
   the same dict and the data handed to django-filter agree, and a filter it
   leaves out is refused as an unknown argument
-  ([filters](declaring.md#a-read)). A `FilterSet` naming
-  `call_context` in its `__init__` is handed the dict itself.
+  ([filters](declaring.md#a-read)); one a provider or `extra_kwargs` filled
+  raises `ImproperlyConfigured`, as the server's value the `FilterSet` would
+  ignore. A `FilterSet` naming `call_context` in its `__init__` is handed the
+  dict itself.
 - **An inner dispatch handed the outer dict is described as the outer call.**
   A service that forwards its own `call_context` to a `dispatch` it makes
   for another principal or operation has every stage of that inner call -

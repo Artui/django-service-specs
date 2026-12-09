@@ -27,10 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`PT1H30M`, `-PT1H`, `PT0.5S`), the same string pydantic writes for durations under a
   year. Past a year it writes days (`P400D`) where pydantic writes years, because Django's
   `parse_duration` reads days and refuses years. A `DataclassValidator` decodes with
-  `parse_duration` and refuses anything else, a span past `timedelta`'s range included,
+  `parse_duration`, reading pydantic's years too (`P1Y35D`, a year counting 365 days, as
+  pydantic wrote it), and refuses anything else, a span past `timedelta`'s range included,
   with `"Enter a valid duration."`.
 - **`format="duration"` is accepted on a declared `Parameter` and `OutputField`**, and the
-  shape check reads it with `parse_duration`, refusing a string it cannot read with
+  shape check reads it as a `DataclassValidator` does, refusing a string it cannot read with
   `"Enter a valid duration."`, code `invalid`.
 - **`ValueFormatter.duration()`** renders a duration for a reader, `1h 30m`, beside
   `timestamp()`. It reads a `timedelta` or a duration string, passes anything else and
@@ -66,8 +67,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Every `forms.DurationField` parameter now advertises `format: duration`**, on every
   transport, where it was a bare `string`. A client that held such a schema sees the
   narrower one; the arguments the field accepts are unchanged.
-- **A `FilterSet` naming `call_context` in its `__init__` is handed the call's dict**,
-  where before it was never handed one.
 
 ### Fixed
 - **A filter the bound `FilterSet` dropped is refused, not ignored.** django-filter's
@@ -77,7 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   declaration leaves out, on dispatch and on `shape_queryset` alike; an author's own read
   alike to a filter `filters_for_call` leaves out, a relabelling included, leaves that
   call's parameters with it, so the schema under the call no longer offers what dispatch
-  refuses.
+  refuses. A dropped filter a `kwargs` provider or `extra_kwargs` filled is the server's,
+  not the caller's: the call raises `ImproperlyConfigured` naming the `FilterSet` and the
+  filter, rather than refuse the caller or, where the bound instance pops it, ignore the
+  server's scope as 0.40.0 did.
 - **`check_seeds` reads a selector's `filter_set` constructor.** A `FilterSet` whose
   `__init__` requires by keyword a seed the mount does not register, such as `tenant`, used
   to pass the check and fail every call with a `TypeError`. It is now refused where a

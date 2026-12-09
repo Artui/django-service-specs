@@ -22,7 +22,7 @@ from django_service_specs.parameters.utils import (
 from django_service_specs.pool.utils import pool_kwargs, required_keywords
 from django_service_specs.selectors.is_queryset import is_queryset
 from django_service_specs.specs.selector_spec import SelectorSpec
-from django_service_specs.types.utils import CALL_CONTEXT, SHAPES
+from django_service_specs.types.utils import CALL_CONTEXT, SHAPES, callable_name
 from django_service_specs.validation.utils import filter_set_filters
 
 
@@ -49,6 +49,7 @@ def apply_shaping(
     annotations: Mapping[str, Any] | None,
     source_label: str,
     fillable: frozenset[str],
+    served: frozenset[str] = frozenset(),
 ) -> Any:
     """``shape_queryset``, with the annotations it applies named by the caller."""
     if (
@@ -81,7 +82,8 @@ def apply_shaping(
             ),
         )
     if spec.filter_set is not None:
-        queryset = _filtered(spec.filter_set, queryset, pool)
+        label = f"{source_label.removesuffix('.selector')}.filter_set"
+        queryset = _filtered(spec.filter_set, queryset, pool, served=served, label=label)
     return queryset
 
 
@@ -100,12 +102,23 @@ def _settled(extend_queryset: Callable[..., Any], queryset: Any) -> Any:
     return queryset
 
 
-def _filtered(filter_set: Any, queryset: Any, pool: Mapping[str, Any]) -> Any:
+def _filtered(
+    filter_set: Any, queryset: Any, pool: Mapping[str, Any], *, served: frozenset[str], label: str
+) -> Any:
     """``queryset`` narrowed by ``filter_set``, from the arguments its filters read."""
     call_context = pool.get(CALL_CONTEXT)
     data = _filter_data(filter_set, pool, call_context=call_context)
     bound = filter_set(**_keywords(filter_set, pool), data=data, queryset=queryset)
     unread = _unread(filter_set, bound, pool, call_context=call_context)
+    ignored = sorted(name for name in unread if name in served)
+    if ignored:
+        raise ImproperlyConfigured(
+            f"{label} ({callable_name(filter_set)}) leaves out {ignored} for this call, through "
+            "filters_for_call or its own __init__, and the server filled each one: a kwargs "
+            "provider or extra_kwargs. The FilterSet would ignore the server's value, so a "
+            "scope the server sets would be dropped. Declare the filter to every call the "
+            "server fills it on, or fill it elsewhere."
+        )
     if unread:
         raise InvalidArguments(unread)
     beyond = _choices_past_their_columns(bound)

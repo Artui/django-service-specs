@@ -150,7 +150,17 @@ class SelectorSpec:
             lookup, and a filled key that the service spec's ``reads`` or its
             Validator declares is refused, since its values reach only the
             lookup; an output selector's is refused, since nothing would run
-            it.
+            it. A filter it fills that the call's ``filter_set`` leaves out,
+            through ``filters_for_call`` or its own ``__init__``, raises
+            ``ImproperlyConfigured`` at the call rather than drop the server's
+            value. Left unannotated, it makes the spec's construction warn
+            with
+            [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]
+            of a required read with no default that it does not take by name,
+            and with
+            [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
+            of an optional or defaulted read, or a filter, that it does not
+            take by name.
         preconditions: Raise-to-abort rules, a sequence of callables each called
             with the keywords it declares from the same pool once the selector
             has resolved, the row as ``instance`` or the rows as
@@ -310,7 +320,9 @@ class SelectorSpec:
         describes them under it; every reader of one call (binding, the closed
         argument set, the schema) asks here, so a filter the ``FilterSet``
         does not declare to the call is neither advertised nor admitted, nor is
-        an own read alike to it, which is that filter's declaration. With
+        an own read alike to it, which is that filter's declaration. Each of
+        those readers asks ``filters_for_call`` again, several times in one
+        call, so it must be pure and cheap: a function of the dict alone. With
         no ``call_context``, or no ``filter_set``, the filters are the ones
         ``reads`` holds: the declaration made to no call.
         """

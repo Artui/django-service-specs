@@ -219,7 +219,13 @@ class ServiceSpec(AffordanceDeclarer):
             and is the server's even when the provider does not answer it,
             since the caller's value for it is dropped once checked; and a
             filled key that a target selector's read or a Validator field
-            declares is refused, since its values never reach either.
+            declares is refused, since its values never reach either. Left
+            unannotated, it makes the spec's construction warn with
+            [`UntypedProviderWarning`][django_service_specs.specs.untyped_provider_warning.UntypedProviderWarning]
+            of a required read with no default that it does not take by name,
+            and with
+            [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
+            of an optional or defaulted read that it does not take by name.
         input_data: A provider of server-owned input: called with the keywords
             it declares from the call's pool, the resolved target among them,
             it returns a mapping merged onto the caller's arguments before the
