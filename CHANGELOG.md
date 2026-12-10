@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`output_field_roles(spec)` says what each field of a presented row is for.** It returns
+  `{field: {"role": ..., "kind": ...}}` for one row's top level, read from the same
+  audience projection the payload goes through: `label` and `handle` from the field's
+  `FieldAudience`, and a `kind` for the value a field holds. Hidden fields and plain
+  content are left out, and a transport that registered the spec with overrides passes
+  its projection as `projection=`. Exported from `django_service_specs`.
+- **`ValueFormatter` takes an optional `kind`**, a free string naming what the produced
+  value is for a display: `ValueFormatter.timestamp()` sets `"moment"`,
+  `ValueFormatter.duration()` `"duration"`, and a host's own formatter may name its own
+  (`kind="amount"`). An unformatted field's kind comes from its `format` (`date-time`
+  and `date` are a moment, `duration` a duration). `kind` is the last field, so
+  positional construction is unchanged; it is part of a formatter's equality. The
+  projected schemas are unchanged: no schema carries `kind`.
+
 ### Fixed
 - **A `duration` string in ISO weeks (`P1W`) passes the shape check, as 7 days each.**
   The `duration` format advertises ISO 8601, but Django's `parse_duration` reads no weeks,

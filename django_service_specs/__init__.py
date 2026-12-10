@@ -44,6 +44,7 @@ from django_service_specs.dispatch.checks_read_arguments import checks_read_argu
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.dispatch.dispatch_result import DispatchResult
 from django_service_specs.dispatch.grant import Grant
+from django_service_specs.dispatch.output_field_roles import output_field_roles
 from django_service_specs.dispatch.paginate_output import DEFAULT_PAGE_SIZE, paginate_output
 from django_service_specs.dispatch.present import present
 from django_service_specs.dispatch.present_for_audience import present_for_audience
@@ -369,6 +370,7 @@ __all__ = [
     "max_length_in_force",
     "null_progress",
     "operation_affordances",
+    "output_field_roles",
     "output_schema",
     "paginate_output",
     "parameters_schema",
