@@ -212,9 +212,9 @@ out, and only the row's top level is described. A spec that presents
 affordances adds an `affordances` object to each row, and the roles name it a
 `handle`, `"affordances": {"role": "handle"}`: it says what may be called on the
 row rather than what the row holds, so a display leaves it out with the other
-handles. Nothing of this reaches the
-schema a model reads: it is for a display beside the payload, and a transport
-that holds a projection with overrides passes it as `projection=`.
+handles. Nothing of this reaches the schema a model reads: it is for a display
+beside the payload, and a transport that holds a projection with overrides
+passes it as `projection=`.
 
 ## Serving a page
 

@@ -206,6 +206,10 @@ def test_the_affordances_role_names_the_key_the_schema_adds() -> None:
     assert set(output_field_roles(spec)) <= set(schema["items"]["properties"])
 
 
+def test_an_empty_affordances_mapping_still_adds_the_key() -> None:
+    assert output_field_roles(presenting(affordances={}))[AFFORDANCES_KEY] == {"role": "handle"}
+
+
 def test_a_spec_presenting_no_affordances_has_no_affordances_role() -> None:
     assert AFFORDANCES_KEY not in output_field_roles(presenting())
 
