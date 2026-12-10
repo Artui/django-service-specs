@@ -186,9 +186,20 @@ answers that for one row of a spec's output, from the same projection the payloa
 goes through:
 
 ```python
-output_field_roles(invoices)
-# {"id": {"role": "handle"}, "number": {"role": "label"},
-#  "due_at": {"role": "content", "kind": "moment"}}
+--8<--
+docs/examples/paging_and_projection.py:roles
+--8<--
+```
+
+`id` is marked as the handle and `number` as the label; `due_at` is marked
+nothing, so its `date-time` format makes it a `moment`:
+
+```json
+{
+  "id": {"role": "handle"},
+  "number": {"role": "label"},
+  "due_at": {"role": "content", "kind": "moment"}
+}
 ```
 
 A field's `kind` is its formatter's `kind` when one formats it:

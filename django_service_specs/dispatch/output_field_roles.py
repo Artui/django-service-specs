@@ -47,7 +47,8 @@ def output_field_roles(
 
     Only a row's top level is described: for a list, one item's. A hidden
     field, and a content field with no kind, are left out, so a spec with
-    nothing marked returns ``{}``, and so does a spec with no output. The
+    nothing marked and no ``date``, ``date-time`` or ``duration`` field returns ``{}``, and so
+    does a spec with no output. The
     model-facing schema is not touched: this is for a display, beside it.
     """
     output = kernel_spec(spec).output()
@@ -73,4 +74,4 @@ def _kind(field: OutputField, projection: AudienceProjection) -> str | None:
     formatter = projection.formatter(field.name)
     if formatter is not None:
         return formatter.kind
-    return _FORMAT_KINDS.get(field.format) if field.format is not None else None
+    return _FORMAT_KINDS.get(field.format)

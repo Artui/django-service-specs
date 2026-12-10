@@ -1003,6 +1003,12 @@ class TestValidate:
         assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
         assert FormValidator(Everything).validate(arguments, CONTEXT)["lasts"] == expected
 
+    def test_a_form_duration_field_still_refuses_iso_weeks_the_shape_check_passes(self) -> None:
+        author = Author.objects.create(name="Ada")
+        arguments = self._arguments(author, lasts="P1W")
+        assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
+        assert _refusal(Everything, arguments) == {"lasts": ["Enter a valid duration."]}
+
     def test_flat_strings_reach_the_form_through_coerce_flat_and_the_shape_check(self) -> None:
         author = Author.objects.create(name="Ada")
         params = FormValidator(Everything).parameters()

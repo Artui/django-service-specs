@@ -390,6 +390,12 @@ def test_a_date_django_cannot_parse_is_refused(argument: Any) -> None:
     assert _refusal(_Day, {"on": argument}) == {"on": ["Enter a valid date."]}
 
 
+def test_a_duration_in_iso_weeks_is_read_as_seven_days_each() -> None:
+    assert DataclassValidator(_Took).validate({"took": "P1W"}, CONTEXT) == {
+        "took": dt.timedelta(days=7)
+    }
+
+
 @pytest.mark.parametrize(
     "argument",
     [5400, "soon", "P1M", "P1000000000D", "P9999999Y"],

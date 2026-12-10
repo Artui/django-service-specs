@@ -12,8 +12,10 @@ from django_service_specs.schema.output_schema import output_schema
 from django_service_specs.schema.spec_output_schema import spec_output_schema
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.types.field_audience import FieldAudience
+from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.value_formatter import ValueFormatter
 from tests.dispatch.test_audience_projection_for_spec import Declares, listing
+from tests.dispatch.utils import OPEN, RENAME, notes_of
 from tests.output.utils import INVOICE
 
 ANNOTATED = (
@@ -169,3 +171,19 @@ def test_an_unmarked_output_has_nothing_to_say() -> None:
 
 def test_a_spec_with_no_output_has_nothing_to_say() -> None:
     assert output_field_roles(listing(None)) == {}
+
+
+def test_an_unmarked_date_time_is_a_moment_under_the_default_projection() -> None:
+    spec = spec_of(OutputField("at", "string", format="date-time"))
+    assert output_field_roles(spec) == {"at": {"role": "content", "kind": "moment"}}
+
+
+def test_a_spec_declaring_affordances_has_no_affordances_key() -> None:
+    spec = SelectorSpec(
+        kind=SelectorKind.LIST,
+        selector=notes_of,
+        permissions=OPEN,
+        presenter=Declares(ledger()),
+        affordances={"rename": RENAME},
+    )
+    assert "affordances" not in output_field_roles(spec)
