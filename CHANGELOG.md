@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] — 2026-12-10
+
+### Changed
+- **`output_field_roles(spec)` names the `affordances` object a handle.** A spec that
+  presents affordances adds an `affordances` object to every row, and the roles left it
+  out, so a display laying rows out by role drew it as a content field. It now answers
+  `"affordances": {"role": "handle"}` whenever the spec presents affordances (a selector's
+  own, or a service spec's output selector's), so a display hides it with the other
+  handles; a spec presenting none has no such entry.
+
 ## [0.42.0] — 2026-12-10
 
 ### Added
@@ -3180,7 +3190,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/Artui/django-service-specs/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/Artui/django-service-specs/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/Artui/django-service-specs/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/Artui/django-service-specs/compare/v0.39.0...v0.40.0

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from django_service_specs.affordances.affordances_key import AFFORDANCES_KEY
+from django_service_specs.affordances.utils import rendered_affordances
 from django_service_specs.dispatch.audience_projection_for_spec import audience_projection_for_spec
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.output import OutputField
@@ -45,13 +47,19 @@ def output_field_roles(
     the formatter's string, not the format it was declared with. A handle has
     no kind, as it is never formatted.
 
+    A spec that presents affordances adds an ``affordances`` object to each
+    row, and that key is a ``handle``: it says what may be called on the row,
+    not what the row holds, so a display leaves it out as it leaves out the
+    other handles. A spec presenting none has no such entry.
+
     Only a row's top level is described: for a list, one item's. A hidden
     field, and a content field with no kind, are left out, so a spec with
-    nothing marked and no ``date``, ``date-time`` or ``duration`` field
-    returns ``{}``, and so does a spec with no output. The model-facing
+    nothing marked, no ``date``, ``date-time`` or ``duration`` field and no
+    affordances returns ``{}``, and so does a spec with no output. The model-facing
     schema is not touched: this is for a display, beside it.
     """
-    output = kernel_spec(spec).output()
+    compiled = kernel_spec(spec)
+    output = compiled.output()
     if output is None:
         return {}
     resolved = projection if projection is not None else audience_projection_for_spec(spec)
@@ -66,6 +74,8 @@ def output_field_roles(
         roles[field.name] = (
             {"role": audience.value} if kind is None else {"role": audience.value, "kind": kind}
         )
+    if rendered_affordances(compiled) is not None:
+        roles[AFFORDANCES_KEY] = {"role": FieldAudience.HANDLE.value}
     return roles
 
 
