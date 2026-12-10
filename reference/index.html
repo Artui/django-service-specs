@@ -13492,10 +13492,14 @@ value, <code>label</code> or <code>handle</code>, or <code>content</code> for a 
 A formatted field without a kind has none, since what it holds is
 the formatter's string, not the format it was declared with. A handle has
 no kind, as it is never formatted.</p>
+<p>A spec that presents affordances adds an <code>affordances</code> object to each
+row, and that key is a <code>handle</code>: it says what may be called on the row,
+not what the row holds, so a display leaves it out as it leaves out the
+other handles. A spec presenting none has no such entry.</p>
 <p>Only a row's top level is described: for a list, one item's. A hidden
 field, and a content field with no kind, are left out, so a spec with
-nothing marked and no <code>date</code>, <code>date-time</code> or <code>duration</code> field
-returns <code>{}</code>, and so does a spec with no output. The model-facing
+nothing marked, no <code>date</code>, <code>date-time</code> or <code>duration</code> field and no
+affordances returns <code>{}</code>, and so does a spec with no output. The model-facing
 schema is not touched: this is for a display, beside it.</p>
 
 

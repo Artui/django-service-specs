@@ -1308,9 +1308,13 @@ nothing, so its <code>date-time</code> format makes it a <code>moment</code>:</p
 <code>ValueFormatter(..., kind="amount")</code>. An unformatted field takes its kind from
 its <code>format</code>, <code>date-time</code> and <code>date</code> as a <code>moment</code> and <code>duration</code> as a
 <code>duration</code>. A handle has no kind, hidden fields and plain content are left
-out, and only the row's top level is described. Nothing of this reaches the
-schema a model reads: it is for a display beside the payload, and a transport
-that holds a projection with overrides passes it as <code>projection=</code>.</p>
+out, and only the row's top level is described. A spec that presents
+affordances adds an <code>affordances</code> object to each row, and the roles name it a
+<code>handle</code>, <code>"affordances": {"role": "handle"}</code>: it says what may be called on the
+row rather than what the row holds, so a display leaves it out with the other
+handles. Nothing of this reaches the schema a model reads: it is for a display
+beside the payload, and a transport that holds a projection with overrides
+passes it as <code>projection=</code>.</p>
 <h2 id="serving-a-page">Serving a page<a class="headerlink" href="#serving-a-page" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">list_books_tool</span><span class="p">(</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">user</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">page</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">arguments</span><span class="p">:</span> <span class="n">Any</span>
