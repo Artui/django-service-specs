@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from django_service_specs import output_field_roles
+from django_service_specs.affordances.affordances_key import AFFORDANCES_KEY
 from django_service_specs.dispatch.audience_projection_for_spec import audience_projection_for_spec
 from django_service_specs.output.annotate_output_schema import annotate_output_schema
 from django_service_specs.output.audience_projection import AudienceProjection
@@ -11,11 +13,12 @@ from django_service_specs.output.output import Output, OutputField
 from django_service_specs.schema.output_schema import output_schema
 from django_service_specs.schema.spec_output_schema import spec_output_schema
 from django_service_specs.specs.selector_spec import SelectorSpec
+from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.value_formatter import ValueFormatter
-from tests.dispatch.test_audience_projection_for_spec import Declares, listing
-from tests.dispatch.utils import OPEN, RENAME, notes_of
+from tests.dispatch.test_audience_projection_for_spec import Declares, listing, write
+from tests.dispatch.utils import BOOKS_OPEN, EDIT, OPEN, RENAME, note_by_pk, notes_of
 from tests.output.utils import INVOICE
 
 ANNOTATED = (
@@ -178,12 +181,45 @@ def test_an_unmarked_date_time_is_a_moment_under_the_default_projection() -> Non
     assert output_field_roles(spec) == {"at": {"role": "content", "kind": "moment"}}
 
 
-def test_a_spec_declaring_affordances_has_no_affordances_key() -> None:
-    spec = SelectorSpec(
+def presenting(*, affordances: Any = None, **kwargs: Any) -> SelectorSpec:
+    return SelectorSpec(
         kind=SelectorKind.LIST,
         selector=notes_of,
         permissions=OPEN,
         presenter=Declares(ledger()),
-        affordances={"rename": RENAME},
+        affordances=affordances,
+        **kwargs,
     )
-    assert "affordances" not in output_field_roles(spec)
+
+
+def test_the_affordances_a_spec_presents_are_a_handle() -> None:
+    roles = output_field_roles(presenting(affordances={"rename": RENAME}))
+    assert roles[AFFORDANCES_KEY] == {"role": "handle"}
+    assert roles["number"] == {"role": "label"}
+
+
+def test_the_affordances_role_names_the_key_the_schema_adds() -> None:
+    spec = presenting(affordances={"rename": RENAME})
+    schema = spec_output_schema(spec)
+    assert schema is not None
+    assert AFFORDANCES_KEY in schema["items"]["properties"]
+    assert set(output_field_roles(spec)) <= set(schema["items"]["properties"])
+
+
+def test_a_spec_presenting_no_affordances_has_no_affordances_role() -> None:
+    assert AFFORDANCES_KEY not in output_field_roles(presenting())
+
+
+def test_a_service_spec_takes_the_affordances_its_output_selector_presents() -> None:
+    selector = SelectorSpec(
+        kind=SelectorKind.RETRIEVE,
+        selector=note_by_pk,
+        presenter=Declares(ledger()),
+        affordances={"edit": EDIT},
+    )
+    presents = ServiceSpec(service=write, permissions=OPEN, output_selector_spec=selector)
+    own_only = ServiceSpec(
+        service=write, permissions=OPEN, presenter=Declares(ledger()), affordances=[BOOKS_OPEN]
+    )
+    assert output_field_roles(presents)[AFFORDANCES_KEY] == {"role": "handle"}
+    assert AFFORDANCES_KEY not in output_field_roles(own_only)

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **`output_field_roles(spec)` names the `affordances` object a handle.** A spec that
+  presents affordances adds an `affordances` object to every row, and the roles left it
+  out, so a display laying rows out by role drew it as a content field. It now answers
+  `"affordances": {"role": "handle"}` whenever the spec presents affordances (a selector's
+  own, or a service spec's output selector's), so a display hides it with the other
+  handles; a spec presenting none has no such entry.
+
 ## [0.42.0] — 2026-12-10
 
 ### Added
