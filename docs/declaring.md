@@ -884,7 +884,7 @@ docs/examples/declaring.py:validator
 | Annotation | Declares |
 | --- | --- |
 | `str`, `int`, `float`, `bool` | Their JSON types. `float` also takes an integer; nothing else crosses types, so `true` is not an `int`. Through dispatch, the shape check hands an `int` field a whole float such as `2.0` as `2`. An integer past a float's range is refused as no number, `"Enter a number."`, since no finite float stands for it. |
-| `Decimal`, `datetime`, `date`, `timedelta` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A `timedelta` is a `duration`, decoded with Django's `parse_duration`, which here also reads ISO weeks (`P1W`) as 7 days and years (`P1Y`) as 365. |
+| `Decimal`, `datetime`, `date`, `timedelta` | A `string` with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A `timedelta` is a `duration`, decoded with Django's `parse_duration`, which here also reads ISO weeks (`P1W`, `P1.5W`) as 7 days and years (`P1Y`) as 365. |
 | `X \| None` | Nullable. Inside a list, `list[X \| None]`, the element is: `items_nullable`. |
 | `Literal[...]`, an `Enum` (Django's `TextChoices` and `IntegerChoices` included) | Choices. An `Enum` decodes to the member. A Django `Choices` enum's labels are its `choice_labels`; a plain `Enum`'s member names and a `Literal` label nothing. |
 | `list[X]` | An array. `list[SomeDataclass]` is an array of rows, each declared as nested Parameters. `list[Decimal]` declares the `decimal` format for each element, so each is read as a decimal is, a JSON number included, and `?prices=1.5,2.25` is two of them; a list of dates, date-times or `timedelta`s is an array of strings, since an element takes no other format. A list declares no length, so the `SERVICE_SPECS_MAX_ARRAY_LENGTH` setting bounds it. A homogeneous `tuple[X, ...]` is the same array, decoded into a tuple; a fixed-length `tuple[A, B]` is refused. |
@@ -1028,8 +1028,9 @@ A `Decimal` is rendered as its string, a date or date-time in ISO 8601, a
 `PydanticPresenter` writes what pydantic's `model_dump` writes, which past a
 year names years (`P1Y35D`). The shape check and a `DataclassValidator` read
 that back as pydantic wrote it, a year counting 365 days, and read ISO weeks
-(`P1W`) as 7 days each; a form's
-`DurationField`, whose parser is Django's own, still refuses both. A marking is declared in the field's annotation, as
+(`P1W`, `P1.5W`) as 7 days each; a form's
+`DurationField`, whose parser is Django's own, reads weeks from Django 6.1 and refuses
+them before it, and refuses years on every version. A marking is declared in the field's annotation, as
 `NoteRow` does above: `Annotated[int, FieldMarking.handle()]`.
 
 A read's presenter is its own `presenter`. A write's is its own, or its output

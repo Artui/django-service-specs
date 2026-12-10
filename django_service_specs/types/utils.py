@@ -180,11 +180,11 @@ def callable_name(value: Any) -> str:
     return getattr(value, "__qualname__", None) or type(value).__name__
 
 
-_YEARS_AND_WEEKS: Final = re.compile(r"([-+]?)P(?:(\d+)Y)?(?:(\d+)W)?(.*)")
+_YEARS_AND_WEEKS: Final = re.compile(r"([-+]?)P(?:(\d+)Y)?(?:(\d+(?:[.,]\d+)?)W)?(.*)")
 
 
 def parse_iso_duration(value: str) -> timedelta | None:
-    """Django's ``parse_duration``, also reading years (``P1Y35D``) as 365 days, weeks as 7."""
+    """Django's ``parse_duration``, plus years (``P1Y``) as 365 days, weeks (``P1.5W``) as 7."""
     match = _YEARS_AND_WEEKS.fullmatch(value)
     if match is None:
         return parse_duration(value)
@@ -192,5 +192,5 @@ def parse_iso_duration(value: str) -> timedelta | None:
     remainder = parse_duration(f"{sign}P{rest}")
     if remainder is None:
         return None
-    span = timedelta(days=365 * int(years or 0) + 7 * int(weeks or 0))
+    span = timedelta(days=365 * int(years or 0), weeks=float((weeks or "0").replace(",", ".")))
     return remainder - span if sign == "-" else remainder + span

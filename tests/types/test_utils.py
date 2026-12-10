@@ -141,12 +141,16 @@ def test_parse_iso_duration_reads_pydantics_years_as_365_days(
         ("P1W2DT1H", dt.timedelta(days=9, hours=1)),
         ("-P1W2DT1H", -dt.timedelta(days=9, hours=1)),
         ("P1Y2W", dt.timedelta(days=379)),
+        ("P1.5W", dt.timedelta(days=10, hours=12)),
+        ("P1,5W", dt.timedelta(days=10, hours=12)),
+        ("P1.5W2D", dt.timedelta(days=12, hours=12)),
+        ("-P1.5W", -dt.timedelta(days=10, hours=12)),
     ],
 )
 def test_parse_iso_duration_reads_iso_weeks_as_7_days(value: str, parsed: dt.timedelta) -> None:
     assert parse_iso_duration(value) == parsed
 
 
-@pytest.mark.parametrize("value", ["P1YX", "P1Y1M", "soon", "P1.5W", "P1W1Y", "P1WX"])
+@pytest.mark.parametrize("value", ["P1YX", "P1Y1M", "soon", "P1W1Y", "P1WX"])
 def test_parse_iso_duration_answers_none_for_what_it_cannot_read(value: str) -> None:
     assert parse_iso_duration(value) is None

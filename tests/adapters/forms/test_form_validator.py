@@ -1003,9 +1003,24 @@ class TestValidate:
         assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
         assert FormValidator(Everything).validate(arguments, CONTEXT)["lasts"] == expected
 
-    def test_a_form_duration_field_still_refuses_iso_weeks_the_shape_check_passes(self) -> None:
+    @pytest.mark.skipif(django.VERSION >= (6, 1), reason="Django 6.1 parses ISO weeks")
+    def test_a_form_duration_field_refuses_iso_weeks_the_shape_check_passes(self) -> None:
         author = Author.objects.create(name="Ada")
         arguments = self._arguments(author, lasts="P1W")
+        assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
+        assert _refusal(Everything, arguments) == {"lasts": ["Enter a valid duration."]}
+
+    @pytest.mark.skipif(django.VERSION < (6, 1), reason="Django 6.1 parses ISO weeks")
+    def test_a_form_duration_field_reads_iso_weeks_from_django_6_1(self) -> None:
+        author = Author.objects.create(name="Ada")
+        arguments = self._arguments(author, lasts="P1W")
+        assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
+        cleaned = FormValidator(Everything).validate(arguments, CONTEXT)
+        assert cleaned["lasts"] == dt.timedelta(days=7)
+
+    def test_a_form_duration_field_refuses_iso_years_the_shape_check_passes(self) -> None:
+        author = Author.objects.create(name="Ada")
+        arguments = self._arguments(author, lasts="P1Y")
         assert check_arguments(FormValidator(Everything).parameters(), arguments) == arguments
         assert _refusal(Everything, arguments) == {"lasts": ["Enter a valid duration."]}
 

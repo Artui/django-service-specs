@@ -77,7 +77,7 @@ extends.
 | `FloatField` | A `number`. An integer past a float's range is refused as the field refuses an infinity: `invalid`, in its own words. |
 | `IntegerField` | An `integer`. |
 | `DateTimeField`, `DateField` | A `string` in the `date-time` or `date` format. |
-| `DurationField` | A `string` in the `duration` format: ISO 8601 (`PT1H30M`) or Django's own spelling (`1 01:30:00`), cleaned to a `timedelta`. The shape check also reads weeks (`P1W`, 7 days) and years (`P1Y`, 365 days), which the field's own parser, Django's `parse_duration`, refuses. |
+| `DurationField` | A `string` in the `duration` format: ISO 8601 (`PT1H30M`) or Django's own spelling (`1 01:30:00`), cleaned to a `timedelta`. The shape check also reads weeks (`P1W`, 7 days; `P1.5W` too) and years (`P1Y`, 365 days). The field's own parser, Django's `parse_duration`, reads weeks from Django 6.1 and refuses them before it; it refuses years on every version. |
 | `TimeField` | A `string`. |
 | `ChoiceField` | A `string` with the choices as strings, since a plain choice field cleans with `str` and compares against each choice's `str`. The empty choice is dropped and option groups are flattened. |
 | `TypedChoiceField` | Choices, of the JSON type every value shares. Values of mixed types, or of a type JSON does not have, are refused. |
