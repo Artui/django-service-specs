@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A `duration` string in ISO weeks (`P1W`) passes the shape check, as 7 days each.**
+  The `duration` format advertises ISO 8601, but Django's `parse_duration` reads no weeks,
+  so a `timedelta` parameter, a `forms.DurationField` parameter's shape check, or a
+  `DataclassValidator` refused `P1W` with "Enter a valid duration.", and
+  `ValueFormatter.duration()` passed it through unrendered. Weeks are now read
+  the way years already were (365 days each): `P2W` is 14 days, and they compose with a
+  sign, years, days and a time (`-P1Y2W3DT4H`). A form's `DurationField`, whose parser is
+  Django's own, still refuses weeks, as it refuses years.
+
 ## [0.41.0] — 2026-12-09
 
 ### Added

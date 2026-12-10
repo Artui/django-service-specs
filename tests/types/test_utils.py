@@ -122,6 +122,7 @@ def test_gettext_noop_returns_the_msgid_unchanged_and_reads_no_setting() -> None
         ("-P1Y35DT1H", -dt.timedelta(days=400, hours=1)),
         ("P2Y70DT1.5S", dt.timedelta(days=800, seconds=1.5)),
         ("PT1H30M", dt.timedelta(hours=1, minutes=30)),
+        ("1 01:30:00", dt.timedelta(days=1, hours=1, minutes=30)),
     ],
 )
 def test_parse_iso_duration_reads_pydantics_years_as_365_days(
@@ -130,6 +131,22 @@ def test_parse_iso_duration_reads_pydantics_years_as_365_days(
     assert parse_iso_duration(value) == parsed
 
 
-@pytest.mark.parametrize("value", ["P1YX", "P1Y1M", "soon"])
+@pytest.mark.parametrize(
+    ("value", "parsed"),
+    [
+        ("P1W", dt.timedelta(days=7)),
+        ("P2W", dt.timedelta(days=14)),
+        ("-P1W", -dt.timedelta(days=7)),
+        ("+P1W", dt.timedelta(days=7)),
+        ("P1W2DT1H", dt.timedelta(days=9, hours=1)),
+        ("-P1W2DT1H", -dt.timedelta(days=9, hours=1)),
+        ("P1Y2W", dt.timedelta(days=379)),
+    ],
+)
+def test_parse_iso_duration_reads_iso_weeks_as_7_days(value: str, parsed: dt.timedelta) -> None:
+    assert parse_iso_duration(value) == parsed
+
+
+@pytest.mark.parametrize("value", ["P1YX", "P1Y1M", "soon", "P1.5W", "P1W1Y", "P1WX"])
 def test_parse_iso_duration_answers_none_for_what_it_cannot_read(value: str) -> None:
     assert parse_iso_duration(value) is None

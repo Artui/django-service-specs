@@ -183,6 +183,7 @@ class TestDuration:
             ("P400D", "400d"),
             ("1 01:00:00", "1d 1h"),
             ("P1Y35D", "400d"),
+            ("P2W1D", "15d"),
         ],
     )
     def test_a_duration_string_is_rendered_as_its_timedelta_is(
