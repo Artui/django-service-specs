@@ -78,6 +78,7 @@ class ValueFormatter:
         lambda amount: f"EUR {amount}",
         produces="string",
         schema={"examples": ["EUR 1240.00"]},
+        kind="amount",
     )
     ```
 
@@ -124,6 +125,16 @@ class ValueFormatter:
 
     For saying what the produced value *looks like*: ``description``,
     ``examples``, ``format``. May not contain ``type``.
+    """
+
+    kind: str | None = None
+    """What the produced value is, for a display that lays it out, or ``None``.
+
+    A free string: ``timestamp()`` sets ``moment`` and ``duration()``
+    ``duration``, and a host's own formatter names its own, ``amount`` say.
+    [`output_field_roles`][django_service_specs.dispatch.output_field_roles.output_field_roles]
+    reports it; the schema never carries it, so the model-facing description
+    of a field is the same with or without one.
     """
 
     def __post_init__(self) -> None:
@@ -211,7 +222,8 @@ class ValueFormatter:
         def render(value: Any) -> Any:
             return _local_datetime(value, resolved)
 
-        return cls(render, "string", {"examples": [_EXAMPLE_MOMENT.strftime(resolved)]})
+        example = {"examples": [_EXAMPLE_MOMENT.strftime(resolved)]}
+        return cls(render, "string", example, kind="moment")
 
     @classmethod
     def duration(cls) -> ValueFormatter:
@@ -245,7 +257,8 @@ class ValueFormatter:
         def render(value: Any) -> Any:
             return _human_duration(value)
 
-        return cls(render, "string", {"examples": [_human_duration(_EXAMPLE_DURATION)]})
+        example = {"examples": [_human_duration(_EXAMPLE_DURATION)]}
+        return cls(render, "string", example, kind="duration")
 
 
 def _local_datetime(value: Any, fmt: str) -> Any:

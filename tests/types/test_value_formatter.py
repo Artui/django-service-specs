@@ -213,3 +213,27 @@ class TestDuration:
             "examples": ["1h 30m"],
             "type": "string",
         }
+
+
+class TestKind:
+    def test_a_timestamp_is_a_moment(self) -> None:
+        assert ValueFormatter.timestamp().kind == "moment"
+        assert ValueFormatter.timestamp("%d %b %Y").kind == "moment"
+
+    def test_a_duration_is_a_duration(self) -> None:
+        assert ValueFormatter.duration().kind == "duration"
+
+    def test_a_host_formatter_names_any_kind(self) -> None:
+        assert ValueFormatter(str, produces="string", kind="amount").kind == "amount"
+
+    def test_a_formatter_declares_no_kind_by_default(self) -> None:
+        assert MONEY.kind is None
+        assert ValueFormatter(str, "string", None).kind is None
+
+    def test_the_kind_never_reaches_the_schema(self) -> None:
+        formatter = ValueFormatter(str, produces="string", schema={"examples": ["x"]}, kind="k")
+        assert formatter.json_schema() == {"examples": ["x"], "type": "string"}
+
+    def test_the_kind_is_part_of_equality(self) -> None:
+        assert ValueFormatter(str, "string", kind="a") != ValueFormatter(str, "string", kind="b")
+        assert ValueFormatter(str, "string", kind="a") == ValueFormatter(str, "string", kind="a")
