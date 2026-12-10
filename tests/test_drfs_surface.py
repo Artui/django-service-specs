@@ -466,7 +466,7 @@ SURFACE: dict[str, Pin] = {
     "UntypedProviderWarning": Pin("specs.untyped_provider_warning", bases=(UserWarning,)),
     "ValueFormatter": Pin(
         "types.value_formatter",
-        signature="render, produces, schema=",
+        signature="render, produces, schema=, kind=",
         methods={"apply": "(value)", "json_schema": "()", "timestamp": "classmethod(fmt=)"},
     ),
     "RelationOutcome": _enum(
@@ -543,6 +543,9 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # transport's filtered listing or OPTIONS answer asks; drfs serves
         # neither.
         "authorize_without_arguments",
+        # A row's field roles, which django-spec-agents' tool catalog reads for
+        # a display; drfs serves no catalog.
+        "output_field_roles",
         # Permission checks combined as one: a check like any other, which a
         # project's spec declares under any transport, so drfs neither wraps
         # nor re-exports them.

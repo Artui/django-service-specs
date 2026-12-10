@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] — 2026-12-10
+
+### Added
+- **`output_field_roles(spec)` says what each field of a presented row is for.** It returns
+  `{field: {"role": ..., "kind": ...}}` for one row's top level, read from the same
+  audience projection the payload goes through: `label` and `handle` from the field's
+  `FieldAudience`, and a `kind` for the value a field holds. Hidden fields and plain
+  content are left out, and a transport that registered the spec with overrides passes
+  its projection as `projection=`. Exported from `django_service_specs`.
+- **`ValueFormatter` takes an optional `kind`**, a free string naming what the produced
+  value is for a display: `ValueFormatter.timestamp()` sets `"moment"`,
+  `ValueFormatter.duration()` `"duration"`, and a host's own formatter may name its own
+  (`kind="amount"`). An unformatted field's kind comes from its `format` (`date-time`
+  and `date` are a moment, `duration` a duration). `kind` is the last field, so
+  positional construction is unchanged; it is part of a formatter's equality. The
+  projected schemas are unchanged: no schema carries `kind`.
+
+### Fixed
+- **A `duration` string in ISO weeks (`P1W`) passes the shape check, as 7 days each.**
+  The `duration` format advertises ISO 8601, but Django's `parse_duration` reads no weeks
+  before 6.1, so a `timedelta` parameter, a `forms.DurationField` parameter's shape check,
+  or a `DataclassValidator` refused `P1W` with "Enter a valid duration.", and
+  `ValueFormatter.duration()` passed it through unrendered. Weeks are now read the way
+  years already were (365 days each), on every supported Django: `P2W` is 14 days,
+  `P1.5W` (or `P1,5W`) 10 and a half, and they compose with a sign, years, days and a time
+  (`-P1Y2W3DT4H`). A form's `DurationField`, whose parser is Django's own, reads weeks
+  from Django 6.1 and refuses them before it, and refuses years on every version.
+
 ## [0.41.0] — 2026-12-09
 
 ### Added
@@ -3152,7 +3180,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/Artui/django-service-specs/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/Artui/django-service-specs/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/Artui/django-service-specs/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/Artui/django-service-specs/compare/v0.38.0...v0.39.0

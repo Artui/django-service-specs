@@ -22,6 +22,7 @@ from django_service_specs import (
     ValueFormatter,
     audience_projection_for_spec,
     dispatch,
+    output_field_roles,
     paginate_output,
     present,
     present_for_audience,
@@ -215,3 +216,29 @@ pick_books_and_authors_spec = SelectorSpec(
     ),
 )
 # --8<-- [end:shapes_seed]
+
+
+# --8<-- [start:roles]
+class InvoiceRow(Presenter):
+    def output(self) -> Output:
+        return Output(
+            (
+                OutputField("id", "integer", marking=FieldMarking.handle()),
+                OutputField("number", "string", marking=FieldMarking.label()),
+                OutputField("due_at", "string", format="date-time"),
+            )
+        )
+
+    def present(self, value: Book) -> dict[str, Any]:
+        return {"id": value.pk, "number": value.title, "due_at": None}
+
+
+invoices = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=catalogue,
+    permissions=[IsSignedIn()],
+    presenter=InvoiceRow(),
+)
+
+roles = output_field_roles(invoices)
+# --8<-- [end:roles]

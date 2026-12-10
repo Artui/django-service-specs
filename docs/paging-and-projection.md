@@ -176,6 +176,42 @@ declaration:
   marking that declares both is honoured as the handle;
 - a null passes through it unformatted.
 
+## Roles for a display
+
+A display that lays a row out, a tool card drawing titled rows say, needs to know
+which field names the row, which are handles to leave out, and which hold a
+moment or a duration.
+[`output_field_roles`][django_service_specs.dispatch.output_field_roles.output_field_roles]
+answers that for one row of a spec's output, from the same projection the payload
+goes through:
+
+```python
+--8<--
+docs/examples/paging_and_projection.py:roles
+--8<--
+```
+
+`id` is marked as the handle and `number` as the label; `due_at` is marked
+nothing, so its `date-time` format makes it a `moment`:
+
+```json
+{
+  "id": {"role": "handle"},
+  "number": {"role": "label"},
+  "due_at": {"role": "content", "kind": "moment"}
+}
+```
+
+A field's `kind` is its formatter's `kind` when one formats it:
+`ValueFormatter.timestamp()` sets `moment`, `ValueFormatter.duration()` sets
+`duration`, and a host's own formatter names its own with
+`ValueFormatter(..., kind="amount")`. An unformatted field takes its kind from
+its `format`, `date-time` and `date` as a `moment` and `duration` as a
+`duration`. A handle has no kind, hidden fields and plain content are left
+out, and only the row's top level is described. Nothing of this reaches the
+schema a model reads: it is for a display beside the payload, and a transport
+that holds a projection with overrides passes it as `projection=`.
+
 ## Serving a page
 
 ```python

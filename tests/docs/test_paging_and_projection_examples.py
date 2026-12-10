@@ -35,7 +35,7 @@ def json_blocks() -> list[Any]:
     return [json.loads(block) for block in re.findall(r"```json\n(.*?)```", page, re.DOTALL)]
 
 
-SCHEMA, PAGE, WITH_AUTHORS, OVER_HTTP = json_blocks()
+SCHEMA, ROLES, PAGE, WITH_AUTHORS, OVER_HTTP = json_blocks()
 
 
 @pytest.fixture
@@ -72,6 +72,10 @@ def as_stored(payload: dict[str, Any], book: Book) -> dict[str, Any]:
 
 def test_the_schema_is_the_one_the_page_shows() -> None:
     assert paging_and_projection.output_schema == SCHEMA
+
+
+def test_the_roles_are_the_ones_the_page_shows() -> None:
+    assert paging_and_projection.roles == ROLES
 
 
 @pytest.mark.django_db
