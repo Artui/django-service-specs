@@ -1320,7 +1320,7 @@ extends.</p>
 </tr>
 <tr>
 <td><code>DurationField</code></td>
-<td>A <code>string</code> in the <code>duration</code> format, which the shape check reads with Django's <code>parse_duration</code>: ISO 8601 (<code>PT1H30M</code>) or Django's own spelling (<code>1 01:30:00</code>), cleaned to a <code>timedelta</code>.</td>
+<td>A <code>string</code> in the <code>duration</code> format: ISO 8601 (<code>PT1H30M</code>) or Django's own spelling (<code>1 01:30:00</code>), cleaned to a <code>timedelta</code>. The shape check also reads weeks (<code>P1W</code>, 7 days; <code>P1.5W</code> too) and years (<code>P1Y</code>, 365 days). The field's own parser, Django's <code>parse_duration</code>, reads weeks from Django 6.1 and refuses them before it; it refuses years on every version.</td>
 </tr>
 <tr>
 <td><code>TimeField</code></td>

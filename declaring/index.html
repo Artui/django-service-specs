@@ -2280,7 +2280,7 @@ partial spec over it is refused when the spec is built.</p>
 </tr>
 <tr>
 <td><code>Decimal</code>, <code>datetime</code>, <code>date</code>, <code>timedelta</code></td>
-<td>A <code>string</code> with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A <code>timedelta</code> is a <code>duration</code>, decoded with Django's <code>parse_duration</code>.</td>
+<td>A <code>string</code> with the format it decodes from. A decimal also takes a JSON number, and an integer exactly, whatever its digits. A <code>timedelta</code> is a <code>duration</code>, decoded with Django's <code>parse_duration</code>, which here also reads ISO weeks (<code>P1W</code>, <code>P1.5W</code>) as 7 days and years (<code>P1Y</code>) as 365.</td>
 </tr>
 <tr>
 <td><code>X \| None</code></td>
@@ -2487,8 +2487,10 @@ A <code>Decimal</code> is rendered as its string, a date or date-time in ISO 860
 <code>P400D</code>, which Django's <code>parse_duration</code> reads back), an <code>Enum</code> as its value. A
 <code>PydanticPresenter</code> writes what pydantic's <code>model_dump</code> writes, which past a
 year names years (<code>P1Y35D</code>). The shape check and a <code>DataclassValidator</code> read
-that back as pydantic wrote it, a year counting 365 days; a form's
-<code>DurationField</code>, whose parser is Django's own, still refuses it. A marking is declared in the field's annotation, as
+that back as pydantic wrote it, a year counting 365 days, and read ISO weeks
+(<code>P1W</code>, <code>P1.5W</code>) as 7 days each; a form's
+<code>DurationField</code>, whose parser is Django's own, reads weeks from Django 6.1 and refuses
+them before it, and refuses years on every version. A marking is declared in the field's annotation, as
 <code>NoteRow</code> does above: <code>Annotated[int, FieldMarking.handle()]</code>.</p>
 <p>A read's presenter is its own <code>presenter</code>. A write's is its own, or its output
 selector's when it declares none, and declaring both is refused. A presenter on

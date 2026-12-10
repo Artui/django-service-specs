@@ -1755,6 +1755,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.dispatch.output_field_roles.output_field_roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        output_field_roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.output.project_payload.project_payload" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4393,6 +4404,17 @@
     <span class="md-ellipsis">
       
         schema
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.types.value_formatter.ValueFormatter.kind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        kind
       
     </span>
   </a>
@@ -5867,6 +5889,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.dispatch.output_field_roles.output_field_roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        output_field_roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.output.project_payload.project_payload" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8505,6 +8538,17 @@
     <span class="md-ellipsis">
       
         schema
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.types.value_formatter.ValueFormatter.kind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        kind
       
     </span>
   </a>
@@ -13394,6 +13438,65 @@ would name it by whichever came first.</p>
           </tr>
       </tbody>
     </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.dispatch.output_field_roles.output_field_roles" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">output_field_roles</span>
+
+
+<a href="#django_service_specs.dispatch.output_field_roles.output_field_roles" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">output_field_roles</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">projection</span><span class="p">:</span> <span class="n">AudienceProjection</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>What each field of one presented row is for: its role, and the kind of value it holds.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">output_field_roles</span><span class="p">(</span><span class="n">invoices</span><span class="p">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># {"id": {"role": "handle"}, "number": {"role": "label"},</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1">#  "due_at": {"role": "content", "kind": "moment"}}</span>
+</span></code></pre></div>
+<p>Read off the same
+<a class="autorefs autorefs-internal" title="AudienceProjection
+
+
+  
+      dataclass
+  " href="#django_service_specs.output.audience_projection.AudienceProjection"><code>AudienceProjection</code></a>
+the payload goes through, so a display that lays a row out by these roles
+describes the fields the payload carries. <code>projection</code> defaults to
+<a class="autorefs autorefs-internal" title="audience_projection_for_spec" href="#django_service_specs.dispatch.audience_projection_for_spec.audience_projection_for_spec"><code>audience_projection_for_spec</code></a>
+of <code>spec</code>; a transport that registered the spec with overrides passes
+the projection it holds.</p>
+<p><code>role</code> is a <a class="autorefs autorefs-internal" title="FieldAudience" href="#django_service_specs.types.field_audience.FieldAudience"><code>FieldAudience</code></a>
+value, <code>label</code> or <code>handle</code>, or <code>content</code> for a field with a kind.
+<code>kind</code> comes from the field's
+<a class="autorefs autorefs-internal" title="ValueFormatter
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.value_formatter.ValueFormatter"><code>ValueFormatter</code></a>'s
+<code>kind</code> when one formats it, and otherwise from its declared <code>format</code>:
+<code>date-time</code> and <code>date</code> are a <code>moment</code>, <code>duration</code> a <code>duration</code>.
+A formatted field without a kind has none, since what it holds is
+the formatter's string, not the format it was declared with. A handle has
+no kind, as it is never formatted.</p>
+<p>Only a row's top level is described: for a list, one item's. A hidden
+field, and a content field with no kind, are left out, so a spec with
+nothing marked and no <code>date</code>, <code>date-time</code> or <code>duration</code> field
+returns <code>{}</code>, and so does a spec with no output. The model-facing
+schema is not touched: this is for a display, beside it.</p>
 
 
     </div>
@@ -27902,7 +28005,8 @@ places are a host's to say, so a host writes its own formatter, as here.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="k">lambda</span> <span class="n">amount</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"EUR </span><span class="si">{</span><span class="n">amount</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">produces</span><span class="o">=</span><span class="s2">"string"</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">schema</span><span class="o">=</span><span class="p">{</span><span class="s2">"examples"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"EUR 1240.00"</span><span class="p">]},</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"amount"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>The declaration carries what it produces, and the kernel writes that
 into the schema.</strong> A choice's <code>title</code> cannot lie, because both sides are
@@ -28039,6 +28143,36 @@ Never called with <code>None</code>; see
         <p>Extra JSON Schema keywords, merged over the written type.</p>
 <p>For saying what the produced value <em>looks like</em>: <code>description</code>,
 <code>examples</code>, <code>format</code>. May not contain <code>type</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="django_service_specs.types.value_formatter.ValueFormatter.kind" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">kind</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#django_service_specs.types.value_formatter.ValueFormatter.kind" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>What the produced value is, for a display that lays it out, or <code>None</code>.</p>
+<p>A free string: <code>timestamp()</code> sets <code>moment</code> and <code>duration()</code>
+<code>duration</code>, and a host's own formatter names its own, <code>amount</code> say.
+<a class="autorefs autorefs-internal" title="output_field_roles" href="#django_service_specs.dispatch.output_field_roles.output_field_roles"><code>output_field_roles</code></a>
+reports it; the schema never carries it, so the model-facing description
+of a field is the same with or without one.</p>
 
     </div>
 
