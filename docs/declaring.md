@@ -272,7 +272,9 @@ but never `call_context["request"]`.** An in-process `dispatch` carries no
 stamp, and reads as `None`. django-spec-mcp's `tools/list` and
 django-spec-agents' toolset describe a spec with no request on either route,
 while the call carries one, so a declaration reading the request could
-advertise one set and admit another.
+advertise one set and admit another. An entry is not tied to the request that
+way: it is the project's own value, which a transport may put in a listing's
+context as well as a call's.
 
 Read a project's entry with `.get`, never `[...]`, and let a missing one mean
 the narrow set. A transport's registration and default listing describe a tool

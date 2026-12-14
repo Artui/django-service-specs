@@ -114,7 +114,8 @@ def filter_set_parameters(
     carrying the entry admits. A declaration never reads
     ``call_context["request"]``: a listing is described with no request on
     either agent route, so one reading it could advertise one set and admit
-    another.
+    another. An entry is the project's own value, which a transport may put in
+    a listing's context as well as a call's.
     """
     base_filters = filter_set_filters(filter_set, call_context=call_context)
     if not base_filters:
