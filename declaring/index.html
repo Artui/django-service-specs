@@ -1566,8 +1566,8 @@ fields (<a href="#the-validator">the Validator</a>): a classmethod
 <code>base_filters</code> the call may send. <code>reads</code> stays the declaration made to no
 call, every filter; <code>SelectorSpec.parameters(call_context=...)</code> answers the
 author's own reads and then only the filters declared to that call, and every
-reader of one call asks there, so the schema a transport offers under its
-stamp, the closed argument set dispatch admits and the data handed to
+reader of one call asks there, so the schema described from that call's
+context, the closed argument set dispatch admits and the data handed to
 django-filter are one set. A filter the call does not declare is refused as an
 unknown argument, never handed on. A read of the author's own alike to a filter,
 one relabelling its choices included, is that filter's declaration, so it is
@@ -1593,14 +1593,22 @@ answers that no base filter holds is refused with <code>ImproperlyConfigured</co
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">base_filters</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>A declaration reads the transport stamp, with
-<a class="autorefs autorefs-internal" title="call_transport" href="../reference/#django_service_specs.types.call_transport.call_transport"><code>call_transport</code></a>, and
-never <code>call_context["request"]</code>.</strong> An in-process <code>dispatch</code> carries no stamp,
-and reads as <code>None</code>. django-spec-mcp's <code>tools/list</code> and
+<a class="autorefs autorefs-internal" title="call_transport" href="../reference/#django_service_specs.types.call_transport.call_transport"><code>call_transport</code></a>,
+and any entry a project adds to the call context, where its transport lets it,
+but never <code>call_context["request"]</code>.</strong> An in-process <code>dispatch</code> carries no
+stamp, and reads as <code>None</code>. django-spec-mcp's <code>tools/list</code> and
 django-spec-agents' toolset describe a spec with no request on either route,
-while the call carries one, so a declaration reading the request would
-advertise one set and admit another. Which caller may apply a filter is a
-question for the filter's own method or for <code>extend_queryset</code>, which run with
-the call.</p>
+while the call carries one, so a declaration reading the request could
+advertise one set and admit another. An entry is not tied to the request that
+way: it is the project's own value, which a transport may put in a listing's
+context as well as a call's.</p>
+<p>Read a project's entry with <code>.get</code>, never <code>[...]</code>, and let a missing one mean
+the narrow set. A transport's registration and default listing describe a tool
+to no caller, so the entry is absent there and <code>[...]</code> raises <code>KeyError</code>. A
+listing and a call can still differ: a default listing offers the narrow set,
+while a call carrying the entry may admit more. An entry is how the declaration
+answers which caller may apply a filter. A rule that needs the request belongs
+in the filter's own method or in <code>extend_queryset</code>, which run with the call.</p>
 <p>django-filter's own request-scoped idiom, popping a filter from <code>self.filters</code>
 in <code>__init__</code>, is honoured at the call: a filter the bound instance no longer
 holds is refused as an unknown argument when a caller sends it, rather than
