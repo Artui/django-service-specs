@@ -276,11 +276,11 @@ advertise one set and admit another.
 
 Read a project's entry with `.get`, never `[...]`, and let a missing one mean
 the narrow set. A transport's registration and default listing describe a tool
-to no caller, so the entry is absent there and `[...]` raises `KeyError`. The
-two can still differ: a default listing offers the narrow set, while a call
-carrying the entry may admit more. An entry is how the declaration answers
-which caller may apply a filter. A rule that needs the request belongs in the
-filter's own method or in `extend_queryset`, which run with the call.
+to no caller, so the entry is absent there and `[...]` raises `KeyError`. A
+listing and a call can still differ: a default listing offers the narrow set,
+while a call carrying the entry may admit more. An entry is how the declaration
+answers which caller may apply a filter. A rule that needs the request belongs
+in the filter's own method or in `extend_queryset`, which run with the call.
 
 django-filter's own request-scoped idiom, popping a filter from `self.filters`
 in `__init__`, is honoured at the call: a filter the bound instance no longer
