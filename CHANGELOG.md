@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **A FilterSet's `filters_for_call` may read entries a project adds to the call
+  context.** The docs allowed the transport stamp alone. Read an entry with `.get` and let a
+  missing one mean the narrow set: registration and the default listing describe a tool to no
+  caller, so such a listing can offer fewer filters than a call carrying the entry admits.
+  `call_context["request"]` is still never read. Docs only; no behaviour changes.
+
 ## [0.43.0] — 2026-12-10
 
 ### Changed
