@@ -103,11 +103,19 @@ def filter_set_parameters(
     dict, and only where it names ``call_context`` as a keyword, as
     [`validator_parameters`][django_service_specs.validation.validator_parameters.validator_parameters]
     asks a Validator (test_a_classmethod_not_naming_call_context_is_never_asked);
-    a ``FilterSet`` without it declares every filter to every call. A
-    declaration reads the transport stamp, with ``call_transport``, and
-    never ``call_context["request"]``: a listing is described with no request
-    on either agent route, so one reading it would advertise one set and admit
-    another.
+    a ``FilterSet`` without it declares every filter to every call.
+
+    A declaration reads the transport stamp, with ``call_transport``, and may
+    read an entry a project adds to the call context, where its transport lets
+    it. Read one with ``.get``, never ``[...]``, and let a missing entry mean
+    the narrow set: a transport's registration and default listing describe a
+    tool to no caller, so the entry is absent there and ``[...]`` raises
+    ``KeyError``. That listing can then offer fewer filters than a call
+    carrying the entry admits. A declaration never reads
+    ``call_context["request"]``: a listing is described with no request on
+    either agent route, so one reading it could advertise one set and admit
+    another. An entry is the project's own value, which a transport may put in
+    a listing's context as well as a call's.
     """
     base_filters = filter_set_filters(filter_set, call_context=call_context)
     if not base_filters:

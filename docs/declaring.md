@@ -236,8 +236,8 @@ fields ([the Validator](#the-validator)): a classmethod
 `base_filters` the call may send. `reads` stays the declaration made to no
 call, every filter; `SelectorSpec.parameters(call_context=...)` answers the
 author's own reads and then only the filters declared to that call, and every
-reader of one call asks there, so the schema a transport offers under its
-stamp, the closed argument set dispatch admits and the data handed to
+reader of one call asks there, so the schema described from that call's
+context, the closed argument set dispatch admits and the data handed to
 django-filter are one set. A filter the call does not declare is refused as an
 unknown argument, never handed on. A read of the author's own alike to a filter,
 one relabelling its choices included, is that filter's declaration, so it is
@@ -266,14 +266,23 @@ class NoteFilters(django_filters.FilterSet):
 ```
 
 **A declaration reads the transport stamp, with
-[`call_transport`][django_service_specs.types.call_transport.call_transport], and
-never `call_context["request"]`.** An in-process `dispatch` carries no stamp,
-and reads as `None`. django-spec-mcp's `tools/list` and
+[`call_transport`][django_service_specs.types.call_transport.call_transport],
+and any entry a project adds to the call context, where its transport lets it,
+but never `call_context["request"]`.** An in-process `dispatch` carries no
+stamp, and reads as `None`. django-spec-mcp's `tools/list` and
 django-spec-agents' toolset describe a spec with no request on either route,
-while the call carries one, so a declaration reading the request would
-advertise one set and admit another. Which caller may apply a filter is a
-question for the filter's own method or for `extend_queryset`, which run with
-the call.
+while the call carries one, so a declaration reading the request could
+advertise one set and admit another. An entry is not tied to the request that
+way: it is the project's own value, which a transport may put in a listing's
+context as well as a call's.
+
+Read a project's entry with `.get`, never `[...]`, and let a missing one mean
+the narrow set. A transport's registration and default listing describe a tool
+to no caller, so the entry is absent there and `[...]` raises `KeyError`. A
+listing and a call can still differ: a default listing offers the narrow set,
+while a call carrying the entry may admit more. An entry is how the declaration
+answers which caller may apply a filter. A rule that needs the request belongs
+in the filter's own method or in `extend_queryset`, which run with the call.
 
 django-filter's own request-scoped idiom, popping a filter from `self.filters`
 in `__init__`, is honoured at the call: a filter the bound instance no longer
