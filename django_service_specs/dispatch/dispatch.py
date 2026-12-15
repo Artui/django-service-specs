@@ -18,6 +18,7 @@ from django_service_specs.dispatch.utils import (
     lookup,
     open_call,
     prepare_service,
+    refuse_scopeless_grant,
     refuse_seeds,
     refuse_target,
     selector_pool,
@@ -305,7 +306,10 @@ def dispatch(
         TypeError: ``target`` on a selector spec or a ``many`` spec, or
             anything but ``None`` on a service spec that declares no target
             selector; ``seeds`` that are not a ``CallSeeds``, or ``seeds``
-            without ``grant``, before anything runs.
+            without ``grant``; a ``target_checked`` ``grant`` with ``target``
+            and no ``seeds`` on a spec declaring ``context_arguments``, which
+            would run one call's row under another's scope. Each is raised
+            before anything runs.
         ActionUnavailable: step six, an affordance not met.
         ServiceNotFound: step six, a condition on the row reached after the row
             was deleted.
@@ -324,6 +328,7 @@ def dispatch(
     """
     spec = kernel_spec(spec)
     refuse_target(spec, target)
+    refuse_scopeless_grant(spec, grant, seeds, target)
     refuse_seeds(seeds, grant)
     overlay = Overlay(dict(extra_kwargs or {}))
     if call_context is None:

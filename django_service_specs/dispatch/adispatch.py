@@ -23,6 +23,7 @@ from django_service_specs.dispatch.utils import (
     finish_service,
     open_call,
     prepare_service,
+    refuse_scopeless_grant,
     refuse_seeds,
     refuse_target,
     reraise_unless_retrieve,
@@ -147,8 +148,9 @@ async def adispatch(
 
     Raises:
         TypeError: both or neither of ``principal`` and ``principal_id``;
-            ``target`` or ``seeds`` where ``dispatch`` refuses it, or ``seeds``
-            with ``principal_id``.
+            ``target`` or ``seeds`` where ``dispatch`` refuses it, including a
+            ``target_checked`` grant with ``target`` and no ``seeds`` on a spec
+            declaring ``context_arguments``, or ``seeds`` with ``principal_id``.
         PrincipalUnavailable: ``principal_id`` names no principal who may act,
             or ``principal`` is deactivated.
         InvalidArguments, NotPermitted, ImproperlyConfigured: as ``dispatch``.
@@ -158,6 +160,7 @@ async def adispatch(
         raise TypeError("adispatch() takes exactly one of principal= and principal_id=.")
     spec = kernel_spec(spec)
     refuse_target(spec, target)
+    refuse_scopeless_grant(spec, grant, seeds, target)
     refuse_seeds(seeds, grant, principal_id=principal_id)
     overlay = Overlay(dict(extra_kwargs or {}))
     if call_context is None:

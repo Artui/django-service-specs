@@ -18,7 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stays the first choice. On such a spec `unmet_operation_affordance` skips a
   condition naming anything but `user` or `progress`, and `resolve_seeds`, and
   `authorize` and its siblings handed no carrier, raise `TypeError` rather than
-  ask a check with no context. A spec without the field is dispatched as before.
+  ask a check with no context. A grant covers the spec and the principal, not the
+  scope, so `dispatch` and `adispatch` refuse a `target_checked` grant handed with
+  `target` and no `seeds` on such a spec as a `TypeError`: hand on the prelude's
+  `.seeds`. A spec without the field is dispatched as before.
 
 ### Documentation
 
