@@ -1585,15 +1585,22 @@ docs/examples/stopping_a_call.py:stop
 sent with the right one runs. `rename_note_spec` keeps its own `reads` and
 `preconditions` and still renames without the step.
 
+The step raises
+[`AdditionalInputRequired`][django_service_specs.services.additional_input_required.AdditionalInputRequired],
+whose `schema` names the argument it wants. A transport that can ask puts the
+question to the caller and calls again with the answer, and one that cannot
+still reports the message, since it is a `ServiceError`. An exception that is
+not one is a fault to a transport, not a refusal.
+
 Four limits hold:
 
-- **The confirmation must be a declared read.** The copy adds it to `reads`, so
-  it is in the caller's schema and dispatch hands it to the step by name. A step
-  asking for a name nothing declares is never handed a value: `dispatch` alone
-  raises `TypeError` calling it, and django-spec-mcp refuses to register the tool
-  with `ImproperlyConfigured`. With a default, as `confirmation=None`, it is
-  handed the default on every call, and a caller that sends the argument is
-  refused as an unknown one.
+- **The confirmation must be a declared read.** The answer comes back as an
+  ordinary argument, so a step asking for a name nothing declares can never be
+  answered:
+  [`check_requested_input`][django_service_specs.dispatch.check_requested_input.check_requested_input]
+  refuses the question with `ImproperlyConfigured`, which over MCP is an internal
+  error. A caller that sends the name anyway is refused, as for any unknown
+  argument.
 - **An answer is not proof.** The step receives an argument, and a caller may
   send the argument itself. Over MCP an answer given for one row has been
   accepted with a call for another. A project that needs proof signs its own
@@ -1607,9 +1614,8 @@ Four limits hold:
   a transport queues the call before the step has been asked, and the caller is
   not refused at the queue. On a django-spec-mcp tool that runs as a task, the
   caller is handed the task first and the step runs when the worker replays the
-  call. A step raising `NotPermitted` there fails the task with that answer; any
-  other exception fails it with the message "The task raised an unhandled
-  exception" and the text raised, and the worker re-raises it.
+  call. A step asking there leaves the task waiting for input, and one raising
+  `NotPermitted` fails it.
 
 ## Answering every refusal
 

@@ -114,7 +114,11 @@ docs/examples/affordances.py:offer
 ```
 
 Conditions on the row are skipped without a query, because at list time there
-is no row; they go on being answered at the call. A
+is no row; they go on being answered at the call. On a
+spec declaring
+[`context_arguments`](dispatching.md#arguments-that-build-the-context), a
+condition naming `view`, `request` or `call_context` is skipped the same way,
+since only a call's arguments build that context. A
 [`SelectorSpec`][django_service_specs.specs.selector_spec.SelectorSpec]
 answers `None`.
 [`operation_affordances`][django_service_specs.affordances.operation_affordances.operation_affordances]
