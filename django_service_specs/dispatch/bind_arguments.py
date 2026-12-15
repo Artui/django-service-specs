@@ -128,9 +128,11 @@ def bind_arguments(
     them: a ``reflected`` read is checked as declared, so a required one is
     demanded of the caller
     (test_bind_arguments_still_demands_a_required_reflected_read), no seed is
-    resolved, no principal is refused for being deactivated, and the
-    Validator's ``ambient`` is empty
-    (test_the_validator_s_ambient_is_dispatch_s_with_any_registry).
+    resolved, and the Validator's ``ambient`` is empty
+    (test_the_validator_s_ambient_is_dispatch_s_with_any_registry). No
+    principal is refused for being deactivated, unless the spec declares
+    ``context_arguments`` and a Validator: ``build`` is then not asked for one
+    (test_bind_arguments_refuses_a_deactivated_principal_before_it_asks_build).
 
     **A spec's** ``context_arguments`` are checked with the rest and returned
     by neither kind of spec, as dispatch hands them to nothing
@@ -174,6 +176,8 @@ def bind_arguments(
     if isinstance(spec, SelectorSpec):
         return checked
     if spec.context_arguments is not None and spec.validator is not None:
+        if pool_seeds is None:
+            refuse_deactivated(principal)
         try:
             context = build_context(spec, spec.context_arguments, principal, taken, context)
         except ContextNotFound as missing:
