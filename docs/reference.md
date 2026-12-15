@@ -83,6 +83,8 @@ output format is `SPEC_CLI_OUTPUT`, read by
 ::: django_service_specs.output.project_payload.project_payload
 ::: django_service_specs.output.spoken_choices.spoken_choices
 ::: django_service_specs.output.annotate_output_schema.annotate_output_schema
+::: django_service_specs.output.raw_values_schema.raw_values_schema
+::: django_service_specs.output.split_raw_values.split_raw_values
 
 ## Files
 
@@ -283,6 +285,7 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.types.supplied_fields.supplied_fields
 ::: django_service_specs.types.transport_key.TRANSPORT_KEY
 ::: django_service_specs.types.paging_arguments.PAGING_ARGUMENTS
+::: django_service_specs.types.raw_values_argument.RAW_VALUES_ARGUMENT
 ::: django_service_specs.types.portable_name.PORTABLE_NAME
 ::: django_service_specs.types.call_transport.call_transport
 ::: django_service_specs.types.build_call_context.build_call_context

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A call can ask for values without their formatting, where the formatter allows it.** An
+  amount sent as `$9.99` reads well and cannot be added. `ValueFormatter(raw_on_request=True)`,
+  which `ValueFormatter.timestamp()`, `ValueFormatter.duration()` and
+  `FieldMarking.timestamp()` take by keyword, opts one formatter in; none opts in by
+  default, since a formatter can also mask. `AudienceProjection.raw()` is the projection
+  without the opted-in formatters, at every depth, and `offers_raw_values()` says whether
+  there is one. A transport offers the argument named by `RAW_VALUES_ARGUMENT`
+  (`raw_values`) under the schema `raw_values_schema(projection)` gives, which names the
+  fields and their units, and reads it with `split_raw_values(arguments, projection)`,
+  which refuses anything but a boolean or `null`. `annotate_output_schema` and
+  `spec_output_schema` take `raw_values=True` to describe both payloads in one schema.
+  Opting in means the formatter's input may be shown as it is: on an object, the nested
+  output's projection then applies, or the whole object is sent. Without the new keywords
+  every schema and payload is what it was.
+
 ### Documentation
 
 - The README says which transport to start with, and lists django-spec-tasks among them.

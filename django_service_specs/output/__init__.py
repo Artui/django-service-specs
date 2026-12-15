@@ -6,6 +6,8 @@ from django_service_specs.output.output import Output, OutputField
 from django_service_specs.output.presentation_context import PresentationContext
 from django_service_specs.output.presenter import Presenter
 from django_service_specs.output.project_payload import project_payload
+from django_service_specs.output.raw_values_schema import raw_values_schema
+from django_service_specs.output.split_raw_values import split_raw_values
 from django_service_specs.output.spoken_choices import spoken_choices
 
 __all__ = [
@@ -18,5 +20,7 @@ __all__ = [
     "Presenter",
     "annotate_output_schema",
     "project_payload",
+    "raw_values_schema",
+    "split_raw_values",
     "spoken_choices",
 ]

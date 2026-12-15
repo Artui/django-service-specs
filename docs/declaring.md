@@ -1018,7 +1018,9 @@ active time zone say, and states the JSON type it produces (see
 `ValueFormatter.timestamp()` and `ValueFormatter.duration()`, which reads a
 duration as `1h 30m`, are the two written here; money has none, because the
 currency, symbol and places are the host's to say, so a host declares its own
-`ValueFormatter` for it. The kernel
+`ValueFormatter` for it. A formatter declaring `raw_on_request=True` lets a
+call [ask for the value without it](paging-and-projection.md#asking-for-raw-values);
+none does by default, since one may be there to mask. The kernel
 carries the marking on the declaration and applies it only for a caller that
 names an audience,
 through

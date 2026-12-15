@@ -26,7 +26,9 @@ from django_service_specs import (
     paginate_output,
     present,
     present_for_audience,
+    raw_values_schema,
     spec_output_schema,
+    split_raw_values,
 )
 from docs.examples.declaring import IsSignedIn
 from tests.adapter_app.models import Book, Status
@@ -242,3 +244,53 @@ invoices = SelectorSpec(
 
 roles = output_field_roles(invoices)
 # --8<-- [end:roles]
+
+
+# --8<-- [start:raw_declare]
+dollars = ValueFormatter(
+    lambda amount: f"${Decimal(amount):,.2f}",
+    produces="string",
+    schema={"description": "US dollars."},
+    raw_on_request=True,
+)
+byline = ValueFormatter(lambda author: author["name"], produces="string", raw_on_request=True)
+initial = ValueFormatter(lambda name: f"{name[0]}.", produces="string")
+
+
+@dataclass
+class AuthorRow:
+    id: Annotated[int, FieldMarking.hidden()]
+    name: str
+
+
+@dataclass
+class SaleRow:
+    title: Annotated[str, FieldMarking.label()]
+    price: Annotated[Decimal, FieldMarking.formatted(dollars)]
+    published_on: Annotated[date | None, FieldMarking.timestamp("%d %B %Y", raw_on_request=True)]
+    status: Annotated[Status, FieldMarking.formatted(initial)]
+    author: Annotated[AuthorRow, FieldMarking.formatted(byline)]
+
+
+sales_spec = SelectorSpec(
+    kind=SelectorKind.LIST,
+    selector=catalogue,
+    permissions=[IsSignedIn()],
+    presenter=DataclassPresenter(SaleRow),
+)
+# --8<-- [end:raw_declare]
+
+
+# --8<-- [start:raw_call]
+sales_projection = audience_projection_for_spec(sales_spec, name="Tool 'list_sales'")
+sales_schema = spec_output_schema(sales_spec, projection=sales_projection, raw_values=True)
+raw_values_argument = raw_values_schema(sales_projection)
+
+
+def list_sales_tool(user: Any, arguments: Mapping[str, Any]) -> Any:
+    arguments, shown = split_raw_values(arguments, sales_projection)
+    result = dispatch(sales_spec, principal=user, arguments=arguments)
+    return present_for_audience(sales_spec, result, projection=shown)
+
+
+# --8<-- [end:raw_call]

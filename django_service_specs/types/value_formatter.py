@@ -137,6 +137,23 @@ class ValueFormatter:
     of a field is the same with or without one.
     """
 
+    raw_on_request: bool = False
+    """Whether a call may ask for this field's value without the formatter.
+
+    Off by default, for
+    [`timestamp`][django_service_specs.types.value_formatter.ValueFormatter.timestamp]
+    and [`duration`][django_service_specs.types.value_formatter.ValueFormatter.duration]
+    too, because a formatter can also mask, and a coarse date can be on
+    purpose. On, a transport offers the ``raw_values`` argument, and a call
+    sending it is presented through
+    [`AudienceProjection.raw`][django_service_specs.output.audience_projection.AudienceProjection.raw].
+
+    **Opting in says this formatter's input may be shown as it is.** On an
+    object or an array of them, a nested output's own projection then applies,
+    and with none the whole value is sent. Say the unit in ``schema``'s
+    ``description``: it is what a caller reading the raw value is told.
+    """
+
     def __post_init__(self) -> None:
         if self.produces not in _JSON_TYPES:
             raise ImproperlyConfigured(
@@ -172,7 +189,7 @@ class ValueFormatter:
         return {**(self.schema or {}), "type": self.produces}
 
     @classmethod
-    def timestamp(cls, fmt: str | None = None) -> ValueFormatter:
+    def timestamp(cls, fmt: str | None = None, *, raw_on_request: bool = False) -> ValueFormatter:
         """A date-time as a formatted local string, with an example of the shape.
 
         ```python
@@ -215,6 +232,8 @@ class ValueFormatter:
         would otherwise turn one row's bad data into a failed page. Declaring this on a field that
         never carries a date is a
         misdeclaration nothing here can detect.
+
+        ``raw_on_request`` lets a call ask for the stored value instead.
         """
 
         resolved = fmt or _TIMESTAMP_FORMAT
@@ -223,10 +242,10 @@ class ValueFormatter:
             return _local_datetime(value, resolved)
 
         example = {"examples": [_EXAMPLE_MOMENT.strftime(resolved)]}
-        return cls(render, "string", example, kind="moment")
+        return cls(render, "string", example, kind="moment", raw_on_request=raw_on_request)
 
     @classmethod
-    def duration(cls) -> ValueFormatter:
+    def duration(cls, *, raw_on_request: bool = False) -> ValueFormatter:
         """A duration as a short reading, ``1h 30m``, with an example of the shape.
 
         ```python
@@ -252,13 +271,15 @@ class ValueFormatter:
         The schema names no ``format``: the rendering is for a reader, not
         ISO 8601, so ``duration`` would describe a string it no longer is. The
         example is rendered from this formatter's own output.
+
+        ``raw_on_request`` lets a call ask for the stored value instead.
         """
 
         def render(value: Any) -> Any:
             return _human_duration(value)
 
         example = {"examples": [_human_duration(_EXAMPLE_DURATION)]}
-        return cls(render, "string", example, kind="duration")
+        return cls(render, "string", example, kind="duration", raw_on_request=raw_on_request)
 
 
 def _local_datetime(value: Any, fmt: str) -> Any:

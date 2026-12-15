@@ -253,16 +253,22 @@ SURFACE: dict[str, Pin] = {
             "hidden": "classmethod()",
             "label": "classmethod(description=)",
             "formatted": "classmethod(formatter, description=)",
-            "timestamp": "classmethod(fmt=, description=)",
+            "timestamp": "classmethod(fmt=, description=, *, raw_on_request=)",
         },
     ),
     "AudienceProjection": Pin(
         "output.audience_projection",
         signature="fields=, label=, choice_labels=, nested=",
-        methods={"is_empty": "()", "audience": "(name)", "formatter": "(name)"},
+        methods={
+            "is_empty": "()",
+            "audience": "(name)",
+            "formatter": "(name)",
+            "offers_raw_values": "()",
+            "raw": "()",
+        },
     ),
     "annotate_output_schema": _fn(
-        "output.annotate_output_schema", "schema, projection, *, handle_description="
+        "output.annotate_output_schema", "schema, projection, *, handle_description=, raw_values="
     ),
     "project_payload": _fn("output.project_payload", "payload, projection"),
     # --- parameters ---------------------------------------------------------------------------
@@ -387,7 +393,7 @@ SURFACE: dict[str, Pin] = {
     ),
     "spec_output_schema": _fn(
         "schema.spec_output_schema",
-        "spec, *, paginate=, projection=, handle_description=, include_total=",
+        "spec, *, paginate=, projection=, handle_description=, include_total=, raw_values=",
     ),
     "spec_schema_fragment": _fn("schema.spec_schema_fragment", "spec, phase"),
     "with_schema_fragment": _fn("schema.with_schema_fragment", "schema, spec, phase"),
@@ -466,8 +472,13 @@ SURFACE: dict[str, Pin] = {
     "UntypedProviderWarning": Pin("specs.untyped_provider_warning", bases=(UserWarning,)),
     "ValueFormatter": Pin(
         "types.value_formatter",
-        signature="render, produces, schema=, kind=",
-        methods={"apply": "(value)", "json_schema": "()", "timestamp": "classmethod(fmt=)"},
+        signature="render, produces, schema=, kind=, raw_on_request=",
+        methods={
+            "apply": "(value)",
+            "json_schema": "()",
+            "timestamp": "classmethod(fmt=, *, raw_on_request=)",
+            "duration": "classmethod(*, raw_on_request=)",
+        },
     ),
     "RelationOutcome": _enum(
         "types.relation_outcome",
@@ -639,6 +650,12 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         "DenialStage",
         # A choice's display for a person, after the agent projection kept its value.
         "spoken_choices",
+        # The argument asking a call for unformatted values, its schema and its
+        # reader: the transports that offer it use them from this package, and
+        # djangorestframework-services neither wraps nor re-exports them.
+        "RAW_VALUES_ARGUMENT",
+        "raw_values_schema",
+        "split_raw_values",
         # Readers of a partial input, for a service's own code: the mutation
         # helpers already drop UNSET, and djangorestframework-services neither
         # wraps nor re-exports them.
