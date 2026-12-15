@@ -28,7 +28,9 @@ a ``kwargs`` or ``input_data`` provider, a selector and its
 ``extend_queryset``, a ``filter_set`` whose ``__init__`` names it, an affordance
 condition, a precondition, the service, the run's ``progress_reporter`` - receives as
 the same object by naming it, and never through ``**kwargs``. Never a copy,
-and the kernel writes nothing to it. Seed resolvers do not see it: a seed resolves before
+and the kernel writes nothing to it, except that a spec declaring
+``context_arguments`` has a dict of its call's own, the transport's entries with
+what those arguments build over them. Seed resolvers do not see it: a seed resolves before
 anything the call adds. ``shapes`` is what the caller sent for the spec's declared
 ``shapes``, keyed by shape name and read-only: the mapping
 ``PresentationContext.shapes`` holds, so a selector that eager-loads by the

@@ -16,6 +16,7 @@ from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
 from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.authorize import authorize
+from django_service_specs.dispatch.check_call import check_call
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.dispatch.dispatch_result import DispatchResult
 from django_service_specs.dispatch.grant import Grant
@@ -29,6 +30,7 @@ from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
 from tests.dispatch.utils import (
+    CONTEXT_ARGUMENTS,
     OPEN,
     PK,
     TENANT_SEEDS,
@@ -41,6 +43,9 @@ from tests.dispatch.utils import (
     Scoped,
     Tenancy,
     Titled,
+    Viewing,
+    a_view,
+    building,
     make_user,
     note_by_pk,
     notes_of,
@@ -825,3 +830,63 @@ class TestCarriedSeeds:
         )
         assert tenancy.resolved == []
         assert tenancy.seen == []
+
+
+def test_a_target_resolved_ahead_hands_its_built_context_to_the_call(ada: Any) -> None:
+    note = Note.objects.create(owner=ada, title="First")
+    asked: list[Any] = []
+
+    def build(*, arguments: Any) -> dict[str, Any]:
+        asked.append(dict(arguments))
+        return {"view": a_view(**arguments)}
+
+    def scope(*, view: Any) -> dict[str, Any]:
+        return {"row": view.kwargs["id"]}
+
+    def found(*, row: int) -> Any:
+        return Note.objects.filter(pk=row)
+
+    def run(*, instance: Any, view: Any) -> Any:
+        return instance.pk, view.kwargs
+
+    check, context = Viewing(), {"transport": "t"}
+    spec = ServiceSpec(
+        service=run,
+        permissions=(check,),
+        instance_selector_spec=SelectorSpec(
+            kind=SelectorKind.RETRIEVE, selector=found, kwargs=scope
+        ),
+        context_arguments=building(build),
+    )
+    call = {"principal": ada, "arguments": {"group": 7, "id": note.pk}, "call_context": context}
+    ahead = resolve_target(spec, **call)
+    assert isinstance(ahead, ResolvedTarget)
+    target, grant = ahead
+    assert target == note
+    result = dispatch(spec, **call, target=target, grant=grant, seeds=ahead.seeds)
+    assert result.value == (note.pk, {"group": 7, "id": note.pk})
+    assert len(asked) == 1
+    assert context == {"transport": "t"}
+    assert [question for question, _, _ in check.asked] == [
+        "has_permission",
+        "has_object_permission",
+    ]
+
+    checked = check_call(spec, **call)
+    assert resolve_target(spec, **call, seeds=checked.seeds).seeds.context_arguments == {
+        "group": 7,
+        "id": note.pk,
+    }
+    assert len(asked) == 2
+
+
+def test_resolve_target_names_a_missing_context_argument_first(ada: Any) -> None:
+    check = Viewing()
+    spec = ServiceSpec(service=print, permissions=(check,), context_arguments=building())
+    with pytest.raises(InvalidArguments) as refused:
+        resolve_target(spec, principal=ada, arguments={"group": 7, "title": "another seat's"})
+    assert refused.value.detail == {"id": REQUIRED}
+    assert check.asked == []
+    created = resolve_target(spec, principal=ada, arguments=CONTEXT_ARGUMENTS)
+    assert isinstance(created, ResolvedTarget)
+    assert check.asked[-1] == ("has_scope_permission", CONTEXT_ARGUMENTS, {})

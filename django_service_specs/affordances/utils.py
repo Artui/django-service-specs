@@ -9,7 +9,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Exists, Model, OuterRef
 
 from django_service_specs.affordances.affordances_key import AFFORDANCES_KEY
-from django_service_specs.pool.utils import pool_kwargs
+from django_service_specs.pool.call_seeds import CALL_SEEDS
+from django_service_specs.pool.utils import named_by, pool_kwargs
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.affordance import Affordance
@@ -83,6 +84,13 @@ def answer_operation_condition(
             "with def."
         )
     return bool(answer)
+
+
+def answerable_before_a_call(spec: ServiceSpec | SelectorSpec, affordance: Affordance) -> bool:
+    """Whether ``affordance`` reads no context that ``spec``'s ``context_arguments`` would build."""
+    return spec.context_arguments is None or not (
+        named_by(affordance.when) & (CALL_SEEDS | {CALL_CONTEXT})
+    )
 
 
 def affordance_expression(model: type[Model], when: Any) -> Exists:

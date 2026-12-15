@@ -17,12 +17,16 @@ from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
 from tests.dispatch.utils import (
+    CALLER,
     Deactivated,
     Record,
     SeedPerQuestion,
     Tenancy,
     Titled,
+    building,
     make_user,
+    raising,
+    read_by_view,
     recorded_seeds,
 )
 from tests.dispatch_app.models import Note
@@ -208,3 +212,9 @@ def test_one_resolution_on_the_many_path(ada: Any) -> None:
     ]
     assert tenancy.one_value()
     assert service.calls[0]["tenant"] is tenancy.resolved[0]
+
+
+def test_resolve_seeds_refuses_a_spec_whose_context_it_cannot_build() -> None:
+    spec = read_by_view(context_arguments=building(raising(AssertionError())))
+    with pytest.raises(TypeError, match="declaring context_arguments"):
+        resolve_seeds(spec, principal=CALLER)

@@ -26,7 +26,9 @@ def operation_affordances(
     [`unmet_operation_affordance`][django_service_specs.affordances.unmet_operation_affordance.unmet_operation_affordance]
     would return ``None`` without running anything. That function selects its
     conditions here, so a transport's shortcut and the answer it skips cannot
-    disagree about which conditions there are.
+    disagree about which conditions there are. On a spec declaring
+    ``context_arguments`` it leaves one naming ``view``, ``request`` or
+    ``call_context`` to the call, though that condition is listed here.
     """
     spec = kernel_spec(spec)
     if isinstance(spec, SelectorSpec):

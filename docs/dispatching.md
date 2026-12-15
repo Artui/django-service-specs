@@ -28,7 +28,10 @@ the async entry point:
    to fill. A read a provider requires itself, by name with no default, is
    not relaxed: only the caller can send it, and a call leaving it out is
    refused here, before any provider runs
-   ([example](declaring.md#providers-and-preconditions)).
+   ([example](declaring.md#providers-and-preconditions)). A spec's
+   [`context_arguments`](#arguments-that-build-the-context) are checked with
+   the rest, then taken off the call to build the context every later step
+   reads.
 2. **Class-level authorization**: every permission check's `has_permission`,
    or the [grant](#grants) a transport passed instead. A seed a check names
    is resolved just before it, and only such a seed
@@ -82,6 +85,10 @@ The order is the design, and each place reads as if it could move:
 - **The shape check comes first** because it costs nothing and reveals nothing
   the declaration does not already say, so a malformed call is refused before
   it costs a row lookup.
+- **`context_arguments` build the context before class-level authorization**,
+  because a check may read the view they build. So `build` runs for a caller no
+  check has admitted yet, and before a transport's rate limit: it must scope its
+  lookup to that caller, or its answer reveals which rows exist.
 - **Class-level authorization comes before resolution**, so a principal it
   refuses learns nothing about which rows exist: a missing row and a present
   one are refused alike.
@@ -1345,7 +1352,9 @@ and
   a presenter hands its context on to, so a later stage reads what an earlier
   one put there.
 - **The stages', to read and write**, as a DRF serializer's `context` is. The
-  kernel writes nothing to it, and unlike `ambient` it is not read-only.
+  kernel writes nothing to it, and unlike `ambient` it is not read-only. A spec
+  declaring [`context_arguments`](#arguments-that-build-the-context) has a dict
+  of its call's own instead.
 - **A context built by hand gets an empty dict of its own**, never one shared
   with another context, so a stage that writes to it needs no guard for a
   call that was handed none.
@@ -1394,7 +1403,8 @@ what the service left there.
   convention: a transport over DRF is expected to put DRF's `request` there,
   and a key such as `request`, `view` or `format` means what the transport
   that wrote it says.
-  Dispatch writes nothing to it and keeps nothing across calls. It reads two
+  Dispatch writes nothing to it and keeps nothing across calls; what a spec's
+  `context_arguments` build goes into a copy. It reads two
   keys, `request` and `view`, for a callable naming one
   ([the call's `request` and `view`](#the-calls-request-and-view)).
   One more key is the family's: `transport`, which names the transport that built
@@ -1440,7 +1450,43 @@ dispatch -
 and their async twins - take `call_context=` too, for a condition that names
 it: the dict passed, else the one the pool carries, else a fresh one. Handed
 one dict as the parameter and a different one in the pool, they refuse with
-`ImproperlyConfigured` rather than choose.
+`ImproperlyConfigured` rather than choose. On a spec declaring
+`context_arguments`, `unmet_operation_affordance` and its twin skip a condition
+naming `view`, `request` or `call_context`, as they skip one on the row, and
+dispatch enforces it at the call.
+
+### Arguments that build the context
+
+A spec declaring
+[`context_arguments`](declaring.md#a-spec-that-reads-its-scope-off-a-view) takes
+part of its context from the caller. After the shape check, and before any seed
+resolves or any check is asked, dispatch takes those arguments off the call,
+asks `build`, and adds its answer to a copy of the transport's `call_context`.
+Every later stage shares that copy, so `view` and `request` are what `build`
+returned where it returned them, and a stage's write stays in the call. The
+transport's dict is never written, so two calls sharing it never see each
+other's scope.
+
+- **A missing argument is reported first**, as any missing parameter is, before
+  `build` and before every check.
+- **`build`'s refusal is the spec's own.** `NotPermitted` passes as it is,
+  Django's `PermissionDenied` becomes one, and `Http404` or a `DoesNotExist` is
+  `kind="not_found"`. `check_call` and `bind_arguments`, which return no result,
+  raise [`ServiceNotFound`][django_service_specs.services.service_not_found.ServiceNotFound]
+  for it. Returning `transport` or `action`, which the transport alone writes,
+  is `ImproperlyConfigured`.
+- **`build` is asked once per call.** A transport that runs `check_call` or
+  `resolve_target` first hands its [`.seeds`](#seeds-handed-on-from-the-prelude)
+  to `dispatch`, and they carry the answer. They cover only a call sending the
+  same context arguments, which `check_call` returns among its checked ones. A
+  task worker has no carrier and asks again on purpose, since the caller's access
+  may be gone.
+- **Nothing that runs without arguments asks `build`.** Listing and describing
+  never do. `resolve_seeds` raises `TypeError` for such a spec. So do
+  `authorize`, `authorize_target` and `authorize_scope`, handed no carrier, and
+  `authorize_without_arguments`, where a check names a keyword other than
+  `arguments`: it would read a context nobody has built. A transport filtering a
+  listing by permission reads that `TypeError` as a check that cannot answer yet.
 
 ### Reading which transport is calling
 

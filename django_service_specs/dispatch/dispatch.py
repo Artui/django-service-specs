@@ -10,6 +10,7 @@ from django_service_specs.dispatch.utils import (
     NOT_FOUND,
     SELECTOR_SOURCE,
     CheckKeywords,
+    ContextNotFound,
     ListNotFound,
     Overlay,
     conclude_selector,
@@ -231,7 +232,11 @@ def dispatch(
     an earlier one put there rather than computing it again. With none, a
     fresh empty dict for this call alone, so a stage writing to it runs
     unchanged on a transport with nothing to put in it. The kernel writes
-    nothing to it and keeps nothing across calls. Stages of one call run in
+    nothing to it and keeps nothing across calls. **A spec declaring**
+    ``context_arguments`` is the exception: its stages share a dict of this
+    call's own, the transport's entries with ``build``'s answer over them, so
+    what a stage writes stays in this call and never reaches the transport's
+    dict (test_a_stage_s_write_stays_in_the_call_s_own_context). Stages of one call run in
     sequence; calls sharing one dict across threads should write to it by
     compute-if-absent - ``get``, and on a miss compute the value and store it
     with ``call_context.setdefault(key, value)`` - for a value any of them
@@ -325,17 +330,20 @@ def dispatch(
         call_context = {}
     if isinstance(spec, SelectorSpec):
         keywords = CheckKeywords(call_context)
-        checked, granted = open_call(
-            spec,
-            principal,
-            arguments,
-            grant=grant,
-            pool_seeds=pool_seeds,
-            unknown_arguments=unknown_arguments,
-            overlay=overlay,
-            keywords=keywords,
-            carried=seeds,
-        )
+        try:
+            checked, granted = open_call(
+                spec,
+                principal,
+                arguments,
+                grant=grant,
+                pool_seeds=pool_seeds,
+                unknown_arguments=unknown_arguments,
+                overlay=overlay,
+                keywords=keywords,
+                carried=seeds,
+            )
+        except ContextNotFound:
+            return NOT_FOUND
         pool, served = selector_pool(
             spec,
             checked,

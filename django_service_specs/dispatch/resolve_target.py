@@ -9,12 +9,19 @@ from django_service_specs.dispatch.call_seeds import CallSeeds
 from django_service_specs.dispatch.dispatch_result import DispatchResult
 from django_service_specs.dispatch.grant import Grant
 from django_service_specs.dispatch.resolved_target import ResolvedTarget
-from django_service_specs.dispatch.utils import CheckKeywords, open_call, walk_target
+from django_service_specs.dispatch.utils import (
+    NOT_FOUND,
+    CheckKeywords,
+    ContextNotFound,
+    open_call,
+    walk_target,
+)
 from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.specs.spec_source import SpecSource
+from django_service_specs.specs.utils import context_parameters
 from django_service_specs.types.unknown_arguments import UnknownArguments
 
 
@@ -44,7 +51,9 @@ def resolve_target(
        required as declared, except one its ``kwargs`` provider fills or may
        fill, which the lookup's pool must then hold once the provider has
        answered, as at dispatch. A ``reflected`` target read a registered
-       seed is named like is no argument, and the seed fills it.
+       seed is named like is no argument, and the seed fills it. The spec's
+       ``context_arguments`` are checked beside them, then build the context
+       every step after this one reads, unless ``seeds`` carry it.
     3. Class-level authorization, honouring ``grant`` as dispatch does. Like
        the two steps before it, before any query.
     4. The lookup, and the checks on what it finds: ``has_object_permission``
@@ -92,7 +101,12 @@ def resolve_target(
     none is passed. A check naming a registered seed is offered it here as at
     dispatch, at the class-level check and at the checks on what the lookup
     finds. A page resolving its row ahead of the call passes the dict it will
-    hand that call, so the two read and write one context.
+    hand that call, so the two read and write one context. For a spec
+    declaring ``context_arguments`` that one context is the carrier's
+    ``built_context``, not the transport's dict: hand ``.seeds`` on and the
+    call reads it, with ``build`` asked once
+    (test_a_target_resolved_ahead_hands_its_built_context_to_the_call).
+    ``build``'s missing row is the ``kind="not_found"`` answer.
 
     It is sync, as dispatch's steps are; an async caller hops once, with
     ``sync_to_async(resolve_target, thread_sensitive=True)``.
@@ -133,7 +147,9 @@ def resolve_target(
             "its rows are the call's arguments, and there is no target to find ahead of it."
         )
     target_spec = spec.target_selector_spec()
-    parameters = target_spec.parameters() if target_spec is not None else Parameters()
+    parameters = context_parameters(spec) + (
+        target_spec.parameters() if target_spec is not None else Parameters()
+    )
     names = parameters.names()
     scoped = (
         {name: value for name, value in arguments.items() if name in names}
@@ -141,17 +157,20 @@ def resolve_target(
         else arguments
     )
     keywords = CheckKeywords({} if call_context is None else call_context)
-    checked, granted = open_call(
-        spec,
-        principal,
-        scoped,
-        grant=grant,
-        pool_seeds=pool_seeds,
-        unknown_arguments=UnknownArguments.REJECT,
-        parameters=parameters,
-        keywords=keywords,
-        carried=seeds,
-    )
+    try:
+        checked, granted = open_call(
+            spec,
+            principal,
+            scoped,
+            grant=grant,
+            pool_seeds=pool_seeds,
+            unknown_arguments=UnknownArguments.REJECT,
+            parameters=parameters,
+            keywords=keywords,
+            carried=seeds,
+        )
+    except ContextNotFound:
+        return NOT_FOUND
     resolved = walk_target(
         spec, principal, checked, grant=granted, pool_seeds=pool_seeds, keywords=keywords
     )
@@ -160,5 +179,5 @@ def resolve_target(
     return ResolvedTarget(
         next(iter(resolved.values()), None),
         Grant(spec, principal, target_checked=True),
-        CallSeeds(handed, principal, keywords.call_context, pool_seeds, keywords.seeds),
+        keywords.handed_on(handed, principal, pool_seeds),
     )

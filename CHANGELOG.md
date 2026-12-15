@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ContextArguments`, and `context_arguments` on `ServiceSpec` and
+  `SelectorSpec`**: arguments that build a call's context, for a spec whose
+  provider or check reads its scope off a view. Dispatch takes them off the
+  call, asks `build`, and adds its answer to that call's own context before any
+  check is asked. `check_call`'s and `resolve_target`'s `.seeds` carry the
+  answer, so a call admitted and then run asks it once. For a new spec, `reads`
+  stays the first choice. On such a spec `unmet_operation_affordance` skips a
+  condition naming `view`, `request` or `call_context`, and `resolve_seeds`, and
+  `authorize` and its siblings handed no carrier, raise `TypeError` rather than
+  ask a check with no context. A spec without the field is dispatched as before.
+
 ### Documentation
 
 - The README says which transport to start with, and lists django-spec-tasks among them.

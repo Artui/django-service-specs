@@ -6,13 +6,17 @@ from typing import Any
 
 from django_service_specs.authorization.utils import refuse_deactivated
 from django_service_specs.dispatch.utils import (
+    ContextNotFound,
+    build_context,
     seat_seed_named,
     seeded_base,
     shape_check,
+    take_context_arguments,
     target_entry,
     validate_arguments,
 )
 from django_service_specs.pool.pool_seeds import PoolSeeds
+from django_service_specs.services.service_not_found import ServiceNotFound
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -128,6 +132,13 @@ def bind_arguments(
     Validator's ``ambient`` is empty
     (test_the_validator_s_ambient_is_dispatch_s_with_any_registry).
 
+    **A spec's** ``context_arguments`` are checked with the rest and returned
+    by neither kind of spec, as dispatch hands them to nothing
+    (test_bind_arguments_returns_no_context_argument_of_a_selector_spec).
+    ``build`` is asked only for a spec with a Validator, the one thing here
+    that reads the context
+    (test_bind_arguments_asks_build_only_beside_a_validator).
+
     **It does not resolve or authorize.** Dispatch runs class-level
     authorization, target resolution and object-level authorization *between*
     these two steps, so the Validator sees the resolved row and a refused
@@ -147,6 +158,8 @@ def bind_arguments(
             Validator's ``validated_many()`` is handed every row that passed
             the shape check, and a shape refusal and a Validator refusal on
             different rows come back as one tree keyed by row index.
+        NotPermitted: ``build`` refused the caller.
+        ServiceNotFound: ``build`` found no row.
     """
     spec = kernel_spec(spec)
     context = {} if call_context is None else call_context
@@ -157,8 +170,14 @@ def bind_arguments(
     checked = shape_check(
         spec, parameters, arguments, unknown_arguments=unknown_arguments, call_context=context
     )
+    taken = take_context_arguments(spec, checked)
     if isinstance(spec, SelectorSpec):
         return checked
+    if spec.context_arguments is not None and spec.validator is not None:
+        try:
+            context = build_context(spec, spec.context_arguments, principal, taken, context)
+        except ContextNotFound as missing:
+            raise ServiceNotFound from missing
     ambient: dict[str, Any] = {}
     if pool_seeds is not None and spec.validator is not None:
         ambient = seeded_base(

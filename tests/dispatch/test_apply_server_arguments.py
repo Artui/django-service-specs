@@ -21,7 +21,16 @@ from django_service_specs.types.server_arguments import ServerArguments
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.validation.validation_context import ValidationContext
 from django_service_specs.validation.validator import Validator
-from tests.dispatch.utils import A_CALL, OPEN, DeclaredToACall, Record, make_user
+from tests.dispatch.utils import (
+    A_CALL,
+    CONTEXT_ARGUMENTS,
+    OPEN,
+    DeclaredToACall,
+    Record,
+    building,
+    make_user,
+    read_by_view,
+)
 from tests.dispatch_app.models import Note
 
 pytestmark = pytest.mark.django_db
@@ -286,3 +295,9 @@ def test_a_bound_value_is_checked_against_the_call_s_own_declaration() -> None:
     assert apply_server_arguments(spec, {}, server) == {"project_pk": "x"}
     with pytest.raises(ImproperlyConfigured, match="binds a value its parameter refuses"):
         apply_server_arguments(spec, {}, server, call_context=A_CALL)
+
+
+def test_a_bound_context_argument_reaches_build_whatever_the_caller_sent(ada: Any) -> None:
+    spec = read_by_view(context_arguments=building())
+    bound = apply_server_arguments(spec, CONTEXT_ARGUMENTS, ServerArguments(values={"id": 9}))
+    assert dispatch(spec, principal=ada, arguments=bound).value == {"row": 9}

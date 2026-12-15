@@ -1,4 +1,5 @@
 from django_service_specs.specs.check_permissions import check_permissions
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.route_captures import route_captures
 from django_service_specs.specs.selector_spec import SelectorSpec
@@ -12,6 +13,7 @@ from django_service_specs.specs.untyped_provider_overwrite_warning import (
 from django_service_specs.specs.untyped_provider_warning import UntypedProviderWarning
 
 __all__ = [
+    "ContextArguments",
     "SelectorSpec",
     "ServiceSpec",
     "SpecSource",

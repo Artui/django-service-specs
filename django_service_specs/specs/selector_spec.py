@@ -16,8 +16,10 @@ from django_service_specs.output.presenter import Presenter
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.specs.check_permissions import check_permissions
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.utils import (
     check_changes,
+    check_context_arguments,
     check_metadata,
     check_preconditions,
     check_presenter,
@@ -189,6 +191,13 @@ class SelectorSpec:
             ``"json_schema"``, a mapping keyed by ``"input"`` and ``"output"``
             whose fragments a transport merges over the schema it advertises (see
             [`with_schema_fragment`][django_service_specs.schema.with_schema_fragment.with_schema_fragment]).
+        context_arguments: Arguments that build this call's context, for a spec
+            whose provider or check reads its scope off a view: a
+            [`ContextArguments`][django_service_specs.specs.context_arguments.ContextArguments].
+            Part of ``parameters()``, ahead of every other, and never handed to
+            a check, a provider or the selector. ``None``, the default, leaves the
+            call's context the transport's own dict. Refused on a
+            nested selector, whose call is the enclosing service spec's.
     """
 
     kind: SelectorKind
@@ -209,6 +218,7 @@ class SelectorSpec:
     preconditions: Sequence[Callable[..., None]] | None = None
     progress_reporter: Callable[..., Any] | None = None
     metadata: Mapping[str, Any] | None = None
+    context_arguments: ContextArguments | None = None
     _filter_reads: Parameters = field(default_factory=Parameters, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -260,6 +270,7 @@ class SelectorSpec:
             self, "preconditions", check_preconditions(self.preconditions, label=label)
         )
         check_metadata(self.metadata, label=label)
+        check_context_arguments(self.context_arguments, self.reads + self.shapes, label=label)
         warn_untyped_provider(self.selector, self.kwargs, self.reads, label=f"{label}.kwargs")
 
     def derive(self, **changes: object) -> Self:
@@ -312,7 +323,8 @@ class SelectorSpec:
         return self
 
     def parameters(self, *, call_context: dict[str, Any] | None = None) -> Parameters:
-        """Everything this spec takes for one call: its ``reads``, then its ``shapes``.
+        """Everything this spec takes for one call: its ``context_arguments``, its ``reads``, then
+        its ``shapes``.
 
         Handed a call's ``call_context``, a ``filter_set``'s filters are those
         it declares to that call, after the author's own reads, as
@@ -332,9 +344,8 @@ class SelectorSpec:
             if declared.keys() != self.filter_set.base_filters.keys():
                 filters = filter_set_parameters(self.filter_set, call_context=call_context)
                 reads = _with_filters(self, filters)
-        if not self.shapes:
-            return reads
-        return reads + self.shapes
+        own = reads + self.shapes if self.shapes else reads
+        return own if self.context_arguments is None else self.context_arguments.parameters + own
 
     def output(self) -> Output | None:
         """What this spec returns, as its presenter declares it, or ``None``."""

@@ -73,10 +73,19 @@ def resolve_seeds(
     Raises:
         PrincipalUnavailable: a deactivated principal, or a resolver
             raising it.
+        TypeError: a spec declaring ``context_arguments``: a seed may read the
+            context they build, and this takes no arguments to build it from.
+            ``check_call`` and ``resolve_target`` do, and hand back a carrier
+            (test_resolve_seeds_refuses_a_spec_whose_context_it_cannot_build).
     """
     refuse_deactivated(principal)
+    compiled = kernel_spec(spec)
+    if compiled.context_arguments is not None:
+        raise TypeError(
+            f"resolve_seeds() was handed a {type(compiled).__name__} declaring context_arguments, "
+            "and takes no arguments to build its context from. Use the .seeds that check_call() "
+            "or resolve_target() hands back."
+        )
     context = {} if call_context is None else call_context
-    values = seeds_for_checks(
-        kernel_spec(spec), principal, pool_seeds, QUESTIONS, call_context=context
-    )
+    values = seeds_for_checks(compiled, principal, pool_seeds, QUESTIONS, call_context=context)
     return CallSeeds(spec, principal, context, pool_seeds, values)

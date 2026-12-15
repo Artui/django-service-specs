@@ -48,6 +48,14 @@ def authorize_without_arguments(
     is a refusal, which hides an operation and which waits for the call is the
     transport's policy, so the transport wraps this in its own ``try``.
 
+    **A spec declaring** ``context_arguments`` **is such a check's spec** where
+    a question names any keyword but ``arguments``: the context it would read
+    is built from arguments this call does not have, so ``TypeError`` is
+    raised before it is asked, unless a covering ``grant`` answers first
+    (test_a_check_reading_the_built_context_cannot_answer). A check naming
+    none is asked as on any spec
+    (test_a_check_naming_no_keyword_is_asked_as_before).
+
     ``grant``, ``call_context`` and ``pool_seeds`` are handed to both questions
     as ``authorize`` takes them: a covering grant answers the class-level
     question and a grant for another spec or principal is refused; both

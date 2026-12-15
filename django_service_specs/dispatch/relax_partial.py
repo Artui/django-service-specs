@@ -5,6 +5,7 @@ from dataclasses import replace
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
+from django_service_specs.specs.utils import context_parameters
 
 
 def relax_partial(spec: ServiceSpec | SelectorSpec, parameters: Parameters) -> Parameters:
@@ -17,7 +18,8 @@ def relax_partial(spec: ServiceSpec | SelectorSpec, parameters: Parameters) -> P
     would. Made optional at every depth - an object's fields and an array's
     rows included - as djangorestframework-services relaxes only its
     serializer. The spec's ``reads`` and its target selector's keep their
-    ``required``: a partial update still names the row it updates
+    ``required``, as its ``context_arguments`` do
+    (test_a_partial_spec_keeps_them_required): a partial update still names the row it updates
     (test_a_partial_call_omitting_the_target_s_pk_is_refused_at_the_shape_check).
     So do its ``shapes``, which say what is presented rather than what is
     written, as on a ``many`` spec, where only the list's rows are walked.
@@ -56,7 +58,8 @@ def relax_partial(spec: ServiceSpec | SelectorSpec, parameters: Parameters) -> P
         )
     target = spec.target_selector_spec()
     kept = (
-        spec.reads.names()
+        context_parameters(spec).names()
+        | spec.reads.names()
         | spec.shapes.names()
         | (target.parameters().names() if target is not None else frozenset())
     )
