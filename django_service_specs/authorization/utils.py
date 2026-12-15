@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import inspect
+import itertools
 import weakref
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from types import FunctionType, MappingProxyType
 from typing import Any, ClassVar, Final
 
@@ -95,7 +96,7 @@ class _Combinator(PermissionCheck):
         """Refuse a child opting into a name this combinator's own method takes at that question."""
         name = type(self).__name__
         for method, _ in QUESTIONS:
-            own = frozenset(_function_keywords(getattr(type(self), method))[1])
+            own = frozenset().union(*_function_keywords(getattr(type(self), method))[1])
             for index, child in enumerate(self.checks):
                 for asked, filled in self._asks[method]:
                     taken = declared_keywords(child, asked, positional=filled) & own
@@ -247,11 +248,11 @@ def declared_keywords(check: Any, method: str, *, positional: int) -> frozenset[
             )
         )
     reached, filled = _keywords(getattr(check, method))
-    return reached - frozenset(filled[:positional])
+    return reached - frozenset().union(*filled[:positional])
 
 
-def _keywords(asked: Callable[..., Any]) -> tuple[frozenset[str], tuple[str, ...]]:
-    """What ``asked`` takes by keyword, and its parameters a positional call fills, in order."""
+def _keywords(asked: Callable[..., Any]) -> tuple[frozenset[str], tuple[frozenset[str], ...]]:
+    """What ``asked`` takes by keyword, and the names each position goes by across its layers."""
     function = getattr(asked, "__func__", None)
     if isinstance(function, FunctionType):
         return _function_keywords(function)
@@ -263,32 +264,32 @@ def _keywords(asked: Callable[..., Any]) -> tuple[frozenset[str], tuple[str, ...
 # not grow with every class ever asked
 # (test_a_class_built_at_runtime_is_not_kept_once_asked).
 _DECLARES: Final[
-    weakref.WeakKeyDictionary[FunctionType, tuple[frozenset[str], tuple[str, ...]]]
+    weakref.WeakKeyDictionary[FunctionType, tuple[frozenset[str], tuple[frozenset[str], ...]]]
 ] = weakref.WeakKeyDictionary()
 
 
-def _function_keywords(function: FunctionType) -> tuple[frozenset[str], tuple[str, ...]]:
+def _function_keywords(
+    function: FunctionType,
+) -> tuple[frozenset[str], tuple[frozenset[str], ...]]:
     """``_keywords`` of a function a class defines, less its receiver, inspected once."""
     keywords = _DECLARES.get(function)
     if keywords is None:
         filled = _filled_by_position(function)
-        reached = _reached_names(function) - frozenset(filled[:1])
+        reached = _reached_names(function) - frozenset().union(*filled[:1])
         keywords = _DECLARES[function] = (reached, filled[1:])
     return keywords
 
 
-def _filled_by_position(asked: Callable[..., Any]) -> tuple[str, ...]:
-    """The parameters a positional call of ``asked`` fills, in order, as Python reports them."""
-    try:
-        parameters = inspect.signature(asked).parameters.values()
-    except (ValueError, TypeError):
-        return ()
-    filled: list[str] = []
-    for parameter in parameters:
-        if parameter.kind not in _POSITIONAL:
-            break
-        filled.append(parameter.name)
-    return tuple(filled)
+def _filled_by_position(asked: Callable[..., Any]) -> tuple[frozenset[str], ...]:
+    """The names a positional call of ``asked`` fills each position by, across its layers."""
+    layers = (
+        [name for name, parameter in parameters.items() if parameter.kind in _POSITIONAL]
+        for parameters in _layers(asked)
+    )
+    return tuple(
+        frozenset(name for name in names if name is not None)
+        for names in itertools.zip_longest(*layers)
+    )
 
 
 _POSITIONAL: Final = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
@@ -296,14 +297,8 @@ _POSITIONAL: Final = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSIT
 
 def _reached_names(asked: Callable[..., Any]) -> frozenset[str]:
     """The names a keyword reaches in ``asked``, itself or by forwarding it."""
-    layer: Any = asked
-    walked: list[Any] = []
     reached: set[str] = set()
-    while layer is not None and not any(layer is seen for seen in walked):
-        walked.append(layer)
-        parameters = _own_parameters(layer)
-        if parameters is None:
-            break
+    for parameters in _layers(asked):
         reached.update(
             name for name, parameter in parameters.items() if _reached_by_keyword(parameter)
         )
@@ -311,8 +306,20 @@ def _reached_names(asked: Callable[..., Any]) -> frozenset[str]:
             parameter.kind is inspect.Parameter.VAR_KEYWORD for parameter in parameters.values()
         ):
             break
-        layer = getattr(layer, "__wrapped__", None)
     return frozenset(reached)
+
+
+def _layers(asked: Callable[..., Any]) -> Iterator[Mapping[str, inspect.Parameter]]:
+    """``asked``'s own parameters, then those of each layer it wraps, until one has no signature."""
+    layer: Any = asked
+    walked: list[Any] = []
+    while layer is not None and not any(layer is seen for seen in walked):
+        walked.append(layer)
+        parameters = _own_parameters(layer)
+        if parameters is None:
+            return
+        yield parameters
+        layer = getattr(layer, "__wrapped__", None)
 
 
 def _own_parameters(layer: Any) -> Mapping[str, inspect.Parameter] | None:

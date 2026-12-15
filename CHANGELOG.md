@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.seeds`. `bind_arguments` without `pool_seeds` refuses a deactivated principal
   before it asks `build`. A spec without the field is dispatched as before.
 
+### Fixed
+
+- **A check wrapped by a decorator that names its positional parameters
+  differently is no longer read as opting into them.** With `functools.wraps`, a
+  wrapper's receiver and positional names that differ from the wrapped method's
+  counted as keywords the check wanted, so a check reading nothing was handed
+  names it never declared, and on a spec with `context_arguments` `authorize` raised
+  `TypeError` for it. Positional parameters, the receiver included, are never an
+  opt-in, whatever each layer calls them.
+
 ### Documentation
 
 - The README says which transport to start with, and lists django-spec-tasks among them.
