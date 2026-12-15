@@ -751,7 +751,10 @@ def test_bind_arguments_refuses_a_deactivated_principal_before_it_asks_build() -
         bind_arguments(spec, CONTEXT_ARGUMENTS | {"title": "t"}, principal=DORMANT)
     assert asked == []
     bind_arguments(spec, CONTEXT_ARGUMENTS | {"title": "t"}, principal=CALLER)
-    assert len(asked) == 1
+    bind_arguments(
+        spec, CONTEXT_ARGUMENTS | {"title": "t"}, principal=CALLER, pool_seeds=DEFAULT_POOL_SEEDS
+    )
+    assert len(asked) == 2
 
 
 def test_bind_arguments_names_a_missing_context_argument() -> None:
