@@ -13,6 +13,9 @@ A service contract for Django: declare an operation's parameters, permission
 check, validation and output once, and dispatch it from any transport - an HTTP
 view, an MCP tool, an agent tool, a management command or a background task.
 
+**New here?** Start with the transport you need: [REST](https://artui.github.io/django-spec-rest/),
+[MCP](https://artui.github.io/django-spec-mcp/) or [agents](https://artui.github.io/django-spec-agents/).
+
 Django is the base and the only framework it depends on. Django REST Framework is
 **not a dependency**, and nothing in the package imports it, so a project with business
 logic and no API framework can hand its operations to an agent, a command or a
@@ -30,6 +33,8 @@ Each transport is a distribution of its own over this one:
   MCP tool, with no DRF.
 - [django-spec-agents](https://artui.github.io/django-spec-agents/) serves it as
   a Pydantic AI tool, with no DRF.
+- [django-spec-tasks](https://artui.github.io/django-spec-tasks/) runs it as a
+  background task, with a durable record of each run.
 
 What they do differently with the same spec is on
 [one page](https://artui.github.io/django-service-specs/transports/).

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- The README says which transport to start with, and lists django-spec-tasks among them.
+
 ## [0.43.1] — 2026-12-14
 
 ### Changed
