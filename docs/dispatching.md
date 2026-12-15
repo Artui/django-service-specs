@@ -1624,8 +1624,9 @@ Four limits hold:
   a transport queues the call before the step has been asked, and the caller is
   not refused at the queue. On a django-spec-mcp tool that runs as a task, the
   caller is handed the task first and the step runs when the worker replays the
-  call. A step asking there leaves the task waiting for input, and one raising
-  `NotPermitted` fails it.
+  call. A step asking there leaves the task waiting for input only where the client can
+  be asked, and otherwise the task ends with that refusal as its result; one
+  raising `NotPermitted` fails it.
 
 ## Answering every refusal
 
