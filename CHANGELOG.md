@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   check is asked. `check_call`'s and `resolve_target`'s `.seeds` carry the
   answer, so a call admitted and then run asks it once. For a new spec, `reads`
   stays the first choice. On such a spec `unmet_operation_affordance` skips a
-  condition naming `view`, `request` or `call_context`, and `resolve_seeds`, and
+  condition naming anything but `user` or `progress`, and `resolve_seeds`, and
   `authorize` and its siblings handed no carrier, raise `TypeError` rather than
   ask a check with no context. A spec without the field is dispatched as before.
 

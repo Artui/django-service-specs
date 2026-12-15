@@ -9,6 +9,18 @@ from asgiref.sync import sync_to_async
 from django.utils import translation
 from django.utils.functional import Promise, lazy
 
+from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS
+from django_service_specs.types.affordance import Affordance
+
+SCOPE_SEEDS = DEFAULT_POOL_SEEDS.extend(
+    scope=lambda *, view: None if view is None else view.kwargs["group"]
+)
+SCOPE_IS_SEVEN = Affordance(code="scope_closed", reason="Closed.", when=lambda *, scope: scope == 7)
+
+
+def serve() -> None:
+    return None
+
 
 async def books_closed() -> bool:
     """Awaited, unmet. Called sync, a coroutine, which is truthy."""

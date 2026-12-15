@@ -1452,7 +1452,7 @@ it: the dict passed, else the one the pool carries, else a fresh one. Handed
 one dict as the parameter and a different one in the pool, they refuse with
 `ImproperlyConfigured` rather than choose. On a spec declaring
 `context_arguments`, `unmet_operation_affordance` and its twin skip a condition
-naming `view`, `request` or `call_context`, as they skip one on the row, and
+naming anything but `user` or `progress`, as they skip one on the row, and
 dispatch enforces it at the call.
 
 ### Arguments that build the context
