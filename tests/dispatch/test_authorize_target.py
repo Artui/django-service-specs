@@ -15,6 +15,7 @@ from django_service_specs.authorization.unrestricted import Unrestricted
 from django_service_specs.dispatch.authorize import authorize
 from django_service_specs.dispatch.authorize_target import authorize_target
 from django_service_specs.dispatch.call_seeds import CallSeeds
+from django_service_specs.dispatch.check_call import check_call
 from django_service_specs.dispatch.grant import Grant
 from django_service_specs.dispatch.resolve_seeds import resolve_seeds
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS
@@ -31,11 +32,16 @@ from tests.authorization.utils import (
     refuses,
 )
 from tests.dispatch.utils import (
+    CALLER,
+    CONTEXT_ARGUMENTS,
     Arguing,
     Deactivated,
     Offered,
     PositionalOnly,
     SeedPerQuestion,
+    Viewing,
+    building,
+    read_by_view,
     recorded_seeds,
 )
 from tests.specs.utils import Foreign
@@ -454,3 +460,35 @@ class TestCarriedSeeds:
                 call_context=context,
             )
         assert check.handed == []
+
+
+def test_it_refuses_to_ask_a_check_with_no_context() -> None:
+    check = Viewing()
+    spec = read_by_view(permissions=(check,), context_arguments=building())
+    grant = Grant(spec, CALLER)
+    for context in (None, {"view": None}):
+        with pytest.raises(TypeError, match=r"authorize_target\(\) was asked .* context_arguments"):
+            authorize_target(
+                spec, CALLER, object(), grant=grant, arguments={}, call_context=context
+            )
+    assert check.asked == []
+
+
+def test_it_asks_a_check_on_the_context_a_carrier_holds() -> None:
+    check, context = Viewing(), {"transport": "t"}
+    spec = read_by_view(permissions=(check,), context_arguments=building())
+    _, grant = checked = check_call(
+        spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS, call_context=context
+    )
+    check.asked.clear()
+    authorize_target(
+        spec, CALLER, object(), grant=grant, arguments={}, call_context=context, seeds=checked.seeds
+    )
+    assert [view for _, view, _ in check.asked] == [CONTEXT_ARGUMENTS]
+
+
+def test_a_grant_answers_before_a_missing_context_is_refused() -> None:
+    spec = read_by_view(permissions=(Viewing(),), context_arguments=building())
+    authorize_target(
+        spec, CALLER, object(), grant=Grant(spec, CALLER, target_checked=True), arguments={}
+    )

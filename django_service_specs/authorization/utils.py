@@ -186,6 +186,25 @@ def resolved_seeds(
     return {name: resolved[name] for name in named}
 
 
+def reads_built_context(spec: Any, question: tuple[str, int]) -> bool:
+    """Whether a check of ``spec`` is asked ``question`` with what ``context_arguments`` build."""
+    method, positional = question
+    return spec.context_arguments is not None and any(
+        declared_keywords(check, method, positional=positional) - {"arguments"}
+        for check in spec.permissions or ()
+    )
+
+
+def refuse_unbuilt_context(spec: Any, question: tuple[str, int], *, asked: str) -> None:
+    """Refuse to ask ``question`` where a check reads a context no one has built for the call."""
+    if reads_built_context(spec, question):
+        raise TypeError(
+            f"{asked}() was asked the checks of a {type(spec).__name__} declaring "
+            "context_arguments, and one reads the context those arguments build. Pass the seeds= "
+            "that check_call() or resolve_target() hands back, which carry it."
+        )
+
+
 def seeds_for_checks(
     spec: Any,
     principal: Any,
@@ -249,13 +268,12 @@ _DECLARES: Final[
 
 
 def _function_keywords(function: FunctionType) -> tuple[frozenset[str], tuple[str, ...]]:
-    """``_keywords`` of a function a class defines, inspected once."""
+    """``_keywords`` of a function a class defines, less its receiver, inspected once."""
     keywords = _DECLARES.get(function)
     if keywords is None:
-        keywords = _DECLARES[function] = (
-            _reached_names(function),
-            _filled_by_position(function)[1:],
-        )
+        filled = _filled_by_position(function)
+        reached = _reached_names(function) - frozenset(filled[:1])
+        keywords = _DECLARES[function] = (reached, filled[1:])
     return keywords
 
 

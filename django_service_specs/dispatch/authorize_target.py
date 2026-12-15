@@ -12,6 +12,7 @@ from django_service_specs.authorization.utils import (
     offered_seeds,
     offered_to_checks,
     refuse_deactivated,
+    refuse_unbuilt_context,
 )
 from django_service_specs.dispatch.call_seeds import CallSeeds
 from django_service_specs.dispatch.grant import Grant
@@ -106,16 +107,26 @@ def authorize_target(
     matched against. One that does not cover the call raises ``NotPermitted``,
     and a deactivated ``principal`` ``PrincipalUnavailable``, first of all,
     before ``grant.target_checked`` can answer and before any check is asked.
+
+    **On a spec declaring** ``context_arguments`` the checks read a context
+    those arguments build, which this has no way to build. So a check naming
+    anything but ``arguments`` is asked only beside such a carrier, whose
+    context it is handed; without one, where no grant answers first, this
+    raises ``TypeError`` rather than ask it with no scope
+    (test_it_refuses_to_ask_a_check_with_no_context).
     """
+    carried = isinstance(seeds, CallSeeds)
     if isinstance(seeds, CallSeeds):
         refuse_deactivated(principal)
         registry = DEFAULT_POOL_SEEDS if pool_seeds is None else pool_seeds
-        seeds = seeds.values_for(spec, principal, call_context, registry)
-        pool_seeds = None
+        values = seeds.values_for(spec, principal, call_context, registry)
+        call_context, seeds, pool_seeds = seeds.stage_context, values, None
     check_seed_arguments(principal, seeds=seeds, pool_seeds=pool_seeds, asked="authorize_target")
     spec = kernel_spec(spec)
     if grant.target_checked:
         return
+    if not carried:
+        refuse_unbuilt_context(spec, OBJECT_LEVEL, asked="authorize_target")
     offered = offered_to_checks(
         call_context,
         offered_seeds(

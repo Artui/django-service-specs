@@ -14,15 +14,18 @@ from django_service_specs.output.presenter import Presenter
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.specs.check_permissions import check_permissions
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.utils import (
     check_call_seeds,
     check_changes,
+    check_context_arguments,
     check_metadata,
     check_preconditions,
     check_presenter,
     check_providers,
     check_reserved,
+    context_parameters,
     deriving,
     describe,
     warn_untyped_provider,
@@ -251,6 +254,13 @@ class ServiceSpec(AffordanceDeclarer):
             ``"input"`` and ``"output"`` whose fragments a transport merges over
             the schema it advertises (see
             [`with_schema_fragment`][django_service_specs.schema.with_schema_fragment.with_schema_fragment]).
+        context_arguments: Arguments that build this call's context, for a spec
+            whose provider or check reads its scope off a view: a
+            [`ContextArguments`][django_service_specs.specs.context_arguments.ContextArguments].
+            Part of ``parameters()``, ahead of every other, and never handed to
+            a check, a provider or the service. ``None``, the default, leaves the
+            call's context the transport's own dict. Declared
+            here alone: a nested selector declaring its own is refused.
     """
 
     service: Callable[..., Any]
@@ -277,6 +287,7 @@ class ServiceSpec(AffordanceDeclarer):
     input_data: Callable[..., Mapping[str, Any]] | None = None
     progress_reporter: Callable[..., Any] | None = None
     metadata: Mapping[str, Any] | None = None
+    context_arguments: ContextArguments | None = None
 
     def __post_init__(self) -> None:
         # Never awaited, so an ``async def`` one would hand dispatch a coroutine.
@@ -333,6 +344,10 @@ class ServiceSpec(AffordanceDeclarer):
             self, "preconditions", check_preconditions(self.preconditions, label=label)
         )
         check_metadata(self.metadata, label=label)
+        beside = _beside_the_target(self) + self.shapes
+        if self.many:
+            beside += Parameters.of(_the_list(self))
+        check_context_arguments(self.context_arguments, beside, label=label)
         warn_untyped_provider(
             self.service,
             self.kwargs,
@@ -383,13 +398,13 @@ class ServiceSpec(AffordanceDeclarer):
     def link_reads(self) -> tuple[str, ...]:
         """The reads a link to this spec from a row may bind.
 
-        The target selector's ``reads`` and this spec's own, less each read its
-        ``kwargs`` is annotated to fill. Which of them a caller must send is the
-        shape check's to say
+        Its ``context_arguments``, the target selector's ``reads`` and this
+        spec's own, less each read its ``kwargs`` is annotated to fill. Which
+        of them a caller must send is the shape check's to say
         ([`provider_reached`][django_service_specs.dispatch.provider_reached.provider_reached]).
         Validator fields never bind: they may need the app registry.
         """
-        names: list[str] = []
+        names = [param.name for param in context_parameters(self)]
         target = self.target_selector_spec()
         for seat, provider in (
             ((target.reads, target.kwargs) if target is not None else ((), None)),
@@ -411,8 +426,8 @@ class ServiceSpec(AffordanceDeclarer):
         return self
 
     def parameters(self, *, call_context: dict[str, Any] | None = None) -> Parameters:
-        """Everything this spec takes: its target selector's reads, its own, its shapes, then its
-        Validator's.
+        """Everything this spec takes: its ``context_arguments``, its target selector's reads, its
+        own, its shapes, then its Validator's.
 
         On a ``many`` spec the Validator's parameters are each row's, so the
         top level is the spec's ``reads``, its ``shapes`` and then the list itself: a
@@ -442,6 +457,8 @@ class ServiceSpec(AffordanceDeclarer):
         if self.many:
             own = Parameters.of(_the_list(self, items=own))
         assembled = _beside_the_target(self) + self.shapes + own
+        if self.context_arguments is not None:
+            assembled = self.context_arguments.parameters + assembled
         return check_reserved(assembled, label="ServiceSpec.validator")
 
     def presenter_for_output(self) -> Presenter | None:
@@ -693,6 +710,12 @@ def _check_nested(spec: ServiceSpec) -> None:
                 "ServiceSpec's call is the one presented. Declare them on this ServiceSpec, "
                 "whose presenter is handed them, its output selector's included, and nest "
                 "spec.derive(shapes=Parameters()) to reuse a selector spec declaring its own."
+            )
+        if nested.context_arguments is not None:
+            raise ImproperlyConfigured(
+                f"{label} declares context_arguments, which a nested selector's call never "
+                "carries: this ServiceSpec's call is the one whose context they build. Declare "
+                "them on this ServiceSpec, and nest spec.derive(context_arguments=None)."
             )
         if nested.progress_reporter is not None:
             raise ImproperlyConfigured(

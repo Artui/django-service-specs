@@ -5,9 +5,11 @@ from typing import Any
 from django_service_specs.affordances.operation_affordances import operation_affordances
 from django_service_specs.affordances.utils import (
     answer_operation_condition,
+    answerable_before_a_call,
     resolved,
     with_call_context,
 )
+from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.specs.spec_source import SpecSource
@@ -40,6 +42,16 @@ def unmet_operation_affordance(
     unmet here as it is refused at the call. An exception it raises propagates:
     this answers the question, and a condition that cannot be answered is not a
     ``no``.
+
+    **On a spec declaring** ``context_arguments`` a condition naming ``view``,
+    ``request`` or ``call_context`` is skipped too, as one on the row is: the
+    context it reads is built from arguments nobody has sent yet, and ``build``
+    is never asked here. Dispatch enforces each one skipped, on the context the
+    call's arguments build
+    (test_dispatch_enforces_a_condition_the_listing_skipped), so such an
+    operation may be offered and then refused. A condition naming none of the
+    three, such as one reading only ``user``, is asked as on any spec
+    (test_one_reading_only_the_principal_is_still_asked_beside_context_arguments).
 
     **Build ``pool`` the way the call's would be.** A condition sees the seeds of
     it, never a client argument, through the same definition the call is
@@ -81,7 +93,10 @@ def unmet_operation_affordance(
     declared.
     """
     pool = with_call_context(pool, call_context)
-    for affordance in operation_affordances(spec):
+    compiled = kernel_spec(spec)
+    for affordance in operation_affordances(compiled):
+        if not answerable_before_a_call(compiled, affordance):
+            continue
         if not answer_operation_condition(affordance.when, pool, reserved=reserved):
             return resolved(affordance)
     return None

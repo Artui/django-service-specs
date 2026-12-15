@@ -19,11 +19,15 @@ from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
 from tests.authorization.utils import AnswersWith, refuses
 from tests.dispatch.utils import (
+    CALLER,
     Deactivated,
     Record,
     SeedPerQuestion,
+    Viewing,
+    building,
     note_by_pk,
     notes_of,
+    read_by_view,
     recorded_seeds,
 )
 from tests.specs.utils import Foreign
@@ -339,3 +343,32 @@ class TestASpecSource:
         granted = authorize_without_arguments(source, principal)
         assert granted.covers(source, principal)
         assert granted.covers(spec, principal)
+
+
+def test_a_check_naming_no_keyword_is_asked_as_before() -> None:
+    spec = read_by_view(context_arguments=building())
+    assert authorize_without_arguments(spec, principal=CALLER).spec is spec
+
+
+def test_a_check_reading_the_built_context_cannot_answer() -> None:
+    check = Viewing()
+    spec = read_by_view(permissions=(check,), context_arguments=building())
+    with pytest.raises(TypeError, match="context_arguments"):
+        authorize_without_arguments(spec, principal=CALLER)
+    create = ServiceSpec(service=print, permissions=(check,), context_arguments=building())
+    with pytest.raises(TypeError, match=r"authorize_scope\(\)"):
+        authorize_without_arguments(create, principal=CALLER, grant=Grant(create, CALLER))
+    assert check.asked == []
+
+
+def test_a_check_naming_only_the_arguments_is_asked_beside_context_arguments() -> None:
+    asked: list[Any] = []
+
+    class OfArguments(PermissionCheck):
+        def has_permission(self, principal: Any, spec: Any, *, arguments: Any) -> bool:
+            asked.append(arguments)
+            return True
+
+    spec = read_by_view(permissions=(OfArguments(),), context_arguments=building())
+    authorize_without_arguments(spec, principal=CALLER)
+    assert asked == [None]

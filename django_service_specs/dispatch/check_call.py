@@ -3,11 +3,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from django_service_specs.dispatch.call_seeds import CallSeeds
 from django_service_specs.dispatch.checked_call import CheckedCall
 from django_service_specs.dispatch.grant import Grant
-from django_service_specs.dispatch.utils import CheckKeywords, open_call
+from django_service_specs.dispatch.utils import CheckKeywords, ContextNotFound, open_call
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
+from django_service_specs.services.service_not_found import ServiceNotFound
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -54,11 +54,13 @@ def check_call(
        here, so a call this passes without such a value may still be refused
        by ``dispatch`` where the provider's answer is merged
        (test_check_call_relaxes_a_may_fill_read).
+       A spec's ``context_arguments`` are checked with the rest, then taken
+       off, and ``build`` is asked for the context step four reads.
     4. [`authorize`][django_service_specs.dispatch.authorize.authorize],
        honouring ``grant`` if it covers this spec and principal.
 
     The keywords are ``dispatch``'s, less what only a run reads. The kernel's
-    own steps run no query; a project's ``PermissionCheck`` may.
+    own steps run no query; a project's ``PermissionCheck`` or ``build`` may.
 
     It returns the checked arguments and the grant the call ran under, which
     ``dispatch`` honours for the same spec and principal, so the
@@ -74,6 +76,10 @@ def check_call(
     handed no ``call_context`` is bound to a dict only this function held,
     readable as ``checked.seeds.call_context``, and covers only a call handed
     that same dict: a later call that passes none, or a fresh one, is refused.
+    The arguments returned hold the ``context_arguments`` too, since they are
+    what ``dispatch`` is called with, and ``.seeds`` holds what ``build``
+    answered, so it is asked once for both
+    (test_build_is_asked_once_when_a_call_is_admitted_and_run).
     **A** ``many`` **spec's rows** come
     back as a list of checked rows under ``many_argument``, and a refused row
     is raised here, after step four, in the tree ``dispatch`` raises it in -
@@ -110,21 +116,26 @@ def check_call(
         ImproperlyConfigured: step two, or a spec that declares no
             permissions.
         InvalidArguments: step three, or a refused row of a ``many`` call.
-        NotPermitted: step four.
+        NotPermitted: step four, or ``build``'s own refusal.
+        ServiceNotFound: ``build`` found no row: what ``dispatch`` answers as
+            ``kind="not_found"``.
         ValueError: ``unknown_arguments`` is no policy, ``PASSTHROUGH``
             included.
     """
     keywords = CheckKeywords({} if call_context is None else call_context)
-    checked, granted = open_call(
-        kernel_spec(spec),
-        principal,
-        arguments,
-        grant=grant,
-        pool_seeds=pool_seeds,
-        unknown_arguments=unknown_arguments,
-        settle_rows=True,
-        keywords=keywords,
-        carried=None,
-    )
-    seeds = CallSeeds(spec, principal, keywords.call_context, pool_seeds, keywords.seeds)
-    return CheckedCall(checked, granted, seeds)
+    try:
+        checked, granted = open_call(
+            kernel_spec(spec),
+            principal,
+            arguments,
+            grant=grant,
+            pool_seeds=pool_seeds,
+            unknown_arguments=unknown_arguments,
+            settle_rows=True,
+            keywords=keywords,
+            carried=None,
+        )
+    except ContextNotFound as missing:
+        raise ServiceNotFound from missing
+    seeds = keywords.handed_on(spec, principal, pool_seeds)
+    return CheckedCall({**seeds.context_arguments, **checked}, granted, seeds)

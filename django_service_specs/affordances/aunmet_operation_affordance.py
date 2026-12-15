@@ -40,7 +40,10 @@ async def aunmet_operation_affordance(
     the row - returns ``None`` before the hop: a transport asks this for every
     operation it lists, and most declare nothing. ``spec`` may be a
     [`SpecSource`][django_service_specs.specs.spec_source.SpecSource], read as
-    the spec it compiles to.
+    the spec it compiles to. On a spec declaring ``context_arguments`` a
+    condition naming ``view``, ``request`` or ``call_context`` is skipped here as
+    there, and dispatch enforces it at the call
+    (test_a_condition_on_a_context_no_arguments_built_is_skipped_here_too).
 
     A caller that must release a connection a condition opens - a long-lived
     agent run, a worker with its own event loop - makes its own hop instead,

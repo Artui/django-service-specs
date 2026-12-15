@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, NoReturn
 
@@ -45,6 +45,17 @@ class CallSeeds:
     every function that takes one, through
     [`values_for`][django_service_specs.dispatch.call_seeds.CallSeeds.values_for].
 
+    **For a spec declaring** ``context_arguments`` it also carries what
+    [`build`][django_service_specs.specs.context_arguments.ContextArguments]
+    answered, so a call admitted and then run asks it once
+    (test_build_is_asked_once_when_a_call_is_admitted_and_run):
+    ``context_arguments`` are the values it was asked with, and
+    ``built_context`` the call's own context, the ``call_context`` dict with the
+    answer added. Dispatch refuses a carrier whose values are not the call's
+    own as ``NotPermitted``, since its context is another scope's
+    (test_a_carrier_for_other_context_arguments_is_refused). Both are left
+    empty for any other spec.
+
     **Not serializable**, as a grant is not: pickling one raises ``TypeError``.
     """
 
@@ -53,10 +64,18 @@ class CallSeeds:
     call_context: dict[str, Any]
     pool_seeds: PoolSeeds
     values: Mapping[str, Any]
+    built_context: dict[str, Any] | None = None
+    context_arguments: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         # A copy, so the call's own dict never reaches the carrier later.
-        object.__setattr__(self, "values", MappingProxyType(dict(self.values)))
+        for name in ("values", "context_arguments"):
+            object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
+
+    @property
+    def stage_context(self) -> dict[str, Any]:
+        """The context this call's stages are handed: ``built_context``, else ``call_context``."""
+        return self.call_context if self.built_context is None else self.built_context
 
     def covers(
         self,
@@ -71,10 +90,15 @@ class CallSeeds:
         [`Grant.covers`][django_service_specs.dispatch.grant.Grant.covers]
         compares it: a carrier minted for a ``SpecSource`` covers that object
         and the spec it compiles to. A carrier is always bound to a dict, so a
-        call handed no ``call_context`` (``None``) is covered by none.
+        call handed no ``call_context`` (``None``) is covered by none. One
+        holding no ``built_context`` covers no call of a spec declaring
+        ``context_arguments``, whose checks would read a context with no scope
+        (test_a_carrier_holding_no_built_context_covers_no_call).
         """
+        compiled = kernel_spec(spec)
         return (
-            kernel_spec(self.spec) is kernel_spec(spec)
+            kernel_spec(self.spec) is compiled
+            and (compiled.context_arguments is None or self.built_context is not None)
             and self.principal is principal
             and call_context is not None
             and self.call_context is call_context

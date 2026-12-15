@@ -26,7 +26,17 @@ from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.validation.validation_context import ValidationContext
 from django_service_specs.validation.validator import Validator
-from tests.dispatch.utils import EVERY_ASK, TENANT_SEEDS, every_ask_case
+from tests.dispatch.utils import (
+    CALLER,
+    CONTEXT_ARGUMENTS,
+    EVERY_ASK,
+    TENANT_SEEDS,
+    AskedWith,
+    building,
+    every_ask_case,
+    raising,
+    read_by_view,
+)
 from tests.specs.utils import Foreign
 
 PRINCIPAL = object()
@@ -704,3 +714,31 @@ def test_bind_arguments_hands_every_ask_one_dict(case: str, passed: bool) -> Non
     assert context is passed_context if passed else isinstance(context, dict)
     assert validator.asked
     assert [asked for asked in validator.asked if asked is not context] == []
+
+
+def test_bind_arguments_returns_no_context_argument_of_a_selector_spec() -> None:
+    spec = read_by_view(
+        kwargs=None,
+        reads=Parameters.of(Parameter("title", "string")),
+        context_arguments=building(raising(AssertionError())),
+    )
+    sent = {**CONTEXT_ARGUMENTS, "title": "a"}
+    assert bind_arguments(spec, sent, principal=CALLER) == {"title": "a"}
+
+
+def test_bind_arguments_asks_build_only_beside_a_validator() -> None:
+    spec = ServiceSpec(service=print, context_arguments=building(raising(LookupError("asked"))))
+    assert bind_arguments(spec, CONTEXT_ARGUMENTS, principal=CALLER) == {}
+    with pytest.raises(LookupError, match="asked"):
+        bind_arguments(
+            spec.derive(validator=AskedWith(Parameter("title", "string"))),
+            CONTEXT_ARGUMENTS,
+            principal=CALLER,
+        )
+
+
+def test_bind_arguments_names_a_missing_context_argument() -> None:
+    spec = read_by_view(context_arguments=building())
+    with pytest.raises(InvalidArguments) as refused:
+        bind_arguments(spec, {"group": 7}, principal=CALLER)
+    assert set(refused.value.detail) == {"id"}

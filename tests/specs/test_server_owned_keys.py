@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing_extensions import TypedDict
 
 from django_service_specs.authorization.unrestricted import Unrestricted
+from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.pool_seeds import PoolSeeds
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
@@ -12,7 +13,14 @@ from django_service_specs.specs.server_owned_keys import server_owned_keys
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.unset import UnsetType
-from tests.dispatch.utils import A_CALL, TENANT_SEEDS, DeclaredToACall
+from tests.dispatch.utils import (
+    A_CALL,
+    CALLER,
+    TENANT_SEEDS,
+    DeclaredToACall,
+    building,
+    read_by_view,
+)
 from tests.specs.utils import PK, Bare, Foreign
 
 
@@ -112,3 +120,25 @@ def test_a_seed_named_field_declared_only_to_a_call_is_the_caller_s_in_that_call
     )
     assert "tenant" in server_owned_keys(spec, pool_seeds=TENANT_SEEDS)
     assert "tenant" not in server_owned_keys(spec, pool_seeds=TENANT_SEEDS, call_context=A_CALL)
+
+
+def test_a_provider_s_key_named_like_one_leaves_it_the_caller_s() -> None:
+    asked = building(None, Parameter("project", "integer", required=True))
+    handed: list[object] = []
+
+    def run(*, project: int) -> None:
+        handed.append(project)
+
+    spec = ServiceSpec(
+        service=run,
+        kwargs=project,
+        permissions=[Unrestricted()],
+        context_arguments=asked,
+        atomic=False,
+    )
+    assert "project" not in server_owned_keys(spec)
+    assert spec_input_schema(spec)["required"] == ["project"]
+    dispatch(spec, principal=CALLER, arguments={"project": 9})
+    read = read_by_view(selector=run, kwargs=project, context_arguments=asked, allow_none=True)
+    dispatch(read, principal=CALLER, arguments={"project": 9})
+    assert handed == [1, 1]

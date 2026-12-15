@@ -40,6 +40,7 @@ from tests.dispatch.utils import (
     PK,
     TENANT_SEEDS,
     Titled,
+    building,
     every_ask_case,
     make_user,
 )
@@ -2519,3 +2520,9 @@ class TestAFilterSetIsOneMoreCallable:
         assert f"{seat} requires the keyword(s) ['tenant']" in _refusal(spec)
         with pytest.raises(TypeError, match="tenant"):
             dispatch(spec, principal=make_user("ada"), arguments={})
+
+
+def test_a_keyword_only_a_context_argument_is_named_like_is_filled_by_nothing() -> None:
+    spec = ServiceSpec(service=lambda *, group: group, context_arguments=building())
+    with pytest.raises(ImproperlyConfigured, match=r"\['group'\]"):
+        check_seeds(spec)

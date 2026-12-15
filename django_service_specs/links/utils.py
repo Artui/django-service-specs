@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from django_service_specs.dispatch.provider_reached import provider_reached
 from django_service_specs.specs.service_spec import ServiceSpec
+from django_service_specs.specs.utils import context_parameters
 from django_service_specs.types.affordance_declarer import AffordanceDeclarer
 from django_service_specs.types.spec_link import SpecLink
 
@@ -15,4 +16,8 @@ def required_reads(declared: AffordanceDeclarer) -> tuple[str, ...]:
     if target is None:
         return ()
     reached = provider_reached(spec)
-    return tuple(read.name for read in target.reads if read.required and read.name not in reached)
+    return tuple(
+        read.name
+        for read in (*context_parameters(spec), *target.reads)
+        if read.required and read.name not in reached
+    )

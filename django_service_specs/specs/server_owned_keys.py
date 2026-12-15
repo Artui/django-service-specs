@@ -10,6 +10,7 @@ from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.specs.spec_source import SpecSource
+from django_service_specs.specs.utils import context_parameters
 from django_service_specs.validation.validator_parameters import validator_parameters
 
 
@@ -52,7 +53,9 @@ def server_owned_keys(
       selector's ``kwargs`` key that the Validator or the spec's ``reads``
       declares. The parameter is the caller's, as a seed-named field is, and
       the provider's value goes to its own callable under that name
-      (test_a_required_parameter_is_never_server_owned).
+      (test_a_required_parameter_is_never_server_owned). So is a key named
+      like one of the spec's ``context_arguments``, whichever provider fills it
+      (test_a_provider_s_key_named_like_one_leaves_it_the_caller_s).
 
     **No name here is a parameter dispatch demands of the caller**, so a key
     a provider fills is the server's for the whole call. Each provider's
@@ -116,4 +119,4 @@ def server_owned_keys(
         keys = provider_keys(provider)
         if keys is not None:
             owned |= keys.filled - namesakes
-    return frozenset(owned)
+    return frozenset(owned) - context_parameters(spec).names()

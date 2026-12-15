@@ -13,7 +13,14 @@ from django_service_specs.dispatch.call_seeds import CallSeeds
 from django_service_specs.dispatch.check_call import check_call
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS
 from django_service_specs.specs.kernel_spec import kernel_spec
-from tests.dispatch.utils import Tenancy, make_user
+from tests.dispatch.utils import (
+    CALLER,
+    CONTEXT_ARGUMENTS,
+    Tenancy,
+    building,
+    make_user,
+    read_by_view,
+)
 from tests.specs.utils import Foreign
 
 pytestmark = pytest.mark.django_db
@@ -122,3 +129,26 @@ def test_values_for_returns_the_values_of_a_covered_call_and_refuses_any_other(a
         with pytest.raises(NotPermitted) as raised:
             seeds.values_for(*call)
         assert str(raised.value) == "The seeds do not cover this spec, principal and call context."
+
+
+def test_a_carrier_holding_no_built_context_covers_no_call() -> None:
+    plain, context = read_by_view(kwargs=lambda: {"row": 1}), {"transport": "t"}
+    for spec, covered in ((plain, True), (plain.derive(context_arguments=building()), False)):
+        carrier = CallSeeds(spec, CALLER, context, DEFAULT_POOL_SEEDS, {})
+        assert carrier.covers(spec, CALLER, context, DEFAULT_POOL_SEEDS) is covered
+
+
+def test_a_carrier_names_the_declaration_its_prelude_was_handed() -> None:
+    source = Foreign(read_by_view(context_arguments=building()))
+    seeds = check_call(source, principal=CALLER, arguments=CONTEXT_ARGUMENTS).seeds
+    assert seeds.spec is source
+    assert seeds.covers(source.compiled, CALLER, seeds.call_context, DEFAULT_POOL_SEEDS)
+    assert seeds.context_arguments == CONTEXT_ARGUMENTS
+    assert seeds.stage_context is seeds.built_context is not seeds.call_context
+
+
+def test_a_carrier_of_a_spec_with_no_context_arguments_holds_no_built_context() -> None:
+    spec = read_by_view(kwargs=lambda: {"row": 1})
+    seeds = check_call(spec, principal=CALLER, arguments={}).seeds
+    assert (seeds.built_context, dict(seeds.context_arguments)) == (None, {})
+    assert seeds.stage_context is seeds.call_context

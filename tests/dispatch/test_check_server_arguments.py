@@ -21,7 +21,15 @@ from django_service_specs.types.server_arguments import ServerArguments
 from django_service_specs.types.unset import UnsetType
 from django_service_specs.validation.validation_context import ValidationContext
 from django_service_specs.validation.validator import Validator
-from tests.dispatch.utils import OPEN, TENANT_SEEDS, DeclaredToACall, Record
+from tests.dispatch.utils import (
+    OPEN,
+    TENANT_SEEDS,
+    AskedWith,
+    DeclaredToACall,
+    Record,
+    building,
+    read_by_view,
+)
 from tests.dispatch_app.models import Note
 
 pytestmark = pytest.mark.django_db
@@ -441,3 +449,35 @@ def test_a_name_a_validator_declares_only_to_a_call_is_undeclared() -> None:
     )
     with pytest.raises(ImproperlyConfigured, match="project_pk, which the spec does not declare"):
         check_server_arguments(spec, ServerArguments({"project_pk": 7}))
+
+
+def test_a_required_context_argument_is_bound_and_never_withheld() -> None:
+    spec = read_by_view(context_arguments=building())
+    check_server_arguments(spec, ServerArguments(values={"group": 7}))
+    with pytest.raises(ImproperlyConfigured, match="group"):
+        check_server_arguments(spec, ServerArguments(withheld=frozenset({"group"})))
+
+
+class _Identified(TypedDict):
+    id: int
+
+
+def _identified() -> _Identified: ...
+
+
+@pytest.mark.parametrize("seat", ["selector", "service", "input_data", "target"])
+def test_a_bound_context_argument_may_share_a_provider_s_key(seat: str) -> None:
+    read = read_by_view(permissions=None, kwargs=_identified)
+    declared: dict[str, Any] = {
+        "service": {"kwargs": _identified},
+        "input_data": {"input_data": _identified, "validator": AskedWith()},
+        "target": {"instance_selector_spec": read},
+    }.get(seat, {})
+    spec = (
+        read.derive(permissions=OPEN)
+        if seat == "selector"
+        else ServiceSpec(service=print, permissions=OPEN, **declared)
+    )
+    check_server_arguments(
+        spec.derive(context_arguments=building()), ServerArguments(values={"id": 7})
+    )

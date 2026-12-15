@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Final, Literal, cast
 
-from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
+from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist, PermissionDenied
 from django.db.models import BooleanField, Value
 from django.db.models.manager import BaseManager
 from django.http import Http404
@@ -17,6 +17,7 @@ from django_service_specs.affordances.utils import (
     rows_with_affordances,
     split_affordances,
 )
+from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.utils import (
     QUESTIONS,
     refuse_deactivated,
@@ -38,6 +39,7 @@ from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.null_progress import null_progress
 from django_service_specs.pool.pool_seeds import PoolSeeds
 from django_service_specs.pool.provider_keys import provider_keys
+from django_service_specs.pool.resolve_callable_kwargs import resolve_callable_kwargs
 from django_service_specs.pool.seeded_pool import seeded_pool
 from django_service_specs.pool.utils import (
     deferred_progress,
@@ -50,11 +52,14 @@ from django_service_specs.selectors.is_queryset import is_queryset
 from django_service_specs.selectors.materialize_retrieve import materialize_retrieve
 from django_service_specs.selectors.run_selector import run_selector
 from django_service_specs.selectors.utils import apply_shaping, call_keywords
+from django_service_specs.specs.context_arguments import HANDED_TO_BUILD, ContextArguments
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
+from django_service_specs.specs.utils import context_parameters
 from django_service_specs.types.is_async import is_async
 from django_service_specs.types.progress_reporter import ProgressReporter
 from django_service_specs.types.selector_kind import SelectorKind
+from django_service_specs.types.transport_key import TRANSPORT_KEY
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.types.unset import UNSET
 from django_service_specs.types.utils import CALL_CONTEXT, CALL_SEEDS_NOTE, SHAPES, callable_name
@@ -69,6 +74,10 @@ NOT_FOUND = DispatchResult(kind="not_found")
 
 class ListNotFound(Exception):
     """A LIST selector's own ``Http404``, raised by ``lookup`` for its caller to answer."""
+
+
+class ContextNotFound(Exception):
+    """``build``'s ``Http404`` or ``DoesNotExist``, raised by ``open_call`` for its caller."""
 
 
 @dataclass(frozen=True)
@@ -145,16 +154,31 @@ class Prepared:
     early_seeds: Mapping[str, Any]
 
 
-@dataclass(frozen=True)
+@dataclass
 class CheckKeywords:
-    """What a call offers its permission checks by name besides ``arguments``."""
+    """What a call offers its permission checks by name besides ``arguments``.
+
+    For a spec with ``context_arguments``, ``open_call`` sets ``carrier`` and ``call_context``."""
 
     call_context: dict[str, Any] = field(default_factory=dict)
     seeds: dict[str, Any] = field(default_factory=dict)
+    carrier: CallSeeds | None = None
 
     def offered(self) -> dict[str, Any]:
         """The keywords each ``authorize`` function is offered: the context and the seeds."""
-        return {"call_context": self.call_context, "seeds": self.seeds}
+        if self.carrier is None:
+            return {"call_context": self.call_context, "seeds": self.seeds}
+        return {
+            "call_context": self.carrier.call_context,
+            "seeds": self.carrier,
+            "pool_seeds": self.carrier.pool_seeds,
+        }
+
+    def handed_on(self, spec: Any, principal: Any, pool_seeds: PoolSeeds) -> CallSeeds:
+        """The carrier a prelude of ``spec``, as it was handed, hands back."""
+        if self.carrier is None:
+            return CallSeeds(spec, principal, self.call_context, pool_seeds, self.seeds)
+        return replace(self.carrier, spec=spec)
 
 
 def shapes_sent(spec: ServiceSpec | SelectorSpec, checked: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -193,6 +217,86 @@ def checks_arguments(checked: Mapping[str, Any]) -> Mapping[str, Any]:
     )
 
 
+def take_context_arguments(
+    spec: ServiceSpec | SelectorSpec, checked: dict[str, Any]
+) -> dict[str, Any]:
+    """``spec``'s ``context_arguments`` among ``checked``, taken off it."""
+    declared = context_parameters(spec)
+    return {param.name: checked.pop(param.name) for param in declared if param.name in checked}
+
+
+def build_context(
+    spec: ServiceSpec | SelectorSpec,
+    declared: ContextArguments,
+    principal: Any,
+    taken: Mapping[str, Any],
+    call_context: dict[str, Any],
+) -> dict[str, Any]:
+    """The call's own context: ``call_context``, untouched, with ``build``'s answer over a copy."""
+    handed = (principal, MappingProxyType(dict(taken)), MappingProxyType(call_context))
+    pool = dict(zip(HANDED_TO_BUILD, handed, strict=True))
+    label = f"ContextArguments.build ({callable_name(declared.build)})"
+    try:
+        answer = declared.build(**resolve_callable_kwargs(declared.build, pool))
+    except PermissionDenied as denied:
+        raise NotPermitted(str(denied) or None) from denied
+    except (ObjectDoesNotExist, Http404) as missing:
+        raise ContextNotFound from missing
+    entries = sync_result(answer, asked=label, seat="A context build")
+    if not isinstance(entries, Mapping):
+        raise ImproperlyConfigured(
+            f"{label} returned {type(entries).__name__}; it returns a mapping of entries for the "
+            'call\'s context, such as {"view": ...}.'
+        )
+    taken_keys = sorted(entries.keys() & {TRANSPORT_KEY, "action"})
+    if taken_keys:
+        raise ImproperlyConfigured(
+            f"{label} returned the key(s) {taken_keys}, which the transport alone writes: they say "
+            "which route the call came by. Drop them."
+        )
+    built = {**call_context, **entries}
+    asked = spec.parameters(call_context=call_context).names()
+    found = spec.parameters(call_context=built).names()
+    if asked != found:
+        raise ImproperlyConfigured(
+            f"{label} changed which parameters the {type(spec).__name__} declares: "
+            f"{sorted(asked ^ found)}. The arguments are checked before the context is built, so "
+            "a Validator or a FilterSet may not declare its own by what build returns."
+        )
+    return built
+
+
+def settle_context(
+    spec: ServiceSpec | SelectorSpec,
+    principal: Any,
+    checked: dict[str, Any],
+    pool_seeds: PoolSeeds,
+    *,
+    keywords: CheckKeywords,
+    carried: CallSeeds | None,
+) -> None:
+    """Set the call's context and seeds on ``keywords``, asking ``build`` unless one is carried."""
+    declared = spec.context_arguments
+    given = keywords.call_context
+    taken = take_context_arguments(spec, checked)
+    if carried is not None:
+        keywords.seeds.update(carried.values_for(spec, principal, given, pool_seeds))
+        if declared is not None:
+            if carried.context_arguments != taken:
+                raise NotPermitted("The seeds do not cover this call's context arguments.")
+            keywords.call_context, keywords.carrier = carried.stage_context, carried
+        return
+    if declared is not None:
+        keywords.call_context = build_context(spec, declared, principal, taken, given)
+    keywords.seeds.update(
+        seeds_for_checks(spec, principal, pool_seeds, QUESTIONS, call_context=keywords.call_context)
+    )
+    if declared is not None:
+        keywords.carrier = CallSeeds(
+            spec, principal, given, pool_seeds, keywords.seeds, keywords.call_context, taken
+        )
+
+
 def open_call(
     spec: ServiceSpec | SelectorSpec,
     principal: Any,
@@ -225,16 +329,7 @@ def open_call(
         unknown_arguments=unknown_arguments,
         call_context=keywords.call_context,
     )
-    if carried is None:
-        keywords.seeds.update(
-            seeds_for_checks(
-                spec, principal, pool_seeds, QUESTIONS, call_context=keywords.call_context
-            )
-        )
-    else:
-        keywords.seeds.update(
-            carried.values_for(spec, principal, keywords.call_context, pool_seeds)
-        )
+    settle_context(spec, principal, checked, pool_seeds, keywords=keywords, carried=carried)
     granted = authorize(
         spec,
         principal,
@@ -318,17 +413,18 @@ def namesaked_providers(
     spec: ServiceSpec | SelectorSpec, *, call_context: dict[str, Any] | None = None
 ) -> list[tuple[Callable[..., Any] | None, frozenset[str]]]:
     """Each provider of ``spec``, with the names its key shares with another seat and fills not."""
+    taken = context_parameters(spec).names()
     if isinstance(spec, SelectorSpec):
-        return [(spec.kwargs, frozenset())]
+        return [(spec.kwargs, taken)]
     fields = (
         validator_parameters(spec.validator, call_context=call_context).names()
         if spec.validator is not None and not spec.many
         else frozenset()
     )
-    providers = [(spec.kwargs, fields), (spec.input_data, frozenset())]
+    providers = [(spec.kwargs, fields | taken), (spec.input_data, taken)]
     target = spec.target_selector_spec()
     if target is not None:
-        providers.append((target.kwargs, fields | spec.reads.names()))
+        providers.append((target.kwargs, fields | taken | spec.reads.names()))
     return providers
 
 
@@ -999,17 +1095,21 @@ def prepare_service(
 ) -> Prepared | DispatchResult:
     """Steps one to six for a service spec: its preconditions and run keywords."""
     keywords = CheckKeywords(call_context)
-    checked, granted = open_call(
-        spec,
-        principal,
-        arguments,
-        grant=grant,
-        pool_seeds=pool_seeds,
-        unknown_arguments=unknown_arguments,
-        overlay=overlay,
-        keywords=keywords,
-        carried=carried,
-    )
+    try:
+        checked, granted = open_call(
+            spec,
+            principal,
+            arguments,
+            grant=grant,
+            pool_seeds=pool_seeds,
+            unknown_arguments=unknown_arguments,
+            overlay=overlay,
+            keywords=keywords,
+            carried=carried,
+        )
+    except ContextNotFound:
+        return NOT_FOUND
+    call_context = keywords.call_context
     resolved = walk_target(
         spec,
         principal,

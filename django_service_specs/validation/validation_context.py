@@ -55,7 +55,9 @@ class ValidationContext:
     A Validator reads it and writes to it directly, as a DRF serializer does
     its ``context``, and a later stage of the call reuses what it put there
     rather than computing it again. Unlike ``ambient`` it is the transport's
-    and the stages' to change; the kernel writes nothing to it. A context
+    and the stages' to change; the kernel writes nothing to it. For a spec
+    declaring ``context_arguments`` it is the call's own dict, the
+    transport's entries with what those arguments build over them. A context
     built by hand gets an empty dict of its own, never one shared with
     another, so a Validator that writes to it needs no guard for a call that
     was handed none. It trails every other field, so no existing
