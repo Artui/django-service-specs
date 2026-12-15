@@ -503,7 +503,8 @@ sync-only: an `async def` one is refused when the spec is built.
   the affordances and before the service, outside its transaction. What the
   first to raise raises reaches the caller as it is. One answering with a
   coroutine or an async generator is refused with `ImproperlyConfigured`
-  rather than read as a pass.
+  rather than read as a pass. [Stopping a call](dispatching.md#stopping-a-call)
+  adds one to a copy of a shared spec.
 - **`progress_reporter`** returns a
   [`ProgressReporter`][django_service_specs.types.progress_reporter.ProgressReporter]
   the run reports to beside the transport's - a task record, an audit trail -

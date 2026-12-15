@@ -1558,6 +1558,59 @@ docs/examples/dispatching.py:build_call_context
 --8<--
 ```
 
+## Stopping a call
+
+A project may want a step between validation and the service that can stop a
+call, such as a confirmation, added by one mount without touching the spec the
+others share. A spec's
+[`preconditions`](declaring.md#providers-and-preconditions) are that step. They
+run after validation, the target lookup and the affordances, before the service
+and outside its transaction, and are handed the validated values, `data`,
+`instance` and `call_context`, with the spec's `reads` by name. The first to
+raise stops the call, and what it raised reaches the caller as it is. A
+[selector spec's](declaring.md#a-read) preconditions run after its read, on what
+the selector found.
+
+[`derive`](declaring.md#a-variant-of-a-spec) builds the copy, since a spec is
+frozen. `reads=` and `preconditions=` each replace the base's whole value, so the
+copy keeps the base's and adds one:
+
+```python
+--8<--
+docs/examples/stopping_a_call.py:stop
+--8<--
+```
+
+`CONFIRMED_RENAME` refuses a rename sent without `confirmation`, and a rename
+sent with the right one runs. `rename_note_spec` keeps its own `reads` and
+`preconditions` and still renames without the step.
+
+Four limits hold:
+
+- **The confirmation must be a declared read.** The copy adds it to `reads`, so
+  it is in the caller's schema and dispatch hands it to the step by name. A step
+  asking for a name nothing declares is never handed a value: `dispatch` alone
+  raises `TypeError` calling it, and django-spec-mcp refuses to register the tool
+  with `ImproperlyConfigured`. With a default, as `confirmation=None`, it is
+  handed the default on every call, and a caller that sends the argument is
+  refused as an unknown one.
+- **An answer is not proof.** The step receives an argument, and a caller may
+  send the argument itself. Over MCP an answer given for one row has been
+  accepted with a call for another. A project that needs proof signs its own
+  single-use value, bound to the data it covers, and the step checks the
+  signature.
+- **It does not guarantee that a person approved.** Where the model can read the
+  value, here the refusal's message, it can send the value back without asking
+  anyone.
+- **A transport that queues the call runs the step in its worker.**
+  [`check_call`](#checking-a-call-before-it-runs) runs no precondition, so such
+  a transport queues the call before the step has been asked, and the caller is
+  not refused at the queue. On a django-spec-mcp tool that runs as a task, the
+  caller is handed the task first and the step runs when the worker replays the
+  call. A step raising `NotPermitted` there fails the task with that answer; any
+  other exception fails it with the message "The task raised an unhandled
+  exception" and the text raised, and the worker re-raises it.
+
 ## Answering every refusal
 
 Dispatch refuses in two families, and a transport answers each refusal in its

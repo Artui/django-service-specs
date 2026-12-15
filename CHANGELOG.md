@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - The README says which transport to start with, and lists django-spec-tasks among them.
+- **Dispatching has a recipe for stopping a call**: a copy of a spec that adds a
+  precondition and the read it asks for, such as a confirmation, without touching
+  the shared spec. It states where preconditions run, and four limits: the read
+  must be declared, an argument is not proof, it does not show that a person
+  approved, and a transport that queues the call runs the step in its worker.
 
 ## [0.43.1] — 2026-12-14
 
