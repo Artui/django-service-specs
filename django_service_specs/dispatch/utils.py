@@ -968,6 +968,24 @@ def refuse_seeds(seeds: Any, grant: Grant | None, *, principal_id: Any = None) -
         )
 
 
+def refuse_scopeless_grant(
+    spec: ServiceSpec | SelectorSpec, grant: Grant | None, seeds: Any, target: Any
+) -> None:
+    """Refuse a checked target's grant with no ``seeds`` where arguments build the scope."""
+    if (
+        spec.context_arguments is not None
+        and grant is not None
+        and grant.target_checked
+        and target is not UNSET
+        and seeds is None
+    ):
+        raise TypeError(
+            "a target_checked grant= handed with target= on a spec declaring context_arguments "
+            "must travel with the prelude's .seeds, as seeds=: the grant covers the spec and "
+            "the principal, not the scope the call's arguments build."
+        )
+
+
 def refuse_target(spec: ServiceSpec | SelectorSpec, target: Any) -> None:
     """Refuse ``target=`` where nothing is looked up, before anything runs."""
     if target is UNSET:

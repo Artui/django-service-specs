@@ -9,7 +9,6 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Exists, Model, OuterRef
 
 from django_service_specs.affordances.affordances_key import AFFORDANCES_KEY
-from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.utils import named_by, pool_kwargs
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -26,6 +25,8 @@ from django_service_specs.types.utils import (
 _REASON: Final = "reason"
 
 _MISSING: Final = object()
+
+_ASKED_ANYWAY: Final = frozenset({"user", "progress"})
 
 
 def ambient_pool(pool: Mapping[str, Any], *, reserved: frozenset[str]) -> dict[str, Any]:
@@ -87,10 +88,8 @@ def answer_operation_condition(
 
 
 def answerable_before_a_call(spec: ServiceSpec | SelectorSpec, affordance: Affordance) -> bool:
-    """Whether ``affordance`` reads no context that ``spec``'s ``context_arguments`` would build."""
-    return spec.context_arguments is None or not (
-        named_by(affordance.when) & (CALL_SEEDS | {CALL_CONTEXT})
-    )
+    """Whether ``affordance`` names nothing but ``user`` or ``progress`` where arguments build."""
+    return spec.context_arguments is None or not (named_by(affordance.when) - _ASKED_ANYWAY)
 
 
 def affordance_expression(model: type[Model], when: Any) -> Exists:

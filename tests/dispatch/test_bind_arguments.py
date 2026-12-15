@@ -32,6 +32,7 @@ from tests.dispatch.utils import (
     EVERY_ASK,
     TENANT_SEEDS,
     AskedWith,
+    a_view,
     building,
     every_ask_case,
     raising,
@@ -735,6 +736,25 @@ def test_bind_arguments_asks_build_only_beside_a_validator() -> None:
             CONTEXT_ARGUMENTS,
             principal=CALLER,
         )
+
+
+def test_bind_arguments_refuses_a_deactivated_principal_before_it_asks_build() -> None:
+    asked: list[Any] = []
+
+    def build(*, arguments: Any) -> dict[str, Any]:
+        asked.append(arguments)
+        return {"view": a_view(**arguments)}
+
+    validator = AskedWith(Parameter("title", "string"))
+    spec = ServiceSpec(service=print, validator=validator, context_arguments=building(build))
+    with pytest.raises(PrincipalUnavailable):
+        bind_arguments(spec, CONTEXT_ARGUMENTS | {"title": "t"}, principal=DORMANT)
+    assert asked == []
+    bind_arguments(spec, CONTEXT_ARGUMENTS | {"title": "t"}, principal=CALLER)
+    bind_arguments(
+        spec, CONTEXT_ARGUMENTS | {"title": "t"}, principal=CALLER, pool_seeds=DEFAULT_POOL_SEEDS
+    )
+    assert len(asked) == 2
 
 
 def test_bind_arguments_names_a_missing_context_argument() -> None:

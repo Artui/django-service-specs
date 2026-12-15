@@ -20,7 +20,14 @@ from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.selector_kind import SelectorKind
-from tests.affordances.utils import books_closed, empty_reason, language_reason
+from tests.affordances.utils import (
+    SCOPE_IS_SEVEN,
+    SCOPE_SEEDS,
+    books_closed,
+    empty_reason,
+    language_reason,
+    serve,
+)
 from tests.dispatch.utils import (
     CALLER,
     CONTEXT_ARGUMENTS,
@@ -307,14 +314,44 @@ def test_one_reading_only_the_principal_is_still_asked_beside_context_arguments(
         assert unmet_operation_affordance(spec, pool, reserved=RESERVED_POOL_SEEDS) is expected
 
 
+def test_one_reading_only_the_progress_reporter_is_still_asked_beside_context_arguments() -> None:
+    of_progress = Affordance(code="closed", reason="No.", when=lambda *, progress: False)
+    spec = ServiceSpec(service=serve, affordances=[of_progress], context_arguments=building())
+    answer = unmet_operation_affordance(spec, base_pool(user=None), reserved=RESERVED_POOL_SEEDS)
+    assert answer is of_progress
+
+
 def test_dispatch_enforces_a_condition_the_listing_skipped() -> None:
     of_group = Affordance(
         code="group_closed", reason="Closed.", when=lambda *, view: view.kwargs["group"] != 7
     )
     spec = ServiceSpec(
-        service=print, permissions=OPEN, affordances=[of_group], context_arguments=building()
+        service=serve, permissions=OPEN, affordances=[of_group], context_arguments=building()
     )
     assert unmet_operation_affordance(spec, {}, reserved=RESERVED_POOL_SEEDS) is None
     with pytest.raises(ActionUnavailable) as refused:
         dispatch(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
     assert refused.value.code == "group_closed"
+
+
+def test_a_condition_naming_a_seed_is_skipped_at_listing_and_enforced_at_dispatch() -> None:
+    of_user = Affordance(code="no_user", reason="No.", when=lambda *, user: user is None)
+    spec = ServiceSpec(
+        service=serve,
+        permissions=OPEN,
+        affordances=[SCOPE_IS_SEVEN, of_user],
+        context_arguments=building(),
+    )
+    pool = base_pool(user=CALLER, seeds=SCOPE_SEEDS, call_context={})
+    assert unmet_operation_affordance(spec, pool, reserved=SCOPE_SEEDS.reserved) is of_user
+    with pytest.raises(ActionUnavailable) as refused:
+        dispatch(
+            spec,
+            principal=CALLER,
+            arguments={"group": 8, "id": 4},
+            pool_seeds=SCOPE_SEEDS,
+            call_context={},
+        )
+    assert refused.value.code == "scope_closed"
+    plain = ServiceSpec(service=serve, affordances=[SCOPE_IS_SEVEN])
+    assert unmet_operation_affordance(plain, pool, reserved=SCOPE_SEEDS.reserved) is SCOPE_IS_SEVEN

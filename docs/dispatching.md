@@ -505,6 +505,14 @@ the arguments make the selector find may be one the transport never
 checked. Dispatch runs the check on the row the call returns, shaped and
 annotated, and the scope check on the list it returns, whatever the grant
 says, as djangorestframework-services checks the row its selector returned.
+**On a spec declaring `context_arguments` a grant covers the spec and the
+principal, and not the scope its arguments build**: the grant of one call's
+prelude handed to a call sending other arguments would run the first call's
+row under the second's view. So `dispatch` and `adispatch` refuse, with
+`TypeError` before `build` or anything else runs, a `target_checked` grant
+handed with `target=` and no `seeds=`; hand on the prelude's `.seeds` with its
+grant. A grant without `target_checked` may travel without them, and `build` is
+asked again.
 A grant stands in for neither
 check that is not about permission: a deactivated principal is refused with
 one, and a write's affordances are still answered. And **a grant cannot be
@@ -1452,7 +1460,7 @@ it: the dict passed, else the one the pool carries, else a fresh one. Handed
 one dict as the parameter and a different one in the pool, they refuse with
 `ImproperlyConfigured` rather than choose. On a spec declaring
 `context_arguments`, `unmet_operation_affordance` and its twin skip a condition
-naming `view`, `request` or `call_context`, as they skip one on the row, and
+naming anything but `user` or `progress`, as they skip one on the row, and
 dispatch enforces it at the call.
 
 ### Arguments that build the context
@@ -1480,7 +1488,9 @@ other's scope.
   to `dispatch`, and they carry the answer. They cover only a call sending the
   same context arguments, which `check_call` returns among its checked ones. A
   task worker has no carrier and asks again on purpose, since the caller's access
-  may be gone.
+  may be gone. **A prelude's grant travels with its `.seeds`** on such a spec,
+  because the grant covers the spec and the principal and not the scope: a
+  `target_checked` grant handed with `target=` and no `seeds=` is a `TypeError`.
 - **Nothing that runs without arguments asks `build`.** Listing and describing
   never do. `resolve_seeds` raises `TypeError` for such a spec. So do
   `authorize`, `authorize_target` and `authorize_scope`, handed no carrier, and
@@ -1614,8 +1624,9 @@ Four limits hold:
   a transport queues the call before the step has been asked, and the caller is
   not refused at the queue. On a django-spec-mcp tool that runs as a task, the
   caller is handed the task first and the step runs when the worker replays the
-  call. A step asking there leaves the task waiting for input, and one raising
-  `NotPermitted` fails it.
+  call. A step asking there leaves the task waiting for input only where the client can
+  be asked, and otherwise the task ends with that refusal as its result; one
+  raising `NotPermitted` fails it.
 
 ## Answering every refusal
 

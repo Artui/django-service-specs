@@ -498,6 +498,72 @@ class TestDeclaration:
             ServiceSpec(service=a_row, permissions=OPEN, instance_selector_spec=nested)
 
 
+def update_of(*, instance: Any) -> Any:
+    return instance
+
+
+def a_service_with_a_target(**fields: Any) -> ServiceSpec:
+    return ServiceSpec(
+        service=update_of,
+        permissions=OPEN,
+        instance_selector_spec=read_by_view(permissions=None),
+        atomic=False,
+        **fields,
+    )
+
+
+class TestAGrantDoesNotBindTheScope:
+    def test_a_target_checked_grant_with_a_target_and_no_seeds_is_refused(self) -> None:
+        build = Counting()
+        spec = a_service_with_a_target(context_arguments=building(build))
+        found = resolve_target(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+        assert not isinstance(found, DispatchResult)
+        target, grant = found
+        other = {"group": 8, "id": 4}
+        with pytest.raises(TypeError, match=r"\.seeds"):
+            dispatch(spec, principal=CALLER, arguments=other, target=target, grant=grant)
+        assert len(build.asked) == 1
+
+    async def test_adispatch_refuses_it_too(self) -> None:
+        build = Counting()
+        spec = a_service_with_a_target(context_arguments=building(build))
+        found = resolve_target(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+        assert not isinstance(found, DispatchResult)
+        target, grant = found
+        other = {"group": 8, "id": 4}
+        with pytest.raises(TypeError, match=r"\.seeds"):
+            await adispatch(spec, principal=CALLER, arguments=other, target=target, grant=grant)
+        assert len(build.asked) == 1
+
+    async def test_each_other_shape_of_the_call_is_allowed(self) -> None:
+        spec = a_service_with_a_target(context_arguments=building())
+        by_id = SelectorSpec(
+            kind=SelectorKind.RETRIEVE,
+            selector=a_row,
+            reads=Parameters.of(Parameter("row", "integer")),
+            permissions=None,
+        )
+        plain = ServiceSpec(
+            service=update_of, permissions=OPEN, atomic=False, instance_selector_spec=by_id
+        )
+        found = resolve_target(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+        assert not isinstance(found, DispatchResult)
+        target, grant = found
+        call = {"principal": CALLER, "arguments": CONTEXT_ARGUMENTS, "target": target}
+        unchecked = replace(grant, target_checked=False)
+        assert dispatch(spec, grant=unchecked, **call).value == {"row": 4}
+        assert (await adispatch(spec, grant=unchecked, **call)).value == {"row": 4}
+        carried = {"seeds": found.seeds, "call_context": found.seeds.call_context}
+        assert dispatch(spec, grant=grant, **carried, **call).value == {"row": 4}
+        assert dispatch(spec, **call).value == {"row": 4}
+        looked_up = {"principal": CALLER, "arguments": CONTEXT_ARGUMENTS, "grant": grant}
+        assert dispatch(spec, **looked_up).value == {"row": 4}
+        mine = resolve_target(plain, principal=CALLER, arguments={"row": 4})
+        assert not isinstance(mine, DispatchResult)
+        sent = {"principal": CALLER, "arguments": {"row": 4}, "target": mine[0], "grant": mine[1]}
+        assert dispatch(plain, **sent).value == {"row": 4}
+
+
 class TestTheValidator:
     def test_bind_arguments_hands_it_the_built_context(self) -> None:
         validator = AskedWith()

@@ -16,9 +16,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   check is asked. `check_call`'s and `resolve_target`'s `.seeds` carry the
   answer, so a call admitted and then run asks it once. For a new spec, `reads`
   stays the first choice. On such a spec `unmet_operation_affordance` skips a
-  condition naming `view`, `request` or `call_context`, and `resolve_seeds`, and
+  condition naming anything but `user` or `progress`, and `resolve_seeds`, and
   `authorize` and its siblings handed no carrier, raise `TypeError` rather than
-  ask a check with no context. A spec without the field is dispatched as before.
+  ask a check with no context. A grant covers the spec and the principal, not the
+  scope, so `dispatch` and `adispatch` refuse a `target_checked` grant handed with
+  `target` and no `seeds` on such a spec as a `TypeError`: hand on the prelude's
+  `.seeds`. `bind_arguments` without `pool_seeds` refuses a deactivated principal
+  before it asks `build`. A spec without the field is dispatched as before.
+
+### Fixed
+
+- **A check wrapped by a decorator that names its positional parameters
+  differently is no longer read as opting into them.** With `functools.wraps`, a
+  wrapper's receiver and positional names that differ from the wrapped method's
+  counted as keywords the check wanted, so a check reading nothing was handed
+  names it never declared, and on a spec with `context_arguments` `authorize` raised
+  `TypeError` for it. Positional parameters, the receiver included, are never an
+  opt-in, whatever each layer calls them.
 
 ### Documentation
 

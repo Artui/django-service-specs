@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import functools
 import inspect
 from typing import Any
 
@@ -10,8 +11,10 @@ from django.core.exceptions import ImproperlyConfigured
 from django_service_specs.authorization.all_of import AllOf
 from django_service_specs.authorization.any_of import AnyOf
 from django_service_specs.authorization.not_permitted import NotPermitted
+from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
 from django_service_specs.authorization.unrestricted import Unrestricted
+from django_service_specs.authorization.utils import QUESTIONS, declared_keywords
 from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.authorize import authorize
 from django_service_specs.dispatch.call_seeds import CallSeeds
@@ -546,6 +549,47 @@ def test_it_refuses_to_ask_a_check_with_no_context() -> None:
         with pytest.raises(TypeError, match=r"authorize\(\) was asked .* context_arguments"):
             authorize(spec, CALLER, arguments={}, call_context=context)
     assert check.asked == []
+
+
+def _renamed(method: Any) -> Any:
+    @functools.wraps(method)
+    def forwarded(this: Any, who: Any, what: Any, *args: Any, **kwargs: Any) -> Any:
+        return method(this, who, what, *args, **kwargs)
+
+    return forwarded
+
+
+class _Quiet(PermissionCheck):
+    @_renamed
+    def has_permission(self, principal: Any, spec: Any) -> bool:
+        return True
+
+    @_renamed
+    def has_object_permission(self, principal: Any, spec: Any, target: Any) -> bool:
+        return True
+
+    @_renamed
+    def has_scope_permission(self, principal: Any, spec: Any, scope: Any) -> bool:
+        return True
+
+
+class _Looking(PermissionCheck):
+    @_renamed
+    def has_permission(self, principal: Any, spec: Any, *, view: Any) -> bool:
+        return True
+
+
+def test_a_wrapper_naming_its_positionals_otherwise_is_not_asked_for_a_context() -> None:
+    spec = read_by_view(permissions=(_Quiet(),), context_arguments=building())
+    authorize(spec, CALLER, arguments={})
+    for question in QUESTIONS:
+        assert declared_keywords(_Quiet(), question[0], positional=question[1]) == frozenset()
+
+
+def test_a_wrapped_check_that_names_view_is_still_refused_with_no_context() -> None:
+    spec = read_by_view(permissions=(_Looking(),), context_arguments=building())
+    with pytest.raises(TypeError, match=r"authorize\(\) was asked .* context_arguments"):
+        authorize(spec, CALLER, arguments={})
 
 
 def test_it_asks_a_check_on_the_context_a_carrier_holds() -> None:

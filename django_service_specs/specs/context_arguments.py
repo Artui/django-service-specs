@@ -78,6 +78,11 @@ class ContextArguments:
     ``build`` is asked once per call. A transport that admits a call and then
     runs it hands on ``check_call``'s ``.seeds``, which carries the answer. A
     task worker dispatches afresh and asks again, since access may be gone.
+    **A prelude's grant travels with its** ``.seeds`` on such a spec: the grant
+    covers the spec and the principal, not the scope these arguments build, so
+    ``dispatch`` and ``adispatch`` refuse a ``target_checked`` grant handed with
+    ``target`` and no ``seeds`` as a ``TypeError``, before ``build`` is asked
+    (test_a_target_checked_grant_with_a_target_and_no_seeds_is_refused).
     Listing or describing a spec never asks it.
 
     What ``build`` raises is the spec's own refusal: ``NotPermitted`` as it is,
