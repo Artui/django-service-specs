@@ -337,6 +337,26 @@ several, keeps an opted-in check opted in, while a narrower layer anywhere in
 the chain, or `**kwargs` with nothing beneath that asked, is handed nothing.
 A callable with no signature to read, such as a builtin behind
 `functools.partial`, is asked as a check that never opted in.
+
+**A wrapped rule is handed a value for certain only when it takes it
+keyword-only.** This matters where a check's method wraps a rule that lives
+elsewhere, such as another object's bound method or a plain function:
+
+```python
+--8<--
+docs/examples/dispatching.py:wrapped_rule
+--8<--
+```
+
+The `*` before `arguments` is what makes it certain. Without it, `arguments`
+is also a position, and the wrapper's `self` puts its positions one off the
+rule's: `arguments` is taken for one the call already fills, and is not
+handed. With a default, the rule then runs without the value and nothing says
+so. The same goes for `view`, a seed, or anything else a check opts into by
+name, on all three methods. A wrapper that passes a value of its own by the
+same name should name that keyword itself, so that it does not forward the
+call's.
+
 `arguments` is `None` where a transport calls `authorize()` without
 `arguments=`, and a check that needs them decides for itself what that means:
 the example above refuses. A [`many`](declaring.md#many-rows-in-one-call)

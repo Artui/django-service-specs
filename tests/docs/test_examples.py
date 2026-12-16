@@ -451,6 +451,13 @@ class TestDispatching:
         with pytest.raises(NotPermitted, match="That note is locked."):
             authorize(dispatching.lockable_note_spec, ada)
 
+    def test_a_wrapped_rule_taking_arguments_keyword_only_is_handed_them(self, ada: Any) -> None:
+        note = Note.objects.create(owner=ada, title="Mine")
+        spec = dispatching.shared_lock_note_spec
+        assert dispatch(spec, principal=ada, arguments={"pk": note.pk}).value == note
+        with pytest.raises(NotPermitted):
+            dispatch(spec, principal=ada, arguments={"pk": 7})
+
     def test_combined_checks_admit_the_owner_or_staff_and_never_the_suspended(
         self, ada: Any, bob: Any
     ) -> None:

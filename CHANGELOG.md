@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   output's projection then applies, or the whole object is sent. Without the new keywords
   every schema and payload is what it was.
 
+### Documentation
+
+- **A permission check that wraps a rule from elsewhere should take its values
+  keyword-only.** Where a check's method wraps another object's bound method or a plain
+  function with `functools.wraps`, a value such as `view`, `arguments` or a seed that the
+  rule takes by position may not be handed to it: with a default, the rule runs without it
+  and nothing says so. The dispatching page shows the safe form. No check is asked any
+  differently than in 0.44.0.
+
 ## [0.44.0] — 2026-12-15
 
 ### Added
