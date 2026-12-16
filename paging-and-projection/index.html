@@ -1732,6 +1732,34 @@ applies a projection to an item schema, or to an array of them, and
 <a class="autorefs autorefs-internal" title="project_payload" href="../reference/#django_service_specs.output.project_payload.project_payload"><code>project_payload</code></a>
 applies it to a presented value. Both return their input unchanged for an
 empty projection, and neither modifies what it is given.</p>
+<p><code>project_payload</code> and
+<a class="autorefs autorefs-internal" title="spoken_choices" href="../reference/#django_service_specs.output.spoken_choices.spoken_choices"><code>spoken_choices</code></a>
+read rows out of a tuple as they do out of a list, and answer with a list. A
+row that is itself a named tuple, such as one from <code>values_list(named=True)</code>,
+comes back as an object keyed by its field names, as the schema describes it,
+without its hidden fields. It is taken for a row when the projection knows at
+least one of its fields: a marked one, a nested one, or one whose choices have
+displays. A named tuple with none of those, such as a <code>Page(rows, total)</code>, comes
+back as a list, with the rows inside it projected.</p>
+<p>A page can be taken for a row: <code>Page(items, total)</code> holding orders that have a
+nested <code>items</code> of their own. So inside a named tuple, a field the nested output
+does not mark is also dropped where the outer output hides that name, and
+formatted where the outer output formats it, since a formatter can be a mask. A
+formatter that declares <code>raw_on_request=True</code> is not applied this way. A real
+row pays for this where a nested field shares its name with such an outer field:
+it is dropped though the schema lists it, or sent formatted though the schema
+gives its plain type, which a client that validates may reject. To avoid that,
+mark the field in the nested output, or return the row as a dict.</p>
+<p>A formatter reached this way is not covered: it is handed its value as it is,
+hidden fields included, as it is when the page is a dict. That is the orders'
+own formatter on <code>items</code>, which gets the page's orders, and a formatter the
+nested <code>items</code> declares on one of its fields, which gets that field of an order.
+One that counts shows nothing; one that writes out its whole input, <code>str</code> say,
+sends what the orders hide. Name a page's field differently from every field
+its rows mark or nest, and none of this applies.</p>
+<p>A named tuple row is an object once projected, so <code>spoken_choices</code> on that
+result reads it as one: what a field the projection does not know holds keeps
+its stored values, where a row inside it would have been spoken in a list.</p>
 
 
 

@@ -13991,8 +13991,25 @@ so the two cannot disagree:</p>
 back to a tool whose input takes the same choices; the display travels in
 the schema, as each value's <code>title</code>.</p>
 <p>A tuple of objects is projected as a list of them is, and comes back as a
-list. Any other payload that is not an object is returned as it is, and so
-is every key the projection has nothing to say about, including
+list. A named tuple with a field the projection knows, one marked, nested or
+with labelled choices, is a row: it comes back as an object keyed by field
+name, and what a field the projection does not know holds is projected as
+the row is, so rows inside it lose their hidden fields too. A named tuple
+with no such field, a page of rows say, is projected as a list.</p>
+<p>A page whose field shares its name with a nested output of its rows reads
+as a row. So inside a named tuple, a field a nested output does not mark is
+also dropped where the outer output hides that name, and formatted where the
+outer output formats it, unless that formatter declares <code>raw_on_request</code>.
+The cost is a real row's nested field of the same name: it is dropped
+though the schema lists it, or sent formatted though the schema gives its
+plain type, which a client that validates may reject. To avoid that, mark
+the field in the nested output, or return the row as a dict. A
+formatter reached this way, the outer output's on the shared field or a
+nested output's on a field of its own, is handed its value as it is, as it
+is for a dict, so one that writes out its whole input writes out what the
+page's rows hide.</p>
+<p>Any other payload that is not an object is returned as it is, and so is
+every key of an object the projection has nothing to say about, including
 one a transport added beside the declared fields.</p>
 <p>Apply this where a payload becomes an agent's <strong>answer</strong>, not where it
 feeds the next step of a chain, which still needs the handles. Never
@@ -14027,8 +14044,12 @@ tool accepts.</p>
 reach. A value with no display, one since removed from the choices among
 them, is left as it is, and an array of choices is spoken member by member.
 A <code>HANDLE</code> keeps its value, being another tool's input, and so does a
-formatted field, whose formatter has already decided what it shows. A
-payload that is neither an object nor a list of them is returned as it is.
+formatted field, whose formatter has already decided what it shows. A tuple
+is read as <code>project_payload</code> reads one: as a list, or a named tuple with a
+field the projection knows as an object. <code>project_payload</code> has already made
+such a row an object, and what a field the projection does not know holds in
+an object is left as it is. Any other payload that is not an object is
+returned as it is.
 Never modifies <code>payload</code>.</p>
 
 
@@ -14883,8 +14904,11 @@ reaches the presenter alone, and a <code>fields</code> selection there leaves ke
 out, which nothing in the presenter's declaration can say for every value
 a caller may send. So the item lists no <code>required</code> at any depth, wherever
 it sits, while the <code>affordances</code> object dispatch adds to each row and the
-paging envelope keep theirs. A spec declaring none is described with the
-<code>required</code> its presenter's <code>always_present</code> states.</p>
+paging envelope keep theirs. A <code>oneOf</code> a presenter writes inside an
+<code>anyOf</code> or <code>allOf</code> of its own is left whole, since its entries may
+differ by what they require alone, and two that match refuse the value. A
+spec declaring none is described with the <code>required</code> its presenter's
+<code>always_present</code> states.</p>
 
 
     </div>
