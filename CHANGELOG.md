@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] — 2026-12-16
+
+### Changed
+
+- **A named tuple row is sent as an object, not an array.** `project_payload` returned a named
+  tuple as a list of its values. One with a field the projection knows (marked, nested, or with
+  labelled choices) now comes back keyed by its field names, as the output schema describes it.
+  A named tuple with no such field, such as a `Page(rows, total)`, is still a list, and an
+  empty projection still returns the payload untouched. A page such as
+  `Page(items, total)` cannot be told from a row with a nested `items`, so inside a named tuple
+  a field the nested output does not mark is also dropped where the outer output hides that
+  name, and formatted where the outer output formats it, unless the formatter declares
+  `raw_on_request=True`. 0.45.0 does this too. A real row's nested field of the same name is
+  therefore dropped though the schema lists it, or sent formatted though the schema gives its
+  plain type, which a client that validates may reject. To avoid that, mark the field in the
+  nested output, or return the row as a dict. A formatter reached this way is not covered: the
+  rows' own on the shared field, or the nested output's on a field of its own, is handed its
+  value with the hidden fields in it, as it already was for a dict, so one that writes out its
+  whole input now sends them.
+- **`spoken_choices` on a projected named tuple reads an object.** Rows held in a field the
+  projection does not know, or a page taken for a row, kept their place in a list in 0.45.0 and
+  were spoken; in the object they now come back in, they keep their stored values.
+
+### Fixed
+
+- **A hidden field of a named tuple row no longer reaches the answer.** The list of values
+  included the hidden ones, at the top level, in a list and in a nested output.
+- **A tuple of rows gets its display names.** `spoken_choices` looked for rows inside a list
+  alone, so a tuple of them, or a named tuple row, kept its stored values.
+- **A formatted field whose schema holds only keywords outside JSON Schema no longer
+  refuses the null the tool sends.** A property schema of
+  `{"x-a": 1}`, or a `json_schema_extra` that adds one to an `any` field, was annotated
+  `{"type": "string"}` once formatted, so a client validating the answer against the output
+  schema rejected a correct `null`; `{}` and `{"description": "d"}` already gave
+  `["string", "null"]`. A keyword JSON Schema does not define says nothing about the value,
+  so it no longer stops a null. Every keyword the drafts define that says something about
+  a value (`$ref`, `allOf`, `not`, `format`, `type` and the rest, with the older spellings)
+  still does, and `{"x-a": 1, "type": "string"}` still refuses the null.
+- **The output schema of a spec declaring `shapes` lists no `required` inside an `anyOf` or an
+  `allOf`.** `spec_output_schema` says such an item lists none at any depth, but one stated by a
+  formatter stayed in the formatted side under `raw_values=True`, and so did one a presenter
+  wrote in an `anyOf` or `allOf` of its own. A `oneOf` inside one of those is left whole, since
+  what its entries require may be all that tells them apart.
+
+### Documentation
+
+- **Before making a wrapped rule's values keyword-only, name them in any wrapper that supplies
+  its own.** 0.45.0 advised the keyword-only form without this order. A wrapper passing
+  `{"view": own, **kwargs}` to a rule that takes `view` by position is not handed the call's
+  `view`; once the rule takes it keyword-only it is, the call's value replaces its own, and a
+  caller it refused can be admitted. The dispatching page gives the order and an example, and
+  says that naming the value in a wrapper that only passes it on does not replace the
+  keyword-only form. No check is asked any differently than in 0.45.0.
+
 ## [0.45.0] — 2026-12-16
 
 ### Added
@@ -3272,7 +3326,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.45.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.46.0...HEAD
+[0.46.0]: https://github.com/Artui/django-service-specs/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/Artui/django-service-specs/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/django-service-specs/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/django-service-specs/compare/v0.43.0...v0.43.1

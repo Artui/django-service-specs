@@ -353,9 +353,26 @@ is also a position, and the wrapper's `self` puts its positions one off the
 rule's: `arguments` is taken for one the call already fills, and is not
 handed. With a default, the rule then runs without the value and nothing says
 so. The same goes for `view`, a seed, or anything else a check opts into by
-name, on all three methods. A wrapper that passes a value of its own by the
-same name should name that keyword itself, so that it does not forward the
-call's.
+name, on all three methods. Naming the value in the wrapper and passing it on
+does not replace the `*` in the rule: the wrapper may then be handed nothing
+to pass on.
+
+**A wrapper with a value of its own names the keyword first, before its rule
+takes it keyword-only.** This one always asks about the note it was built
+with, whatever the call names:
+
+```python
+--8<--
+docs/examples/dispatching.py:wrapped_rule_own_value
+--8<--
+```
+
+The order matters. A wrapper that does not name the keyword, and passes
+`**{"arguments": own, **handed}`, uses its own value only while the call's is
+withheld. Adding the `*` to the rule hands it the call's, which replaces its
+own, and a caller it refused can be admitted. Passing `arguments=own` beside
+`**handed` raises a `TypeError` instead. Once the wrapper names the keyword,
+the call's value stops there, and the rule can change safely.
 
 `arguments` is `None` where a transport calls `authorize()` without
 `arguments=`, and a check that needs them decides for itself what that means:

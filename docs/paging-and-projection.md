@@ -511,3 +511,35 @@ applies a projection to an item schema, or to an array of them, and
 [`project_payload`][django_service_specs.output.project_payload.project_payload]
 applies it to a presented value. Both return their input unchanged for an
 empty projection, and neither modifies what it is given.
+
+`project_payload` and
+[`spoken_choices`][django_service_specs.output.spoken_choices.spoken_choices]
+read rows out of a tuple as they do out of a list, and answer with a list. A
+row that is itself a named tuple, such as one from `values_list(named=True)`,
+comes back as an object keyed by its field names, as the schema describes it,
+without its hidden fields. It is taken for a row when the projection knows at
+least one of its fields: a marked one, a nested one, or one whose choices have
+displays. A named tuple with none of those, such as a `Page(rows, total)`, comes
+back as a list, with the rows inside it projected.
+
+A page can be taken for a row: `Page(items, total)` holding orders that have a
+nested `items` of their own. So inside a named tuple, a field the nested output
+does not mark is also dropped where the outer output hides that name, and
+formatted where the outer output formats it, since a formatter can be a mask. A
+formatter that declares `raw_on_request=True` is not applied this way. A real
+row pays for this where a nested field shares its name with such an outer field:
+it is dropped though the schema lists it, or sent formatted though the schema
+gives its plain type, which a client that validates may reject. To avoid that,
+mark the field in the nested output, or return the row as a dict.
+
+A formatter reached this way is not covered: it is handed its value as it is,
+hidden fields included, as it is when the page is a dict. That is the orders'
+own formatter on `items`, which gets the page's orders, and a formatter the
+nested `items` declares on one of its fields, which gets that field of an order.
+One that counts shows nothing; one that writes out its whole input, `str` say,
+sends what the orders hide. Name a page's field differently from every field
+its rows mark or nest, and none of this applies.
+
+A named tuple row is an object once projected, so `spoken_choices` on that
+result reads it as one: what a field the projection does not know holds keeps
+its stored values, where a row inside it would have been spoken in a list.

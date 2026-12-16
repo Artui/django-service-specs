@@ -458,6 +458,18 @@ class TestDispatching:
         with pytest.raises(NotPermitted):
             dispatch(spec, principal=ada, arguments={"pk": 7})
 
+    @pytest.mark.parametrize(("own", "admitted"), [(7, False), (8, True)])
+    def test_a_wrapper_naming_the_keyword_decides_by_its_own_value(
+        self, ada: Any, own: int, admitted: bool
+    ) -> None:
+        spec = ServiceSpec(service=lambda: None, permissions=[dispatching.UnlessLocked(own)])
+        for called in (7, 8):
+            if admitted:
+                authorize(spec, ada, arguments={"pk": called})
+            else:
+                with pytest.raises(NotPermitted):
+                    authorize(spec, ada, arguments={"pk": called})
+
     def test_combined_checks_admit_the_owner_or_staff_and_never_the_suspended(
         self, ada: Any, bob: Any
     ) -> None:

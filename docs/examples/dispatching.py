@@ -145,6 +145,21 @@ shared_lock_note_spec = lockable_note_spec.derive(permissions=[IsSignedIn(), Pas
 # --8<-- [end:wrapped_rule]
 
 
+# --8<-- [start:wrapped_rule_own_value]
+class UnlessLocked(PermissionCheck):
+    def __init__(self, pk: int) -> None:
+        self.pk = pk
+
+    @functools.wraps(locks.allow)
+    def has_permission(
+        self, *asked: Any, arguments: Mapping[str, Any] | None = None, **handed: Any
+    ) -> bool:
+        return locks.allow(*asked, arguments={"pk": self.pk}, **handed)
+
+
+# --8<-- [end:wrapped_rule_own_value]
+
+
 # --8<-- [start:combinators]
 class OwnsTheNote(PermissionCheck):
     def has_permission(self, principal: Any, spec: Any) -> bool:
