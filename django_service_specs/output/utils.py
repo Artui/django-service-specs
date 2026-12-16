@@ -28,8 +28,10 @@ def named_row(payload: Any, projection: AudienceProjection) -> dict[str, Any] | 
     if not isinstance(payload, tuple):
         return None
     names = getattr(payload, "_fields", ())
-    known = {*projection.fields, *projection.nested, *projection.choice_labels}
-    return None if known.isdisjoint(names) else dict(zip(names, payload, strict=True))
+    known = (projection.fields, projection.nested, projection.choice_labels)
+    if not any(name in declared for declared in known for name in names):
+        return None
+    return dict(zip(names, payload, strict=True))
 
 
 def within_outer(child: AudienceProjection, outer: AudienceProjection) -> AudienceProjection:

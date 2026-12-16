@@ -158,3 +158,19 @@ def test_rows_in_a_tuple_and_named_tuple_rows_are_spoken(
     payload: Any, projection: AudienceProjection, spoken: Any
 ) -> None:
     assert speak(payload, projection) == spoken
+
+
+def test_what_an_unknown_key_of_an_object_holds_is_not_spoken() -> None:
+    payload = {"meta": {"token": "t"}}
+
+    assert speak(payload, SPEAKS_TOKEN) == payload
+
+
+def test_a_projected_named_tuple_is_spoken_as_the_object_it_became() -> None:
+    projected = project_payload(Thread(7, "t", [{"token": "t"}]), SPEAKS_TOKEN)
+
+    assert speak(projected, SPEAKS_TOKEN) == {
+        "id": 7,
+        "token": "Token",
+        "replies": [{"token": "t"}],
+    }

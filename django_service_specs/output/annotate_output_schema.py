@@ -71,7 +71,7 @@ _VALUE_KEYWORDS: Final = frozenset(
         "uniqueItems",
     ]
 )
-"""The keywords that say something about a value: JSON Schema's own, bar its annotations.
+"""The keywords that stop a formatted field admitting a null: JSON Schema's, less annotations.
 
 The union of what the meta-schemas of drafts 3, 4, 6, 7, 2019-09 and 2020-12 define, the
 older spellings (``disallow``, ``extends``, ``divisibleBy``, ``id``) with them, less the
@@ -79,9 +79,13 @@ annotations (``title``, ``description``, ``examples``, ``default``, ``$comment``
 ``deprecated``, ``readOnly``, ``writeOnly``), which describe a field and constrain nothing.
 A schema with none of these - an ``any`` field is described so, and an extension such as
 ``x-a`` or ``nullable`` is no part of JSON Schema - admits every value, the null with it.
-Anything else, a ``$ref``, an ``allOf``, a ``not``, a ``format`` or a shape, says something
-about the value, and only ``_admits_null``'s other spellings decide whether a null is among
-it. Each is held by test_a_standard_keyword_beside_an_extension_still_states_the_value, and
+Anything else, a ``$ref``, an ``allOf``, a ``not``, a ``format`` or a shape, is taken to say
+something about the value, and only ``_admits_null``'s other spellings decide whether a null is
+among it. That includes a few that constrain nothing alone, the identifiers and definitions
+(``$id``, ``$schema``, ``$anchor``, ``$defs``) and the content keywords (``contentEncoding``)
+among them: a schema carrying one was written to describe a value, so it is read as refusing a
+null it does not state. Each is held by
+test_a_standard_keyword_beside_an_extension_still_states_the_value, and
 the boundary by test_a_keyword_outside_json_schema_states_nothing_about_the_value and
 test_a_schema_stating_its_value_another_way_admits_no_null.
 """

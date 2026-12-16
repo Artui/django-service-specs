@@ -20,9 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `raw_on_request=True`. 0.45.0 does this too. A real row's nested field of the same name is
   therefore dropped though the schema lists it, or sent formatted though the schema gives its
   plain type, which a client that validates may reject. To avoid that, mark the field in the
-  nested output, or return the row as a dict. One case is not covered: where the rows format
-  the shared field itself, that formatter is handed the page's rows with their hidden fields,
-  as it already was for a dict, so one that writes out its whole input now sends them.
+  nested output, or return the row as a dict. A formatter
+  reached this way is not covered: the rows' own on the shared field, or the nested output's on
+  a field of its own, is handed its value with the hidden fields in it, as it already was for a
+  dict, so one that writes out its whole input now sends them.
+- **`spoken_choices` on a projected named tuple reads an object.** Rows held in a field the
+  projection does not know, or a page taken for a row, kept their place in a list in 0.45.0 and
+  were spoken; in the object they now come back in, they keep their stored values.
 
 ### Fixed
 

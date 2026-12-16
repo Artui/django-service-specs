@@ -7,6 +7,9 @@ from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.utils import named_row, within_outer
 from django_service_specs.types.field_audience import FieldAudience
 
+_Merged = dict[tuple[int, str], AudienceProjection]
+"""Nested projections merged with their outer one, by the outer one's ``id`` and the field."""
+
 
 def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     """Drop plumbing and format values, at any depth.
@@ -45,10 +48,11 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     The cost is a real row's nested field of the same name: it is dropped
     though the schema lists it, or sent formatted though the schema gives its
     plain type, which a client that validates may reject. To avoid that, mark
-    the field in the nested output, or return the row as a dict. Where the
-    outer output formats the shared field itself, its formatter is handed the
-    page's rows as they are, as it is for a dict, so one that writes out its
-    whole input writes out their hidden fields.
+    the field in the nested output, or return the row as a dict. A
+    formatter reached this way, the outer output's on the shared field or a
+    nested output's on a field of its own, is handed its value as it is, as it
+    is for a dict, so one that writes out its whole input writes out what the
+    page's rows hide.
 
     Any other payload that is not an object is returned as it is, and so is
     every key of an object the projection has nothing to say about, including
@@ -60,14 +64,14 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     """
     if projection.is_empty():
         return payload
-    return _project(payload, projection)
+    return _project(payload, projection, {})
 
 
-def _project(payload: Any, projection: AudienceProjection) -> Any:
+def _project(payload: Any, projection: AudienceProjection, merged: _Merged) -> Any:
     # Declared beats derived, deliberately, not by whichever branch is reached first.
     row = named_row(payload, projection)
     if row is None and isinstance(payload, (list, tuple)):
-        return [_project(item, projection) for item in payload]
+        return [_project(item, projection, merged) for item in payload]
     if row is None and not isinstance(payload, Mapping):
         return payload
     projected: dict[str, Any] = {}
@@ -80,8 +84,10 @@ def _project(payload: Any, projection: AudienceProjection) -> Any:
         if formatter is not None:
             projected[key] = formatter.apply(value)
         elif child is not None:
-            shaped_by = child if row is None else within_outer(child, projection)
-            projected[key] = _project(value, shaped_by)
+            if row is not None:
+                at = (id(projection), key)
+                child = merged[at] = merged.get(at) or within_outer(child, projection)
+            projected[key] = _project(value, child, merged)
         else:
-            projected[key] = value if row is None else _project(value, projection)
+            projected[key] = value if row is None else _project(value, projection, merged)
     return projected

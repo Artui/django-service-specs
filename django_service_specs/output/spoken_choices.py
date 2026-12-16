@@ -24,8 +24,10 @@ def spoken_choices(payload: Any, projection: AudienceProjection) -> Any:
     A ``HANDLE`` keeps its value, being another tool's input, and so does a
     formatted field, whose formatter has already decided what it shows. A tuple
     is read as ``project_payload`` reads one: as a list, or a named tuple with a
-    field the projection knows as an object. Any other payload that is not an
-    object is returned as it is.
+    field the projection knows as an object. ``project_payload`` has already made
+    such a row an object, and what a field the projection does not know holds in
+    an object is left as it is. Any other payload that is not an object is
+    returned as it is.
     Never modifies ``payload``.
     """
     if projection.is_empty():
