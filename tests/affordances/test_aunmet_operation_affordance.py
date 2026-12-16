@@ -21,9 +21,15 @@ from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.selector_kind import SelectorKind
-from tests.affordances.utils import count_hops, language_reason
+from tests.affordances.utils import (
+    SCOPE_IS_SEVEN,
+    SCOPE_SEEDS,
+    count_hops,
+    language_reason,
+    serve,
+)
 from tests.dispatch.utils import OPEN as OPEN_PERMISSIONS
-from tests.dispatch.utils import make_user, notes_of
+from tests.dispatch.utils import building, make_user, notes_of
 from tests.dispatch_app.models import Note
 from tests.specs.utils import Foreign
 
@@ -203,3 +209,20 @@ async def test_a_lazy_reason_is_text_in_the_language_active_at_the_call() -> Non
         answer = await aunmet_operation_affordance(spec, _pool(), reserved=RESERVED_POOL_SEEDS)
     assert answer is not None
     assert (type(answer.reason), answer.reason) == (str, "fr")
+
+
+async def test_a_condition_on_a_context_no_arguments_built_is_skipped_here_too() -> None:
+    of_view = Affordance(code="scoped", reason="No.", when=lambda *, view: view is not None)
+    spec = ServiceSpec(service=print, affordances=[of_view])
+    for declared, expected in ((spec, of_view), (spec.derive(context_arguments=building()), None)):
+        answer = await aunmet_operation_affordance(declared, _pool(), reserved=RESERVED_POOL_SEEDS)
+        assert answer is expected
+
+
+async def test_a_condition_naming_a_seed_is_skipped_here_too() -> None:
+    spec = ServiceSpec(service=serve, affordances=[SCOPE_IS_SEVEN])
+    pool = base_pool(user=None, seeds=SCOPE_SEEDS, call_context={})
+    reserved = SCOPE_SEEDS.reserved
+    assert await aunmet_operation_affordance(spec, pool, reserved=reserved) is SCOPE_IS_SEVEN
+    copy = spec.derive(context_arguments=building())
+    assert await aunmet_operation_affordance(copy, pool, reserved=reserved) is None

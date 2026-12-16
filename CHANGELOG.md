@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
 - **A call can ask for values without their formatting, where the formatter allows it.** An
   amount sent as `$9.99` reads well and cannot be added. `ValueFormatter(raw_on_request=True)`,
   which `ValueFormatter.timestamp()`, `ValueFormatter.duration()` and
@@ -23,9 +24,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   output's projection then applies, or the whole object is sent. Without the new keywords
   every schema and payload is what it was.
 
+## [0.44.0] — 2026-12-15
+
+### Added
+
+- **`ContextArguments`, and `context_arguments` on `ServiceSpec` and
+  `SelectorSpec`**: arguments that build a call's context, for a spec whose
+  provider or check reads its scope off a view. Dispatch takes them off the
+  call, asks `build`, and adds its answer to that call's own context before any
+  check is asked. `check_call`'s and `resolve_target`'s `.seeds` carry the
+  answer, so a call admitted and then run asks it once. For a new spec, `reads`
+  stays the first choice. On such a spec `unmet_operation_affordance` skips a
+  condition naming anything but `user` or `progress`, and `resolve_seeds`, and
+  `authorize` and its siblings handed no carrier, raise `TypeError` rather than
+  ask a check with no context. A grant covers the spec and the principal, not the
+  scope, so `dispatch` and `adispatch` refuse a `target_checked` grant handed with
+  `target` and no `seeds` on such a spec as a `TypeError`: hand on the prelude's
+  `.seeds`. `bind_arguments` without `pool_seeds` refuses a deactivated principal
+  before it asks `build`. A spec without the field is dispatched as before.
+
+### Fixed
+
+- **A check wrapped by a decorator that names its positional parameters
+  differently is no longer read as opting into them.** With `functools.wraps`, a
+  wrapper's receiver and positional names that differ from the wrapped method's
+  counted as keywords the check wanted, so a check reading nothing was handed
+  names it never declared, and on a spec with `context_arguments` `authorize` raised
+  `TypeError` for it. Positional parameters, the receiver included, are never an
+  opt-in, whatever each layer calls them.
+
 ### Documentation
 
 - The README says which transport to start with, and lists django-spec-tasks among them.
+- **Dispatching has a recipe for stopping a call**: a copy of a spec that adds a
+  precondition and the read it asks for, such as a confirmation, without touching
+  the shared spec. It states where preconditions run, and four limits: the read
+  must be declared, an argument is not proof, it does not show that a person
+  approved, and a transport that queues the call runs the step in its worker.
 
 ## [0.43.1] — 2026-12-14
 
@@ -3219,7 +3254,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.43.1...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/Artui/django-service-specs/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/django-service-specs/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/Artui/django-service-specs/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/Artui/django-service-specs/compare/v0.41.0...v0.42.0

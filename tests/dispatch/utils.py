@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from types import SimpleNamespace
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -14,6 +15,7 @@ from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.parameters.non_field_errors import NON_FIELD_ERRORS
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.affordance import Affordance
@@ -489,3 +491,80 @@ class Tenancy:
     def one_value(self) -> bool:
         """Whether the seed resolved once and every stage was handed that very object."""
         return len(self.resolved) == 1 and all(value is self.resolved[0] for _, value in self.seen)
+
+
+CALLER = SimpleNamespace(pk=1, is_active=True)
+
+
+def a_view(**kwargs: Any) -> Any:
+    return SimpleNamespace(kwargs=kwargs)
+
+
+def building(build: Any = None, *parameters: Parameter) -> Any:
+    """``group`` required and ``id`` too, building a view holding both, unless told otherwise."""
+    return ContextArguments(
+        parameters=Parameters.of(
+            *(
+                parameters
+                or (
+                    Parameter("group", "integer", required=True),
+                    Parameter("id", "integer", required=True),
+                )
+            )
+        ),
+        build=build or (lambda *, arguments: {"view": a_view(**arguments)}),
+    )
+
+
+class Viewing(PermissionCheck):
+    """Admits group 7 alone, read off the view; records every question's keywords."""
+
+    def __init__(self) -> None:
+        self.asked: list[tuple[str, Any, dict[str, Any] | None]] = []
+
+    def _ask(self, question: str, view: Any, arguments: Mapping[str, Any] | None) -> bool:
+        self.asked.append((question, view.kwargs, None if arguments is None else dict(arguments)))
+        return bool(view.kwargs["group"] == 7)
+
+    def has_permission(self, principal: Any, spec: Any, *, view: Any, arguments: Any) -> bool:
+        return self._ask("has_permission", view, arguments)
+
+    def has_object_permission(
+        self, principal: Any, spec: Any, target: Any, *, view: Any, arguments: Any
+    ) -> bool:
+        return self._ask("has_object_permission", view, arguments)
+
+    def has_scope_permission(
+        self, principal: Any, spec: Any, scope: Any, *, view: Any, arguments: Any
+    ) -> bool:
+        return self._ask("has_scope_permission", view, arguments)
+
+
+def scoped_by_view(*, view: Any) -> dict[str, Any]:
+    return {"row": view.kwargs["id"]}
+
+
+def a_row(*, row: int) -> dict[str, int]:
+    return {"row": row}
+
+
+def read_by_view(**fields: Any) -> SelectorSpec:
+    """A read whose provider reads its row off the view."""
+    declared: dict[str, Any] = {
+        "kind": SelectorKind.RETRIEVE,
+        "selector": a_row,
+        "kwargs": scoped_by_view,
+        "permissions": OPEN,
+        **fields,
+    }
+    return SelectorSpec(**declared)
+
+
+CONTEXT_ARGUMENTS = {"group": 7, "id": 4}
+
+
+def raising(error: BaseException) -> Callable[..., Any]:
+    def build(*, arguments: Any) -> Any:
+        raise error
+
+    return build

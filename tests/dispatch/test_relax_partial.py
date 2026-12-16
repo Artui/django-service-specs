@@ -12,6 +12,7 @@ from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.schema.spec_input_schema import spec_input_schema
 from django_service_specs.specs.service_spec import ServiceSpec
+from tests.dispatch.utils import building
 
 FIELDS = Parameters.of(Parameter("fields", "array", items="string", required=True))
 
@@ -43,3 +44,9 @@ def test_dispatch_refuses_a_partial_call_that_omits_a_required_shape() -> None:
     with pytest.raises(InvalidArguments) as refused:
         dispatch(_partial_with_a_required_shape(), principal=AnonymousUser(), arguments={})
     assert set(refused.value.detail) == {"fields"}
+
+
+def test_a_partial_spec_keeps_them_required() -> None:
+    spec = _partial_with_a_required_shape().derive(context_arguments=building())
+    relaxed = {param.name: param.required for param in relax_partial(spec, spec.parameters())}
+    assert relaxed == {"group": True, "id": True, "fields": True, "title": False}

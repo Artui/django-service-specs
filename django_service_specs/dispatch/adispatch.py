@@ -16,12 +16,14 @@ from django_service_specs.dispatch.utils import (
     NOT_FOUND,
     SELECTOR_SOURCE,
     CheckKeywords,
+    ContextNotFound,
     Overlay,
     Prepared,
     conclude_selector,
     finish_service,
     open_call,
     prepare_service,
+    refuse_scopeless_grant,
     refuse_seeds,
     refuse_target,
     reraise_unless_retrieve,
@@ -127,7 +129,10 @@ async def adispatch(
     ``call_context`` is ``dispatch``'s: the transport's dict, handed to every
     stage that declares it as the same object, on every path and across
     every hop; with none, one fresh dict for the call, made here on entry, so
-    the stages of each hop share it.
+    the stages of each hop share it. For a spec declaring
+    ``context_arguments`` it is the call's own dict, as in ``dispatch``, and
+    ``build`` runs inside the hop, never on the loop
+    (test_calls_sharing_a_context_never_see_each_other_s_scope).
 
     ``seeds`` is ``dispatch``'s, handed on with the grant from ``check_call``,
     ``resolve_target`` or ``authorize`` (after ``resolve_seeds``) and taken
@@ -143,8 +148,9 @@ async def adispatch(
 
     Raises:
         TypeError: both or neither of ``principal`` and ``principal_id``;
-            ``target`` or ``seeds`` where ``dispatch`` refuses it, or ``seeds``
-            with ``principal_id``.
+            ``target`` or ``seeds`` where ``dispatch`` refuses it, including a
+            ``target_checked`` grant with ``target`` and no ``seeds`` on a spec
+            declaring ``context_arguments``, or ``seeds`` with ``principal_id``.
         PrincipalUnavailable: ``principal_id`` names no principal who may act,
             or ``principal`` is deactivated.
         InvalidArguments, NotPermitted, ImproperlyConfigured: as ``dispatch``.
@@ -154,6 +160,7 @@ async def adispatch(
         raise TypeError("adispatch() takes exactly one of principal= and principal_id=.")
     spec = kernel_spec(spec)
     refuse_target(spec, target)
+    refuse_scopeless_grant(spec, grant, seeds, target)
     refuse_seeds(seeds, grant, principal_id=principal_id)
     overlay = Overlay(dict(extra_kwargs or {}))
     if call_context is None:
@@ -375,21 +382,24 @@ async def _await_selector(
     seeds: CallSeeds | None,
 ) -> DispatchResult:
     """An ``async def`` selector spec: steps one and two, the await, then shaping and step four."""
-    who, granted, pool, served, kwargs, checked, keywords = await sync_to_async(
-        _open_selector, thread_sensitive=True
-    )(
-        spec,
-        principal,
-        principal_id,
-        arguments,
-        grant,
-        pool_seeds,
-        unknown_arguments,
-        progress,
-        overlay,
-        call_context,
-        seeds,
-    )
+    try:
+        who, granted, pool, served, kwargs, checked, keywords = await sync_to_async(
+            _open_selector, thread_sensitive=True
+        )(
+            spec,
+            principal,
+            principal_id,
+            arguments,
+            grant,
+            pool_seeds,
+            unknown_arguments,
+            progress,
+            overlay,
+            call_context,
+            seeds,
+        )
+    except ContextNotFound:
+        return NOT_FOUND
     try:
         raw = await spec.selector(**kwargs)
     except (ObjectDoesNotExist, Http404) as error:

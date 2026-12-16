@@ -160,6 +160,7 @@ from django_service_specs.services.service_not_found import ServiceNotFound
 from django_service_specs.services.service_validation_error import ServiceValidationError
 from django_service_specs.services.update_service import UpdateService
 from django_service_specs.specs.check_permissions import check_permissions
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.route_captures import route_captures
 from django_service_specs.specs.selector_spec import SelectorSpec
@@ -238,6 +239,7 @@ __all__ = [
     "ChildSpec",
     "CodedMessage",
     "CreateService",
+    "ContextArguments",
     "DataclassPresenter",
     "DataclassValidator",
     "DeleteService",

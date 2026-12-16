@@ -4,10 +4,15 @@ from typing import Any
 
 import pytest
 
+from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
+from django_service_specs.parameters.parameters import Parameter, Parameters
+from django_service_specs.schema.spec_caller_input_schema import spec_caller_input_schema
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.types.value_formatter import ValueFormatter
+from tests.dispatch.utils import CALLER, a_view, read_by_view
 
 
 def offering() -> AudienceProjection:
@@ -63,3 +68,24 @@ def test_anything_else_is_refused_at_its_name(value: Any) -> None:
 
     assert refused.value.detail == {"raw_values": ["Expected a boolean."]}
     assert refused.value.detail["raw_values"][0].code == "invalid"
+
+
+def test_a_context_argument_of_that_name_reaches_build_only_where_it_is_not_offered() -> None:
+    built: list[dict[str, Any]] = []
+
+    def build(*, arguments: dict[str, Any]) -> dict[str, Any]:
+        built.append(dict(arguments))
+        return {"view": a_view(id=arguments["id"])}
+
+    parameters = Parameters.of(
+        Parameter("id", "integer", required=True), Parameter("raw_values", "boolean")
+    )
+    spec = read_by_view(context_arguments=ContextArguments(parameters=parameters, build=build))
+    sent = {"id": 4, "raw_values": True}
+
+    for projection in (AudienceProjection(), offering()):
+        remaining, _ = split(sent, projection)
+        assert dispatch(spec, principal=CALLER, arguments=remaining).value == {"row": 4}
+
+    assert built == [sent, {"id": 4}]
+    assert "raw_values" in spec_caller_input_schema(spec)["properties"]

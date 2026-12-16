@@ -503,7 +503,8 @@ sync-only: an `async def` one is refused when the spec is built.
   the affordances and before the service, outside its transaction. What the
   first to raise raises reaches the caller as it is. One answering with a
   coroutine or an async generator is refused with `ImproperlyConfigured`
-  rather than read as a pass.
+  rather than read as a pass. [Stopping a call](dispatching.md#stopping-a-call)
+  adds one to a copy of a shared spec.
 - **`progress_reporter`** returns a
   [`ProgressReporter`][django_service_specs.types.progress_reporter.ProgressReporter]
   the run reports to beside the transport's - a task record, an audit trail -
@@ -1080,6 +1081,54 @@ whether or not the spec declares any. A single value, such as a retrieve's,
 still goes through `presented`; the example's `presented` hands it to
 `presented_rows` as a batch of one, with the call's context, so both render
 the same fields.
+
+## A spec that reads its scope off a view
+
+**For a new spec, declare the scope as `reads`.** A provider, a selector and a
+permission check are handed a read by name on every route, and none of them
+needs a view. This section is for a spec already written against one:
+
+```python
+--8<--
+docs/examples/context_arguments.py:spec
+--8<--
+```
+
+Served by a view, it lists the group its URL names. Off HTTP there is no view,
+so `scope` reads `None.kwargs` and no argument can name the group.
+`context_arguments`, on a `ServiceSpec` and a `SelectorSpec`, takes the scope as
+arguments and builds the view from them. Give it to a copy, and keep the
+original on the HTTP route:
+
+```python
+--8<--
+docs/examples/context_arguments.py:copy
+--8<--
+```
+
+[`ContextArguments`][django_service_specs.specs.context_arguments.ContextArguments]
+has two fields. `parameters` are listed in the caller's schema as the spec's
+own, ahead of the others, and no provider relaxes a required one. `build` is
+handed, by name, the `user`, these `arguments` and the transport's
+`call_context`, and returns the entries to add to
+[this call's context](dispatching.md#arguments-that-build-the-context). The
+arguments stop there: no check, provider, selector, Validator or service is
+handed one.
+
+**Scope the lookup in `build` to the caller.** `build` runs before the spec's
+class-level permission check and before a transport's rate limit, so a caller
+no check has admitted reaches it. One that looks a row up among all rows, and
+answers differently for a missing one, tells that caller which rows exist.
+`group_view` looks among `user.groups`, so a group the caller is not in and one
+that does not exist are the same not-found answer.
+
+A name is refused when the copy is built if dispatch or the call holds it (a
+pool seed, `request`, `view`, `action`) or if the spec takes a read, a shape or
+a `many` list by it. A Validator's field of the name is refused when the
+parameters are assembled, and a name a mount registers as a seed by
+[`check_seeds`](dispatching.md#checking-a-spec-where-it-is-registered) and at
+dispatch. A nested selector declaring `context_arguments` is refused: they
+belong on the spec that is dispatched.
 
 ## A variant of a spec
 
