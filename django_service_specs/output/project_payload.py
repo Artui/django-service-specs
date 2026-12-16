@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django_service_specs.output.audience_projection import AudienceProjection
-from django_service_specs.output.utils import hiding_outer, named_row
+from django_service_specs.output.utils import named_row, within_outer
 from django_service_specs.types.field_audience import FieldAudience
 
 
@@ -39,10 +39,13 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     with no such field, a page of rows say, is projected as a list.
 
     A page whose field shares its name with a nested output of its rows reads
-    as a row, so inside a named tuple a nested output also hides what the outer
-    one hides. The cost is a real row's nested field: one sharing its name with
-    a hidden outer field is dropped, though the schema lists it. To keep it,
-    mark it in the nested output, or return the row as a dict.
+    as a row. So inside a named tuple, a field a nested output does not mark is
+    also dropped where the outer output hides that name, and formatted where the
+    outer output formats it, unless that formatter declares ``raw_on_request``.
+    The cost is a real row's nested field of the same name: it is dropped
+    though the schema lists it, or sent formatted though the schema gives its
+    plain type, which a client that validates may reject. To avoid that, mark
+    the field in the nested output, or return the row as a dict.
 
     Any other payload that is not an object is returned as it is, and so is
     every key of an object the projection has nothing to say about, including
@@ -74,7 +77,7 @@ def _project(payload: Any, projection: AudienceProjection) -> Any:
         if formatter is not None:
             projected[key] = formatter.apply(value)
         elif child is not None:
-            shaped_by = child if row is None else hiding_outer(child, projection)
+            shaped_by = child if row is None else within_outer(child, projection)
             projected[key] = _project(value, shaped_by)
         else:
             projected[key] = value if row is None else _project(value, projection)

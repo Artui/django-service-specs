@@ -523,8 +523,11 @@ displays. A named tuple with none of those, such as a `Page(rows, total)`, comes
 back as a list, with the rows inside it projected.
 
 A page can be taken for a row: `Page(items, total)` holding orders that have a
-nested `items` of their own. So inside a named tuple a nested output also hides
-what the outer one hides, unless it marks that field itself. A real row pays for
-this where a nested field shares its name with a hidden outer field: it is
-dropped, though the schema lists it. To keep it, mark the field in the nested
-output, or return the row as a dict.
+nested `items` of their own. So inside a named tuple, a field the nested output
+does not mark is also dropped where the outer output hides that name, and
+formatted where the outer output formats it, since a formatter can be a mask. A
+formatter that declares `raw_on_request=True` is not applied this way. A real
+row pays for this where a nested field shares its name with such an outer field:
+it is dropped though the schema lists it, or sent formatted though the schema
+gives its plain type, which a client that validates may reject. To avoid that,
+mark the field in the nested output, or return the row as a dict.

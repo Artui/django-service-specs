@@ -32,11 +32,19 @@ def named_row(payload: Any, projection: AudienceProjection) -> dict[str, Any] | 
     return None if known.isdisjoint(names) else dict(zip(names, payload, strict=True))
 
 
-def hiding_outer(child: AudienceProjection, outer: AudienceProjection) -> AudienceProjection:
-    """``child``, also hiding at every depth what ``outer`` hides and ``child`` does not mark."""
-    hidden = {name: m for name, m in outer.fields.items() if m.audience is FieldAudience.HIDDEN}
+def within_outer(child: AudienceProjection, outer: AudienceProjection) -> AudienceProjection:
+    """``child``, with what ``outer`` hides or may mask in every field ``child`` does not mark."""
+    concealed = {name: marking for name, marking in outer.fields.items() if _conceals(outer, name)}
     nested = {
-        name: hiding_outer(child.nested.get(name, AudienceProjection()), inner)
+        name: within_outer(child.nested.get(name, AudienceProjection()), inner)
         for name, inner in outer.nested.items()
     }
-    return replace(child, fields={**hidden, **child.fields}, nested={**child.nested, **nested})
+    return replace(child, fields={**concealed, **child.fields}, nested={**child.nested, **nested})
+
+
+def _conceals(projection: AudienceProjection, name: str) -> bool:
+    """Whether ``name`` is hidden, or formatted with no leave to show the value raw."""
+    formatter = projection.formatter(name)
+    return projection.audience(name) is FieldAudience.HIDDEN or (
+        formatter is not None and not formatter.raw_on_request
+    )

@@ -231,3 +231,23 @@ def test_a_nested_field_named_like_a_hidden_outer_one_is_kept_where_it_is_marked
     assert project_payload(Thread(7, "x", [payload]), projection) == {"id": 7, "replies": [reply]}
     as_dict = {"id": 7, "token": "x", "replies": [payload]}
     assert project_payload(as_dict, projection) == {"id": 7, "replies": [payload]}
+
+
+@pytest.mark.parametrize(
+    ("raw_on_request", "child", "sent"),
+    [
+        pytest.param(False, {}, "****", id="a-possible-mask-is-kept"),
+        pytest.param(True, {}, "t", id="one-that-may-show-raw-is-not-carried"),
+        pytest.param(False, {"token": FieldMarking.handle()}, "t", id="the-nested-mark-wins"),
+    ],
+)
+def test_a_page_taken_for_a_row_keeps_its_rows_masks(
+    raw_on_request: bool, child: dict[str, FieldMarking], sent: str
+) -> None:
+    mask = ValueFormatter(lambda _: "****", "string", raw_on_request=raw_on_request)
+    projection = AudienceProjection(
+        fields={"token": FieldMarking.formatted(mask)}, nested={"rows": AudienceProjection(child)}
+    )
+    projected = project_payload(Page([{"id": 1, "token": "t"}], 1), projection)
+
+    assert projected == {"rows": [{"id": 1, "token": sent}], "total": 1}
