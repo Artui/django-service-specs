@@ -711,17 +711,37 @@ class TestRawValues:
         }
         assert "'required'" not in repr(schema)
 
-    def test_a_formatters_own_required_is_stripped_from_a_shaped_item(self) -> None:
+    @pytest.mark.parametrize("raw_values", [False, True])
+    def test_a_formatters_own_required_is_stripped_from_a_shaped_item(
+        self, raw_values: bool
+    ) -> None:
         spec = retrieve(presenter=InvoicePresenter(), shapes=FIELDS)
         declared = audience_projection_for_spec(spec)
-        stated = FieldMarking.formatted(ValueFormatter(str, "string", {"required": ["x"]}))
+        stated = FieldMarking.formatted(
+            ValueFormatter(str, "string", {"required": ["x"]}, raw_on_request=True)
+        )
         projection = replace(declared, fields={**declared.fields, "customer": stated})
 
-        schema = spec_output_schema(spec, projection=projection)
+        schema = spec_output_schema(spec, projection=projection, raw_values=raw_values)
 
         assert schema is not None
-        assert schema["properties"]["customer"]["type"] == "string"
+        customer = schema["properties"]["customer"]
+        assert (customer["anyOf"][0] if raw_values else customer)["type"] == "string"
         assert "'required'" not in repr(schema)
+
+    def test_an_any_of_a_shaped_presenter_wrote_requires_nothing_either(self) -> None:
+        class Either(Presenter):
+            def output(self) -> Output:
+                extra = {"anyOf": [{"type": "object", "required": ["a"]}, True]}
+                return Output((OutputField("value", "any", json_schema_extra=extra),))
+
+            def present(self, value: Any) -> Any:
+                return {"value": value}
+
+        schema = spec_output_schema(retrieve(presenter=Either(), shapes=FIELDS))
+
+        assert schema is not None
+        assert schema["properties"]["value"]["anyOf"] == [{"type": "object"}, True]
 
     def test_it_lands_on_a_pages_items(self) -> None:
         from tests.output.raw_values import RawInvoicePresenter

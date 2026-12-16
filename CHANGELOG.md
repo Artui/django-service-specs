@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so it no longer stops a null. Every keyword the drafts define that says something about
   a value (`$ref`, `allOf`, `not`, `format`, `type` and the rest, with the older spellings)
   still does, and `{"x-a": 1, "type": "string"}` still refuses the null.
+- **The output schema of a spec declaring `shapes` lists no `required` inside an `anyOf`.**
+  `spec_output_schema` says such an item lists none at any depth, but one stated by a formatter
+  stayed in the formatted side under `raw_values=True`, and so did one a presenter wrote in an
+  `anyOf` of its own.
 
 ### Documentation
 
