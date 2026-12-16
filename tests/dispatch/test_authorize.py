@@ -664,6 +664,55 @@ def test_a_wrapper_naming_the_view_itself_decides_on_its_own() -> None:
         authorize(spec, CALLER, seeds={"view": "open"})
 
 
+def _naming_with_its_own(rule: Any, own: str) -> PermissionCheck:
+    class Check(PermissionCheck):
+        @functools.wraps(rule)
+        def has_permission(self, *asked: Any, view: Any = None, **handed: Any) -> bool:
+            return rule(*asked, view=own, **handed)
+
+    return Check()
+
+
+def _naming_and_passing_on(rule: Any) -> PermissionCheck:
+    class Check(PermissionCheck):
+        @functools.wraps(rule)
+        def has_permission(self, *asked: Any, view: Any = None, **handed: Any) -> bool:
+            return rule(*asked, view=view, **handed)
+
+    return Check()
+
+
+@pytest.mark.parametrize("rule", [_Rule().by_position, _Rule().by_keyword])
+@pytest.mark.parametrize(("own", "called"), [("shut", "open"), ("open", "shut")])
+def test_a_wrapper_naming_the_view_decides_on_its_own_however_its_rule_takes_it(
+    rule: Any, own: str, called: str
+) -> None:
+    spec = _spec([_naming_with_its_own(rule, own)])
+    if own == "open":
+        authorize(spec, CALLER, seeds={"view": called})
+    else:
+        with pytest.raises(NotPermitted):
+            authorize(spec, CALLER, seeds={"view": called})
+
+
+def test_a_wrapper_passing_on_a_view_it_names_is_not_handed_it_for_a_positional_rule() -> None:
+    authorize(_spec([_naming_and_passing_on(_Rule().by_keyword)]), CALLER, seeds={"view": "open"})
+    with pytest.raises(NotPermitted):
+        authorize(
+            _spec([_naming_and_passing_on(_Rule().by_position)]), CALLER, seeds={"view": "open"}
+        )
+
+
+def test_a_rule_made_keyword_only_under_a_wrapper_that_does_not_name_the_view() -> None:
+    """The order the dispatching page warns about: the call's view replaces the wrapper's."""
+    rule = _Rule().by_keyword
+    unless = _wrapping(rule, lambda _, *asked, **handed: rule(*asked, **{"view": "shut", **handed}))
+    authorize(unless, CALLER, seeds={"view": "open"})
+    beside = _wrapping(rule, lambda _, *asked, **handed: rule(*asked, view="shut", **handed))
+    with pytest.raises(TypeError, match="multiple values"):
+        authorize(beside, CALLER, seeds={"view": "open"})
+
+
 def test_a_wrapper_handing_its_rule_the_check_itself_is_not_handed_the_view_too() -> None:
     rule = _Rule().handed_the_check
     spec = _wrapping(rule, lambda check, *asked, **handed: rule(check, *asked, **handed))

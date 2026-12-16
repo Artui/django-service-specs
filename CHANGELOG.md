@@ -40,6 +40,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a value (`$ref`, `allOf`, `not`, `format`, `type` and the rest, with the older spellings)
   still does, and `{"x-a": 1, "type": "string"}` still refuses the null.
 
+### Documentation
+
+- **Before making a wrapped rule's values keyword-only, name them in any wrapper that supplies
+  its own.** 0.45.0 advised the keyword-only form without this order. A wrapper passing
+  `{"view": own, **kwargs}` to a rule that takes `view` by position is not handed the call's
+  `view`; once the rule takes it keyword-only it is, the call's value replaces its own, and a
+  caller it refused can be admitted. The dispatching page gives the order and an example, and
+  says that naming the value in a wrapper that only passes it on does not replace the
+  keyword-only form. No check is asked any differently than in 0.45.0.
+
 ## [0.45.0] — 2026-12-16
 
 ### Added
