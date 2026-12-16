@@ -45,7 +45,10 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     The cost is a real row's nested field of the same name: it is dropped
     though the schema lists it, or sent formatted though the schema gives its
     plain type, which a client that validates may reject. To avoid that, mark
-    the field in the nested output, or return the row as a dict.
+    the field in the nested output, or return the row as a dict. Where the
+    outer output formats the shared field itself, its formatter is handed the
+    page's rows as they are, as it is for a dict, so one that writes out its
+    whole input writes out their hidden fields.
 
     Any other payload that is not an object is returned as it is, and so is
     every key of an object the projection has nothing to say about, including

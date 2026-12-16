@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `raw_on_request=True`. 0.45.0 does this too. A real row's nested field of the same name is
   therefore dropped though the schema lists it, or sent formatted though the schema gives its
   plain type, which a client that validates may reject. To avoid that, mark the field in the
-  nested output, or return the row as a dict.
+  nested output, or return the row as a dict. One case is not covered: where the rows format
+  the shared field itself, that formatter is handed the page's rows with their hidden fields,
+  as it already was for a dict, so one that writes out its whole input now sends them.
 
 ### Fixed
 

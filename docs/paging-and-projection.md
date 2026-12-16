@@ -531,3 +531,10 @@ row pays for this where a nested field shares its name with such an outer field:
 it is dropped though the schema lists it, or sent formatted though the schema
 gives its plain type, which a client that validates may reject. To avoid that,
 mark the field in the nested output, or return the row as a dict.
+
+One case is not covered. Where the rows format that shared field itself, a
+formatter on an order's `items` say, the page's `items` goes to that formatter
+as it is, hidden fields included, as it does when the page is a dict. A
+formatter that counts them shows nothing; one that writes out its whole input,
+`str` say, sends what the orders hide. Name a page's field differently from
+every field its rows mark or nest, and none of this applies.

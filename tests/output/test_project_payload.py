@@ -251,3 +251,13 @@ def test_a_page_taken_for_a_row_keeps_its_rows_masks(
     projected = project_payload(Page([{"id": 1, "token": "t"}], 1), projection)
 
     assert projected == {"rows": [{"id": 1, "token": sent}], "total": 1}
+
+
+@pytest.mark.parametrize("page", [Page([Note(1, "t")], 1), {"rows": [Note(1, "t")], "total": 1}])
+def test_a_formatter_on_a_pages_shared_field_is_handed_its_rows_as_they_are(page: Any) -> None:
+    written = ValueFormatter(lambda rows: rows[0].token, "string")
+    projection = AudienceProjection(
+        fields={"token": FieldMarking.hidden(), "rows": FieldMarking.formatted(written)}
+    )
+
+    assert project_payload(page, projection) == {"rows": "t", "total": 1}
