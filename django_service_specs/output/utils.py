@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from django_service_specs.output.audience_projection import AudienceProjection
+from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
 
 
@@ -28,3 +30,13 @@ def named_row(payload: Any, projection: AudienceProjection) -> dict[str, Any] | 
     names = getattr(payload, "_fields", ())
     known = {*projection.fields, *projection.nested, *projection.choice_labels}
     return None if known.isdisjoint(names) else dict(zip(names, payload, strict=True))
+
+
+def hiding_outer(child: AudienceProjection, outer: AudienceProjection) -> AudienceProjection:
+    """``child``, also hiding at every depth what ``outer`` hides and ``child`` does not mark."""
+    hidden = {name: m for name, m in outer.fields.items() if m.audience is FieldAudience.HIDDEN}
+    nested = {
+        name: hiding_outer(child.nested.get(name, AudienceProjection()), inner)
+        for name, inner in outer.nested.items()
+    }
+    return replace(child, fields={**hidden, **child.fields}, nested={**child.nested, **nested})

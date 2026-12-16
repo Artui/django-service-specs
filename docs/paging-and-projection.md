@@ -521,3 +521,10 @@ without its hidden fields. It is taken for a row when the projection knows at
 least one of its fields: a marked one, a nested one, or one whose choices have
 displays. A named tuple with none of those, such as a `Page(rows, total)`, comes
 back as a list, with the rows inside it projected.
+
+A page can be taken for a row: `Page(items, total)` holding orders that have a
+nested `items` of their own. So inside a named tuple a nested output also hides
+what the outer one hides, unless it marks that field itself. A real row pays for
+this where a nested field shares its name with a hidden outer field: it is
+dropped, though the schema lists it. To keep it, mark the field in the nested
+output, or return the row as a dict.

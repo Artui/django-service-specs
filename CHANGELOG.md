@@ -13,7 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tuple as a list of its values. One with a field the projection knows (marked, nested, or with
   labelled choices) now comes back keyed by its field names, as the output schema describes it.
   A named tuple with no such field, such as a `Page(rows, total)`, is still a list, and an
-  empty projection still returns the payload untouched.
+  empty projection still returns the payload untouched. Inside a named tuple, a nested output
+  also hides what the outer one hides, because a page such as `Page(items, total)` cannot be
+  told from a row with a nested `items`. So a nested field that shares its name with a hidden
+  outer field is dropped, as it was in 0.45.0, though the schema lists it. To keep it, mark it
+  in the nested output, or return the row as a dict.
 
 ### Fixed
 

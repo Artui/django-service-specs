@@ -193,3 +193,41 @@ def test_a_named_tuple_with_no_known_field_is_a_list_of_projected_rows(row: Any)
 @pytest.mark.parametrize("row", [{"id": 1, "token": "t"}, Note(1, "t")])
 def test_rows_in_an_unknown_field_of_a_named_tuple_row_lose_their_hidden_fields(row: Any) -> None:
     assert project_payload(Thread(7, "t", [row]), HIDES_TOKEN) == {"id": 7, "replies": [{"id": 1}]}
+
+
+@pytest.mark.parametrize(
+    ("value", "kept"),
+    [
+        ({"id": 1, "token": "t"}, {"id": 1}),
+        ({"id": 1, "by": {"token": "t", "key": "k"}}, {"id": 1, "by": {"token": "t"}}),
+    ],
+    ids=["its-own-hidden-field", "one-hidden-a-level-down"],
+)
+def test_a_page_taken_for_a_row_sends_nothing_its_rows_hide(value: Any, kept: Any) -> None:
+    by = AudienceProjection(fields={"key": FieldMarking.hidden()})
+    row = AudienceProjection(
+        fields={"token": FieldMarking.hidden()},
+        nested={"rows": AudienceProjection(fields={"sku": FieldMarking.hidden()}), "by": by},
+    )
+
+    assert project_payload(Page([value], 1), row) == {"rows": [kept], "total": 1}
+
+
+@pytest.mark.parametrize(
+    ("child", "reply"),
+    [
+        pytest.param({}, {"id": 1}, id="unmarked-is-dropped"),
+        pytest.param({"token": FieldMarking.handle()}, {"id": 1, "token": "t"}, id="marked"),
+    ],
+)
+def test_a_nested_field_named_like_a_hidden_outer_one_is_kept_where_it_is_marked(
+    child: dict[str, FieldMarking], reply: dict[str, Any]
+) -> None:
+    projection = AudienceProjection(
+        fields={"token": FieldMarking.hidden()}, nested={"replies": AudienceProjection(child)}
+    )
+    payload = {"id": 1, "token": "t"}
+
+    assert project_payload(Thread(7, "x", [payload]), projection) == {"id": 7, "replies": [reply]}
+    as_dict = {"id": 7, "token": "x", "replies": [payload]}
+    assert project_payload(as_dict, projection) == {"id": 7, "replies": [payload]}

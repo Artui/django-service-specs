@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django_service_specs.output.audience_projection import AudienceProjection
-from django_service_specs.output.utils import named_row
+from django_service_specs.output.utils import hiding_outer, named_row
 from django_service_specs.types.field_audience import FieldAudience
 
 
@@ -38,6 +38,12 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     the row is, so rows inside it lose their hidden fields too. A named tuple
     with no such field, a page of rows say, is projected as a list.
 
+    A page whose field shares its name with a nested output of its rows reads
+    as a row, so inside a named tuple a nested output also hides what the outer
+    one hides. The cost is a real row's nested field: one sharing its name with
+    a hidden outer field is dropped, though the schema lists it. To keep it,
+    mark it in the nested output, or return the row as a dict.
+
     Any other payload that is not an object is returned as it is, and so is
     every key of an object the projection has nothing to say about, including
     one a transport added beside the declared fields.
@@ -68,7 +74,8 @@ def _project(payload: Any, projection: AudienceProjection) -> Any:
         if formatter is not None:
             projected[key] = formatter.apply(value)
         elif child is not None:
-            projected[key] = _project(value, child)
+            shaped_by = child if row is None else hiding_outer(child, projection)
+            projected[key] = _project(value, shaped_by)
         else:
             projected[key] = value if row is None else _project(value, projection)
     return projected
