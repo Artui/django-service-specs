@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from django_service_specs.output.audience_projection import AudienceProjection
-from django_service_specs.output.utils import choice_display
+from django_service_specs.output.utils import choice_display, formatted_unit
 from django_service_specs.types.field_audience import FieldAudience
+from django_service_specs.types.raw_values_argument import RAW_VALUES_ARGUMENT
 from django_service_specs.types.value_formatter import ValueFormatter
 
 _ANNOTATIONS: Final = frozenset(
@@ -38,12 +39,17 @@ Both annotate the field rather than asserting anything about its value, so
 neither stops being true when the value is rendered differently.
 """
 
+_Sent = Literal["formatted", "either", "raw"]
+"""How a formatter that opted in is described: what it produces, that or the raw value, or the
+raw value alone, which is all there is beneath a field that is itself sent raw."""
+
 
 def annotate_output_schema(
     schema: dict[str, Any] | None,
     projection: AudienceProjection,
     *,
     handle_description: str | None = None,
+    raw_values: bool = False,
 ) -> dict[str, Any] | None:
     """Apply to a schema the projection
     [`project_payload`][django_service_specs.output.project_payload.project_payload] applies to the
@@ -90,6 +96,19 @@ def annotate_output_schema(
     not know which kind is reading. The transport that knows its audience
     supplies the sentence.
 
+    ``raw_values`` describes a tool that offers the argument of that name, in
+    one schema true for the calls that send it and the calls that do not. A
+    field whose formatter declares ``raw_on_request`` keeps its ``title`` and
+    ``description`` around an ``anyOf`` of two sides, what the formatter
+    produces and the value as
+    [`raw`][django_service_specs.output.audience_projection.AudienceProjection.raw]
+    sends it, and each side admits the null the field did. The raw side says
+    it is unformatted and, in the words of the formatter's own
+    ``description``, what the formatted value is, which is where its unit is
+    said. An object's raw side is its nested output as a raw call sends it:
+    every opted-in field in it raw, a hidden one absent and any other
+    formatter applied. Off by default, and nothing where no field opted in.
+
     Takes the **item** schema; an array's ``items`` are annotated and the
     array kept. A caller wrapping items in an envelope of its own annotates the
     item and wraps it afterwards, as
@@ -99,16 +118,20 @@ def annotate_output_schema(
     """
     if schema is None or projection.is_empty():
         return schema
-    return _annotate(schema, projection, handle_description)
+    sent: _Sent = "either" if raw_values else "formatted"
+    return _annotate(schema, projection, handle_description, sent)
 
 
 def _annotate(
-    schema: dict[str, Any], projection: AudienceProjection, handle_description: str | None
+    schema: dict[str, Any],
+    projection: AudienceProjection,
+    handle_description: str | None,
+    sent: _Sent,
 ) -> dict[str, Any]:
     # A list schema wraps the item schema: project the items and keep the array.
     items = schema.get("items")
     if isinstance(items, dict):
-        return {**schema, "items": _annotate(items, projection, handle_description)}
+        return {**schema, "items": _annotate(items, projection, handle_description, sent)}
     properties = schema.get("properties")
     if not isinstance(properties, dict):
         return schema
@@ -119,16 +142,23 @@ def _annotate(
             continue
         formatter = projection.formatter(name)
         child = projection.nested.get(name)
-        if formatter is not None:
+        offers_raw = formatter is not None and formatter.raw_on_request and sent != "formatted"
+        if formatter is not None and not offers_raw:
             resolved = _formatted_schema(subschema, formatter)
         else:
-            resolved = (
-                _annotate(subschema, child, handle_description) if child is not None else subschema
-            )
+            resolved = subschema
+            if child is not None:
+                below: _Sent = "raw" if offers_raw else sent
+                resolved = _annotate(subschema, child, handle_description, below)
             if name in projection.choice_labels:
                 resolved = _titled_schema(resolved, projection.choice_labels[name])
         description = _description(projection, name, audience, handle_description)
-        annotated[name] = {**resolved, "description": description} if description else resolved
+        if description:
+            resolved = {**resolved, "description": description}
+        if formatter is not None and offers_raw:
+            side = _raw_schema if sent == "raw" else _either_schema
+            resolved = side(resolved, formatter)
+        annotated[name] = resolved
     result: dict[str, Any] = {**schema, "properties": annotated}
     required = [name for name in schema.get("required", []) if name in annotated]
     if required:
@@ -149,6 +179,27 @@ def _formatted_schema(schema: dict[str, Any], formatter: ValueFormatter) -> dict
         if "enum" in formatted and None not in formatted["enum"]:
             formatted["enum"] = [*formatted["enum"], None]
     return formatted
+
+
+def _either_schema(schema: dict[str, Any], formatter: ValueFormatter) -> dict[str, Any]:
+    """A field's unformatted schema, widened to what its formatter produces."""
+    carried = {key: schema[key] for key in _CARRIED if key in schema}
+    value = {key: stated for key, stated in schema.items() if key not in _CARRIED}
+    return {
+        **carried,
+        "anyOf": [_formatted_schema(value, formatter), _raw_schema(value, formatter)],
+    }
+
+
+def _raw_schema(schema: dict[str, Any], formatter: ValueFormatter) -> dict[str, Any]:
+    """A field's unformatted schema, saying so after its own description, and its unit."""
+    sentences = [f"Unformatted, sent when {RAW_VALUES_ARGUMENT} is true."]
+    if schema.get("description"):
+        sentences.insert(0, f"{schema['description'].rstrip('.')}.")
+    unit = formatted_unit(formatter)
+    if unit:
+        sentences.append(f"Formatted: {unit}.")
+    return {**schema, "description": " ".join(sentences)}
 
 
 def _admits_null(schema: dict[str, Any]) -> bool:

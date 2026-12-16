@@ -23,6 +23,7 @@ def spec_output_schema(
     projection: AudienceProjection | None = None,
     handle_description: str | None = None,
     include_total: bool = False,
+    raw_values: bool = False,
 ) -> dict[str, Any] | None:
     """The JSON Schema of what [`present`][django_service_specs.dispatch.present.present] returns
     for ``spec``.
@@ -87,6 +88,13 @@ def spec_output_schema(
     marking declares none, and defaults to none: what a reader should do with
     an identifier depends on the reader, and the transport is what knows.
 
+    ``raw_values`` is for a tool that offers the argument of that name: each
+    field whose formatter declares ``raw_on_request`` is described as either
+    what the formatter produces or the raw value, so the one schema holds for
+    a call that asks and a call that does not, as
+    [`annotate_output_schema`][django_service_specs.output.annotate_output_schema.annotate_output_schema]
+    says. Off by default, and nothing without a ``projection``.
+
     **A spec declaring ``shapes`` promises no field of a row.** A shape
     reaches the presenter alone, and a ``fields`` selection there leaves keys
     out, which nothing in the presenter's declaration can say for every value
@@ -100,9 +108,15 @@ def spec_output_schema(
     if output is None:
         return None
     item: dict[str, Any] = output_schema(output)
+    if compiled.shapes:
+        # Again below: this reaches no ``anyOf``, and a formatter's schema may add its own.
+        item = _unrequired(item)
     if projection is not None:
         item = (
-            annotate_output_schema(item, projection, handle_description=handle_description) or item
+            annotate_output_schema(
+                item, projection, handle_description=handle_description, raw_values=raw_values
+            )
+            or item
         )
     if compiled.shapes:
         item = _unrequired(item)

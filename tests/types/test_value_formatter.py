@@ -237,3 +237,32 @@ class TestKind:
     def test_the_kind_is_part_of_equality(self) -> None:
         assert ValueFormatter(str, "string", kind="a") != ValueFormatter(str, "string", kind="b")
         assert ValueFormatter(str, "string", kind="a") == ValueFormatter(str, "string", kind="a")
+
+
+class TestRawOnRequest:
+    def test_no_formatter_opts_in_by_default(self) -> None:
+        formatters = [
+            ValueFormatter(str, "string"),
+            ValueFormatter.timestamp(),
+            ValueFormatter.duration(),
+        ]
+
+        assert [formatter.raw_on_request for formatter in formatters] == [False, False, False]
+
+    def test_each_constructor_opts_in_by_keyword(self) -> None:
+        formatters = [
+            ValueFormatter(str, "string", raw_on_request=True),
+            ValueFormatter.timestamp(raw_on_request=True),
+            ValueFormatter.duration(raw_on_request=True),
+        ]
+
+        assert [formatter.raw_on_request for formatter in formatters] == [True, True, True]
+
+    def test_the_constructors_take_it_by_keyword_alone(self) -> None:
+        with pytest.raises(TypeError):
+            ValueFormatter.timestamp("%d", True)  # ty: ignore[too-many-positional-arguments]
+        with pytest.raises(TypeError):
+            ValueFormatter.duration(True)  # ty: ignore[too-many-positional-arguments]
+
+    def test_it_is_the_last_field(self) -> None:
+        assert [field.name for field in dataclasses.fields(ValueFormatter)][-1] == "raw_on_request"

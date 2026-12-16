@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -116,6 +117,32 @@ lockable_note_spec = SelectorSpec(
 
 
 # --8<-- [end:arguments_channel]
+
+
+# --8<-- [start:wrapped_rule]
+class Locks:
+    def __init__(self, *locked: int) -> None:
+        self.locked = frozenset(locked)
+
+    def allow(
+        self, principal: Any, spec: Any, *, arguments: Mapping[str, Any] | None = None
+    ) -> bool:
+        return arguments is not None and arguments.get("pk") not in self.locked
+
+
+locks = Locks(7)
+
+
+class PassesLocks(PermissionCheck):
+    @functools.wraps(locks.allow)
+    def has_permission(self, *asked: Any, **handed: Any) -> bool:
+        return locks.allow(*asked, **handed)
+
+
+shared_lock_note_spec = lockable_note_spec.derive(permissions=[IsSignedIn(), PassesLocks()])
+
+
+# --8<-- [end:wrapped_rule]
 
 
 # --8<-- [start:combinators]

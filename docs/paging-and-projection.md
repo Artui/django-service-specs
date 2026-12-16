@@ -176,6 +176,95 @@ declaration:
   marking that declares both is honoured as the handle;
 - a null passes through it unformatted.
 
+## Asking for raw values
+
+Formatted text reads well and cannot be computed with: `"$9.99"` cannot be
+added, and `"01 May 1974"` sorts by its day. A transport can let one call ask
+for the values without their formatting, and only a formatter that opts in
+gives way. None does by default, `timestamp` and `duration` included, because
+a formatter can also mask.
+
+```python
+--8<--
+docs/examples/paging_and_projection.py:raw_declare
+--8<--
+```
+
+**Opting in says the formatter's input may be shown as it is**, not only the
+text it makes of it. `byline` writes an author's name, and its input is the
+whole author. With the formatter gone, the nested output's own projection
+applies, so `id`, hidden there, stays out; with nothing marked in `AuthorRow`,
+the whole object would be sent. Mark what must not be seen before opting in a
+formatter over an object.
+
+```python
+--8<--
+docs/examples/paging_and_projection.py:raw_call
+--8<--
+```
+
+[`split_raw_values`][django_service_specs.output.split_raw_values.split_raw_values]
+takes `raw_values`, the name in
+[`RAW_VALUES_ARGUMENT`][django_service_specs.types.raw_values_argument.RAW_VALUES_ARGUMENT],
+off the call and returns the projection to present it with. Left out, `null`
+or `false`, the call is formatted; `true` gives
+[`AudienceProjection.raw()`][django_service_specs.output.audience_projection.AudienceProjection.raw];
+anything else, `1` included, is refused as `InvalidArguments` before the spec
+runs. A call sending `true` is served:
+
+```json
+{
+  "title": "The Dispossessed",
+  "price": "9.99",
+  "published_on": "1974-05-01",
+  "status": "p.",
+  "author": {"name": "Ursula K. Le Guin"}
+}
+```
+
+`status` is still an initial, since `initial` did not opt in. The raw value is
+what the presenter returned: a decimal is its string, so a reader that adds it
+reads it as a number first.
+
+[`raw_values_schema`][django_service_specs.output.raw_values_schema.raw_values_schema]
+is the argument's own schema, for the tool's input. It names the fields the
+argument changes, by their path, with each formatter's `description`, so the
+`description` is where to say a unit:
+
+```json
+{
+  "type": "boolean",
+  "description": "Send true to add, average, sort or chart the fields below, or to bind a widget to them: this call then returns them without formatting. Leave it out to read them. Fields it changes: price (US dollars); published_on; author."
+}
+```
+
+It is `None` where no field opted in, or none that did can be reached: one
+under a hidden field, or under a formatter that did not opt in, is never
+shown. There `split_raw_values` returns what it was given, so a spec whose own
+parameter or
+[context argument](declaring.md#a-spec-that-reads-its-scope-off-a-view) is called
+`raw_values` receives it. On a tool that does offer the argument the caller's
+value never reaches the spec, nor its `build`, so a transport should refuse that
+name where it registers the tool, as it does `page` and `limit` on a paged one.
+
+`raw_values=True` on `spec_output_schema` describes both calls in one schema.
+Each opted-in field keeps its title and description around an `anyOf` of what
+the formatter produces and the raw value, whose side says the unit. This is
+`price`:
+
+```json
+{
+  "anyOf": [
+    {"type": "string", "description": "US dollars."},
+    {
+      "type": "string",
+      "format": "decimal",
+      "description": "Unformatted, sent when raw_values is true. Formatted: US dollars."
+    }
+  ]
+}
+```
+
 ## Roles for a display
 
 A display that lays a row out, a tool card drawing titled rows say, needs to know

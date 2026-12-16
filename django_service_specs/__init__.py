@@ -89,6 +89,8 @@ from django_service_specs.output.output import Output, OutputField
 from django_service_specs.output.presentation_context import PresentationContext
 from django_service_specs.output.presenter import Presenter
 from django_service_specs.output.project_payload import project_payload
+from django_service_specs.output.raw_values_schema import raw_values_schema
+from django_service_specs.output.split_raw_values import split_raw_values
 from django_service_specs.output.spoken_choices import spoken_choices
 from django_service_specs.parameters.check_arguments import check_arguments
 from django_service_specs.parameters.clean_held_to_their_columns import (
@@ -187,6 +189,7 @@ from django_service_specs.types.paging_arguments import PAGING_ARGUMENTS
 from django_service_specs.types.portable_name import PORTABLE_NAME
 from django_service_specs.types.progress_reporter import ProgressReporter
 from django_service_specs.types.provider_keys import ProviderKeys
+from django_service_specs.types.raw_values_argument import RAW_VALUES_ARGUMENT
 from django_service_specs.types.refusal_finding import RefusalFinding
 from django_service_specs.types.refusal_finding_kind import RefusalFindingKind
 from django_service_specs.types.relation_mode import RelationMode
@@ -217,6 +220,7 @@ __all__ = [
     "NON_FIELD_KEYS",
     "PAGING_ARGUMENTS",
     "PORTABLE_NAME",
+    "RAW_VALUES_ARGUMENT",
     "REFUSALS",
     "RESERVED_POOL_SEEDS",
     "TRANSPORT_KEY",
@@ -381,6 +385,7 @@ __all__ = [
     "project_payload",
     "provider_keys",
     "provider_reached",
+    "raw_values_schema",
     "refusal_messages",
     "register_row_error",
     "registered_fragment",
@@ -403,6 +408,7 @@ __all__ = [
     "spec_input_schema",
     "spec_output_schema",
     "spec_schema_fragment",
+    "split_raw_values",
     "spoken_choices",
     "string_lengths",
     "supplied_fields",

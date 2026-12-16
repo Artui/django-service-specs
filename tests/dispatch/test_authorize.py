@@ -606,3 +606,65 @@ def test_it_asks_a_check_on_the_context_a_carrier_holds() -> None:
 def test_a_grant_answers_before_a_missing_context_is_refused() -> None:
     spec = read_by_view(permissions=(Viewing(),), context_arguments=building())
     authorize(spec, CALLER, grant=Grant(spec, CALLER), arguments={})
+
+
+class _Rule:
+    """A rule kept outside the checks that wrap it, admitting only a view that is ``"open"``."""
+
+    def by_position(self, principal: Any, spec: Any, view: Any = None) -> bool:
+        return view == "open"
+
+    def by_keyword(self, principal: Any, spec: Any, *, view: Any = None) -> bool:
+        return view == "open"
+
+    def handed_the_check(self, check: Any, principal: Any, view: Any = None) -> bool:
+        return isinstance(check, PermissionCheck) and isinstance(view, SelectorSpec)
+
+
+def _wrapping(rule: Any, body: Any) -> SelectorSpec:
+    """A spec whose check wraps ``rule`` in ``body``, which is handed the check and the call."""
+
+    class Check(PermissionCheck):
+        @functools.wraps(rule)
+        def has_permission(self, *asked: Any, **handed: Any) -> bool:
+            return body(self, *asked, **handed)
+
+    return _spec([Check()])
+
+
+def _filling(how: str) -> Any:
+    rule = _Rule().by_position
+    return {
+        "unless handed one": lambda _, *asked, **handed: rule(*asked, **{"view": "shut", **handed}),
+        "by keyword": lambda _, *asked, **handed: rule(*asked, view="shut", **handed),
+        "by position": lambda _, *asked, **handed: rule(*asked, "shut", **handed),
+        "over any": lambda _, *asked, **handed: rule(*asked, **{**handed, "view": "shut"}),
+    }[how]
+
+
+@pytest.mark.parametrize("how", ["unless handed one", "by keyword", "by position", "over any"])
+def test_a_wrapper_refusing_by_a_view_of_its_own_still_refuses(how: str) -> None:
+    spec = _wrapping(_Rule().by_position, _filling(how))
+    with pytest.raises(NotPermitted):
+        authorize(spec, CALLER, seeds={"view": "open"})
+
+
+def test_a_wrapped_rule_taking_the_view_keyword_only_decides_on_it() -> None:
+    rule = _Rule().by_keyword
+    spec = _wrapping(rule, lambda _, *asked, **handed: rule(*asked, **handed))
+    authorize(spec, CALLER, seeds={"view": "open"})
+    with pytest.raises(NotPermitted):
+        authorize(spec, CALLER, seeds={"view": "shut"})
+
+
+def test_a_wrapper_naming_the_view_itself_decides_on_its_own() -> None:
+    rule = _Rule().by_keyword
+    spec = _wrapping(rule, lambda _, *asked, view=None, **handed: rule(*asked, view="shut"))
+    with pytest.raises(NotPermitted):
+        authorize(spec, CALLER, seeds={"view": "open"})
+
+
+def test_a_wrapper_handing_its_rule_the_check_itself_is_not_handed_the_view_too() -> None:
+    rule = _Rule().handed_the_check
+    spec = _wrapping(rule, lambda check, *asked, **handed: rule(check, *asked, **handed))
+    authorize(spec, CALLER, seeds={"view": "open"})

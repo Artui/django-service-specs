@@ -6,6 +6,7 @@ import pytest
 
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
+from django_service_specs.output.project_payload import project_payload
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
 
@@ -73,3 +74,120 @@ class TestFormatter:
 def test_a_projection_is_frozen() -> None:
     with pytest.raises(dataclasses.FrozenInstanceError):
         AudienceProjection().label = "title"  # type: ignore[misc]
+
+
+def opted() -> ValueFormatter:
+    return ValueFormatter(str, "string", raw_on_request=True)
+
+
+class TestRaw:
+    def test_an_opted_in_formatter_goes_and_the_rest_of_its_marking_stays(self) -> None:
+        projection = AudienceProjection(
+            fields={"net": FieldMarking(FieldAudience.LABEL, "The net.", opted())},
+            label="net",
+            choice_labels={"net": {"a": "A"}},
+        )
+
+        assert projection.raw() == AudienceProjection(
+            fields={"net": FieldMarking(FieldAudience.LABEL, "The net.")},
+            label="net",
+            choice_labels={"net": {"a": "A"}},
+        )
+
+    def test_a_nested_opted_in_formatter_goes(self) -> None:
+        child = AudienceProjection(fields={"net": FieldMarking.formatted(opted())})
+        projection = AudienceProjection(nested={"lines": child})
+
+        assert child.formatter("net") is not None
+        assert projection.raw().nested["lines"].formatter("net") is None
+
+    def test_a_masking_formatter_that_did_not_opt_in_stays(self) -> None:
+        from tests.output.raw_values import MASK, ROW, invoice_projection
+
+        raw = invoice_projection().raw()
+
+        assert raw.formatter("iban") is MASK
+        assert raw.nested["total"].formatter("iban") is MASK
+        assert project_payload(ROW, raw)["iban"] == "****5678"
+        assert project_payload(ROW, raw)["payer"] == "****'n'}"
+
+    def test_a_hidden_field_stays_absent(self) -> None:
+        from tests.output.raw_values import ROW, invoice_projection
+
+        payload = project_payload(ROW, invoice_projection().raw())
+
+        assert payload.keys() == ROW.keys() - {"token", "vault"}
+        assert "token" not in payload["total"]
+
+    def test_a_handle_is_unchanged(self) -> None:
+        from tests.output.raw_values import ROW, invoice_projection
+
+        projection = invoice_projection()
+
+        assert projection.raw().fields["ref"] is projection.fields["ref"]
+        assert project_payload(ROW, projection.raw())["ref"] == ROW["ref"]
+
+    def test_the_payload_is_each_modes_own(self) -> None:
+        from tests.output.raw_values import FORMATTED_ROW, RAW_ROW, ROW, invoice_projection
+
+        projection = invoice_projection()
+
+        assert project_payload(ROW, projection) == FORMATTED_ROW
+        assert project_payload(ROW, projection.raw()) == RAW_ROW
+
+    def test_it_offers_no_more_once_raw(self) -> None:
+        from tests.output.raw_values import invoice_projection
+
+        raw = invoice_projection().raw()
+
+        assert not raw.offers_raw_values()
+        assert raw.raw() is raw
+
+    def test_nothing_opted_in_changes_nothing(self) -> None:
+        projection = AudienceProjection(
+            fields={"amount": FieldMarking.formatted(MONEY), "id": FieldMarking.handle()},
+            nested={"lines": AudienceProjection(fields={"at": FieldMarking.timestamp()})},
+        )
+
+        assert projection.raw() is projection
+
+
+class TestOffersRawValues:
+    def test_a_field_that_opted_in_is_offered(self) -> None:
+        assert AudienceProjection(
+            fields={"net": FieldMarking.formatted(opted())}
+        ).offers_raw_values()
+
+    def test_a_nested_field_that_opted_in_is_offered(self) -> None:
+        child = AudienceProjection(fields={"net": FieldMarking.formatted(opted())})
+
+        assert AudienceProjection(nested={"lines": child}).offers_raw_values()
+
+    def test_a_formatter_that_did_not_opt_in_is_not(self) -> None:
+        projection = AudienceProjection(fields={"amount": FieldMarking.formatted(MONEY)})
+
+        assert not projection.offers_raw_values()
+
+    @pytest.mark.parametrize("audience", [FieldAudience.HIDDEN, FieldAudience.HANDLE])
+    def test_a_field_whose_formatter_never_shows_is_not(self, audience: FieldAudience) -> None:
+        projection = AudienceProjection(fields={"net": FieldMarking(audience, formatter=opted())})
+
+        assert not projection.offers_raw_values()
+
+    def test_a_field_under_a_hidden_field_is_not(self) -> None:
+        child = AudienceProjection(fields={"net": FieldMarking.formatted(opted())})
+        projection = AudienceProjection(
+            fields={"vault": FieldMarking.hidden()}, nested={"vault": child}
+        )
+
+        assert child.offers_raw_values()
+        assert not projection.offers_raw_values()
+
+    def test_a_field_under_a_formatter_that_did_not_opt_in_is_not(self) -> None:
+        child = AudienceProjection(fields={"net": FieldMarking.formatted(opted())})
+        projection = AudienceProjection(
+            fields={"payer": FieldMarking.formatted(MONEY)}, nested={"payer": child}
+        )
+
+        assert child.offers_raw_values()
+        assert not projection.offers_raw_values()

@@ -118,3 +118,17 @@ def test_a_file_result_passes_through_a_projection() -> None:
     result = FileResult(b"a,b", filename="a.csv")
 
     assert project_payload(result, invoice_projection()) is result
+
+
+@pytest.mark.parametrize("formatted", [False, True], ids=["unformatted", "asked-for-raw"])
+def test_a_hidden_field_in_a_tuple_of_rows_is_dropped(formatted: bool) -> None:
+    counted = ValueFormatter(lambda rows: f"{len(rows)} rows", "string", raw_on_request=True)
+    projection = AudienceProjection(
+        fields={"rows": FieldMarking.formatted(counted)} if formatted else {},
+        nested={"rows": AudienceProjection(fields={"token": FieldMarking.hidden()})},
+    )
+    payload = {"rows": ({"token": "t", "note": "n"},)}
+
+    assert project_payload(payload, projection.raw()) == {"rows": [{"note": "n"}]}
+    if formatted:
+        assert project_payload(payload, projection) == {"rows": "1 rows"}

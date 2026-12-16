@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] — 2026-12-16
+
+### Added
+
+- **A call can ask for values without their formatting, where the formatter allows it.** An
+  amount sent as `$9.99` reads well and cannot be added. `ValueFormatter(raw_on_request=True)`,
+  which `ValueFormatter.timestamp()`, `ValueFormatter.duration()` and
+  `FieldMarking.timestamp()` take by keyword, opts one formatter in; none opts in by
+  default, since a formatter can also mask. `AudienceProjection.raw()` is the projection
+  without the opted-in formatters, at every depth, and `offers_raw_values()` says whether
+  there is one. A transport offers the argument named by `RAW_VALUES_ARGUMENT`
+  (`raw_values`) under the schema `raw_values_schema(projection)` gives, which names the
+  fields and their units, and reads it with `split_raw_values(arguments, projection)`,
+  which refuses anything but a boolean or `null`. `annotate_output_schema` and
+  `spec_output_schema` take `raw_values=True` to describe both payloads in one schema.
+  Opting in means the formatter's input may be shown as it is: on an object, the nested
+  output's projection then applies, or the whole object is sent. Left out, the new
+  keywords change no schema and no payload.
+
+### Fixed
+
+- **A hidden field in a tuple of rows no longer reaches the answer.** `project_payload`
+  looked for rows inside a list alone, so a presenter returning a tuple of them had its
+  `HIDDEN` fields sent and its formatters skipped. A tuple is now projected as a list is,
+  and comes back as a list.
+
+### Documentation
+
+- **A permission check that wraps a rule from elsewhere should take its values
+  keyword-only.** Where a check's method wraps another object's bound method or a plain
+  function with `functools.wraps`, a value such as `view`, `arguments` or a seed that the
+  rule takes by position may not be handed to it: with a default, the rule runs without it
+  and nothing says so. The dispatching page shows the safe form. No check is asked any
+  differently than in 0.44.0.
+
 ## [0.44.0] — 2026-12-15
 
 ### Added
@@ -3237,7 +3272,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.44.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.45.0...HEAD
+[0.45.0]: https://github.com/Artui/django-service-specs/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/django-service-specs/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/django-service-specs/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/Artui/django-service-specs/compare/v0.42.0...v0.43.0

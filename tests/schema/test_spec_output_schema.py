@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -8,6 +9,8 @@ from django_service_specs.affordances.affordances_key import AFFORDANCES_KEY
 from django_service_specs.dispatch.audience_projection_for_spec import audience_projection_for_spec
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.dispatch.present import present
+from django_service_specs.dispatch.present_for_audience import present_for_audience
+from django_service_specs.output.annotate_output_schema import annotate_output_schema
 from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.output.file_presenter import FilePresenter
 from django_service_specs.output.output import Output, OutputField
@@ -20,6 +23,7 @@ from django_service_specs.schema.utils import allow_null
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
+from django_service_specs.types.value_formatter import ValueFormatter
 from tests.dispatch.utils import (
     BOOKS_OPEN,
     EDIT,
@@ -662,6 +666,85 @@ class TestShapes:
 
         assert "title" not in rows[0]
         assert set(schema["items"]["required"]) <= set(rows[0])
+
+
+class TestRawValues:
+    """One output schema, true for a call asking for raw values and for one that does not."""
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize("row", ["ROW", "NULLS"])
+    @pytest.mark.parametrize("leaving", [None, "net", "note", "iban"])
+    def test_both_payloads_of_a_shaped_spec_meet_it(self, row: str, leaving: str | None) -> None:
+        from tests.output import raw_values
+        from tests.output.raw_values import RawInvoicePresenter, admits, summed
+
+        spec = ServiceSpec(
+            service=lambda: getattr(raw_values, row),
+            permissions=OPEN,
+            presenter=RawInvoicePresenter(leaving),
+            shapes=FIELDS,
+        )
+        declared = audience_projection_for_spec(spec)
+        total = FieldMarking.formatted(replace(summed(), render=lambda _: "$9.99 net"))
+        projection = replace(declared, fields={**declared.fields, "total": total})
+        schema = spec_output_schema(spec, projection=projection, raw_values=True)
+        assert schema is not None
+        result = dispatch(spec, principal=make_user("ada"), arguments={})
+
+        for shown in (projection, projection.raw()):
+            assert admits(schema, present_for_audience(spec, result, projection=shown))
+
+    def test_a_shaped_raw_side_requires_nothing(self) -> None:
+        from tests.output.raw_values import RawInvoicePresenter
+
+        spec = retrieve(presenter=RawInvoicePresenter(), shapes=FIELDS)
+
+        schema = spec_output_schema(
+            spec, projection=audience_projection_for_spec(spec), raw_values=True
+        )
+
+        assert schema is not None
+        assert set(schema["properties"]["total"]["anyOf"][1]["properties"]) == {
+            "net",
+            "iban",
+            "note",
+        }
+        assert "'required'" not in repr(schema)
+
+    def test_a_formatters_own_required_is_stripped_from_a_shaped_item(self) -> None:
+        spec = retrieve(presenter=InvoicePresenter(), shapes=FIELDS)
+        declared = audience_projection_for_spec(spec)
+        stated = FieldMarking.formatted(ValueFormatter(str, "string", {"required": ["x"]}))
+        projection = replace(declared, fields={**declared.fields, "customer": stated})
+
+        schema = spec_output_schema(spec, projection=projection)
+
+        assert schema is not None
+        assert schema["properties"]["customer"]["type"] == "string"
+        assert "'required'" not in repr(schema)
+
+    def test_it_lands_on_a_pages_items(self) -> None:
+        from tests.output.raw_values import RawInvoicePresenter
+
+        spec = listing(presenter=RawInvoicePresenter())
+        projection = audience_projection_for_spec(spec)
+
+        schema = spec_output_schema(spec, paginate=True, projection=projection, raw_values=True)
+
+        assert schema is not None
+        assert item_of(schema) == annotate_output_schema(
+            output_schema(spec.output()), projection, raw_values=True
+        )
+        assert "anyOf" in item_of(schema)["properties"]["net"]
+
+    def test_it_changes_nothing_by_default_or_with_no_projection(self) -> None:
+        from tests.output.raw_values import RawInvoicePresenter
+
+        spec = retrieve(presenter=RawInvoicePresenter())
+        projection = audience_projection_for_spec(spec)
+
+        assert spec_output_schema(spec, raw_values=True) == spec_output_schema(spec)
+        assert "raw_values" not in repr(spec_output_schema(spec, projection=projection))
 
 
 @pytest.mark.parametrize(

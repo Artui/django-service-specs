@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -21,11 +22,13 @@ from django_service_specs import (
     audience_projection_for_spec,
     dispatch,
     present,
+    present_for_audience,
     spec_input_schema,
     spec_output_schema,
 )
 from docs.examples import paging_and_projection
 from tests.adapter_app.models import Author, Book, Status
+from tests.output.raw_values import admits
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,7 +38,7 @@ def json_blocks() -> list[Any]:
     return [json.loads(block) for block in re.findall(r"```json\n(.*?)```", page, re.DOTALL)]
 
 
-SCHEMA, ROLES, PAGE, WITH_AUTHORS, OVER_HTTP = json_blocks()
+SCHEMA, RAW_ROW, RAW_ARGUMENT, RAW_PRICE, ROLES, PAGE, WITH_AUTHORS, OVER_HTTP = json_blocks()
 
 
 @pytest.fixture
@@ -258,3 +261,62 @@ class TestShapes:
             rows = present(spec, result)
         assert len(rows) == len(books)
         assert set(rows[0]) == {"id", *arguments.get("fields", ["title", "price", "author"])}
+
+
+@pytest.mark.django_db
+class TestRawValues:
+    """The page's account of a call asking for values without their formatting."""
+
+    def test_a_raw_call_is_the_one_the_page_shows(self, ada: Any, books: list[Book]) -> None:
+        served = paging_and_projection.list_sales_tool(ada, {"raw_values": True})
+
+        assert served[0] == RAW_ROW
+
+    @pytest.mark.parametrize("sent", [{}, {"raw_values": None}, {"raw_values": False}])
+    def test_any_other_call_is_formatted(
+        self, ada: Any, books: list[Book], sent: dict[str, Any]
+    ) -> None:
+        served = paging_and_projection.list_sales_tool(ada, sent)
+
+        assert served[0] == {
+            "title": "The Dispossessed",
+            "price": "$9.99",
+            "published_on": "01 May 1974",
+            "status": "p.",
+            "author": "Ursula K. Le Guin",
+        }
+
+    def test_one_is_refused_before_the_spec_runs(
+        self, ada: Any, django_assert_num_queries: Any
+    ) -> None:
+        with django_assert_num_queries(0), pytest.raises(InvalidArguments) as refused:
+            paging_and_projection.list_sales_tool(ada, {"raw_values": 1})
+
+        assert refused.value.detail == {"raw_values": ["Expected a boolean."]}
+
+    def test_with_nothing_marked_below_it_the_whole_object_is_sent(
+        self, ada: Any, books: list[Book]
+    ) -> None:
+        spec = paging_and_projection.sales_spec
+        unmarked = replace(paging_and_projection.sales_projection, nested={})
+        result = dispatch(spec, principal=ada, arguments={})
+
+        rows = present_for_audience(spec, result, projection=unmarked.raw())
+
+        assert rows[0]["author"] == {"id": books[0].author_id, "name": "Ursula K. Le Guin"}
+
+    def test_the_schemas_are_the_ones_the_page_shows(self) -> None:
+        schema = paging_and_projection.sales_schema
+
+        assert paging_and_projection.raw_values_argument == RAW_ARGUMENT
+        assert schema is not None
+        assert schema["items"]["properties"]["price"] == RAW_PRICE
+
+    def test_one_schema_admits_both_calls(self, ada: Any, books: list[Book]) -> None:
+        schema = paging_and_projection.sales_schema
+        assert schema is not None
+
+        for sent in ({}, {"raw_values": True}):
+            served = paging_and_projection.list_sales_tool(ada, sent)
+            assert len(served) == 3
+            assert admits(schema, served)
