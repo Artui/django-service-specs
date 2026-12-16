@@ -30,8 +30,9 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     back to a tool whose input takes the same choices; the display travels in
     the schema, as each value's ``title``.
 
-    A payload that is neither an object nor a list of them is returned as it
-    is, and so is every key the projection has nothing to say about, including
+    A tuple of objects is projected as a list of them is, and comes back as a
+    list. Any other payload that is not an object is returned as it is, and so
+    is every key the projection has nothing to say about, including
     one a transport added beside the declared fields.
 
     Apply this where a payload becomes an agent's **answer**, not where it
