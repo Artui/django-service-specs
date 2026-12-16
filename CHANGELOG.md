@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A formatted field whose schema holds only keywords outside JSON Schema no longer
+  refuses the null the tool sends.** A property schema of
+  `{"x-a": 1}`, or a `json_schema_extra` that adds one to an `any` field, was annotated
+  `{"type": "string"}` once formatted, so a client validating the answer against the output
+  schema rejected a correct `null`; `{}` and `{"description": "d"}` already gave
+  `["string", "null"]`. A keyword JSON Schema does not define says nothing about the value,
+  so it no longer stops a null. Every keyword the drafts define that says something about
+  a value (`$ref`, `allOf`, `not`, `format`, `type` and the rest, with the older spellings)
+  still does, and `{"x-a": 1, "type": "string"}` still refuses the null.
+
 ## [0.45.0] — 2026-12-16
 
 ### Added

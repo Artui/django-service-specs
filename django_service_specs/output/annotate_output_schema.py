@@ -9,26 +9,80 @@ from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.raw_values_argument import RAW_VALUES_ARGUMENT
 from django_service_specs.types.value_formatter import ValueFormatter
 
-_ANNOTATIONS: Final = frozenset(
-    {
-        "title",
-        "description",
-        "examples",
-        "default",
-        "$comment",
-        "deprecated",
-        "readOnly",
-        "writeOnly",
-    }
+_VALUE_KEYWORDS: Final = frozenset(
+    [
+        "$anchor",
+        "$defs",
+        "$dynamicAnchor",
+        "$dynamicRef",
+        "$id",
+        "$recursiveAnchor",
+        "$recursiveRef",
+        "$ref",
+        "$schema",
+        "$vocabulary",
+        "additionalItems",
+        "additionalProperties",
+        "allOf",
+        "anyOf",
+        "const",
+        "contains",
+        "contentEncoding",
+        "contentMediaType",
+        "contentSchema",
+        "definitions",
+        "dependencies",
+        "dependentRequired",
+        "dependentSchemas",
+        "disallow",
+        "divisibleBy",
+        "else",
+        "enum",
+        "exclusiveMaximum",
+        "exclusiveMinimum",
+        "extends",
+        "format",
+        "id",
+        "if",
+        "items",
+        "maxContains",
+        "maxItems",
+        "maxLength",
+        "maxProperties",
+        "maximum",
+        "minContains",
+        "minItems",
+        "minLength",
+        "minProperties",
+        "minimum",
+        "multipleOf",
+        "not",
+        "oneOf",
+        "pattern",
+        "patternProperties",
+        "prefixItems",
+        "properties",
+        "propertyNames",
+        "required",
+        "then",
+        "type",
+        "unevaluatedItems",
+        "unevaluatedProperties",
+        "uniqueItems",
+    ]
 )
-"""The keywords that describe a field rather than its value.
+"""The keywords that say something about a value: JSON Schema's own, bar its annotations.
 
-A schema carrying these alone - an ``any`` field is described so - states
-nothing about its value and admits every value, the null with it. Anything
-else, a ``$ref``, an ``allOf``, a ``not``, a ``format`` or a shape, says
-something about the value, and only ``_admits_null``'s other spellings decide
-whether a null is among it. Each keyword is held by a case of
-test_an_annotation_alone_states_nothing_about_the_value, and the boundary by
+The union of what the meta-schemas of drafts 3, 4, 6, 7, 2019-09 and 2020-12 define, the
+older spellings (``disallow``, ``extends``, ``divisibleBy``, ``id``) with them, less the
+annotations (``title``, ``description``, ``examples``, ``default``, ``$comment``,
+``deprecated``, ``readOnly``, ``writeOnly``), which describe a field and constrain nothing.
+A schema with none of these - an ``any`` field is described so, and an extension such as
+``x-a`` or ``nullable`` is no part of JSON Schema - admits every value, the null with it.
+Anything else, a ``$ref``, an ``allOf``, a ``not``, a ``format`` or a shape, says something
+about the value, and only ``_admits_null``'s other spellings decide whether a null is among
+it. Each is held by test_a_standard_keyword_beside_an_extension_still_states_the_value, and
+the boundary by test_a_keyword_outside_json_schema_states_nothing_about_the_value and
 test_a_schema_stating_its_value_another_way_admits_no_null.
 """
 
@@ -206,7 +260,7 @@ def _admits_null(schema: dict[str, Any]) -> bool:
     """Whether ``schema`` states that it admits a ``null``, in any spelling."""
     stated = schema.get("type")
     return (
-        schema.keys() <= _ANNOTATIONS
+        schema.keys().isdisjoint(_VALUE_KEYWORDS)
         or _states_null(stated)
         or None in schema.get("enum", ())
         or schema.get("const", ...) is None
