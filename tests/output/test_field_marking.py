@@ -99,3 +99,13 @@ def test_a_caller_naming_no_audience_is_presented_every_field() -> None:
     presented = present(spec, dispatch(spec, principal=ada, arguments={}))
 
     assert presented == [{"id": note.pk, "title": "Draft", "owner_id": ada.pk}]
+
+
+def test_a_timestamp_marking_opts_in_by_keyword_alone() -> None:
+    asked = FieldMarking.timestamp(raw_on_request=True).formatter
+    default = FieldMarking.timestamp().formatter
+
+    assert asked is not None and asked.raw_on_request is True
+    assert default is not None and default.raw_on_request is False
+    with pytest.raises(TypeError):
+        FieldMarking.timestamp("%d", None, True)  # ty: ignore[too-many-positional-arguments]

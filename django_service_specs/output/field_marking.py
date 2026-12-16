@@ -94,7 +94,13 @@ class FieldMarking:
         return cls(FieldAudience.CONTENT, description, formatter)
 
     @classmethod
-    def timestamp(cls, fmt: str | None = None, description: str | None = None) -> FieldMarking:
+    def timestamp(
+        cls,
+        fmt: str | None = None,
+        description: str | None = None,
+        *,
+        raw_on_request: bool = False,
+    ) -> FieldMarking:
         """A date-time read as a formatted local string rather than raw ISO-8601.
 
         ```python
@@ -104,6 +110,8 @@ class FieldMarking:
         The zone is Django's active one and cannot be passed here; ``fmt`` is a
         ``strftime`` string and defaults to a day-first, 24-hour rendering.
         [`ValueFormatter.timestamp`][django_service_specs.types.value_formatter.ValueFormatter.timestamp]
-        holds the transform and the reasoning behind both of those.
+        holds the transform and the reasoning behind both of those, and
+        ``raw_on_request`` is its own.
         """
-        return cls(FieldAudience.CONTENT, description, ValueFormatter.timestamp(fmt))
+        formatter = ValueFormatter.timestamp(fmt, raw_on_request=raw_on_request)
+        return cls(FieldAudience.CONTENT, description, formatter)

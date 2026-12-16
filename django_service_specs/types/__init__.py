@@ -14,6 +14,7 @@ from django_service_specs.types.paging_arguments import PAGING_ARGUMENTS
 from django_service_specs.types.portable_name import PORTABLE_NAME
 from django_service_specs.types.progress_reporter import ProgressReporter
 from django_service_specs.types.provider_keys import ProviderKeys
+from django_service_specs.types.raw_values_argument import RAW_VALUES_ARGUMENT
 from django_service_specs.types.refusal_finding import RefusalFinding
 from django_service_specs.types.refusal_finding_kind import RefusalFindingKind
 from django_service_specs.types.relation_mode import RelationMode
@@ -33,6 +34,7 @@ from django_service_specs.types.value_formatter import ValueFormatter
 __all__ = [
     "PAGING_ARGUMENTS",
     "PORTABLE_NAME",
+    "RAW_VALUES_ARGUMENT",
     "TRANSPORT_KEY",
     "UNSET",
     "Affordance",

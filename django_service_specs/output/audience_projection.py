@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from django_service_specs.output.field_marking import FieldMarking
@@ -84,3 +84,55 @@ class AudienceProjection:
         if marking is None or marking.audience is FieldAudience.HANDLE:
             return None
         return marking.formatter
+
+    def offers_raw_values(self) -> bool:
+        """Whether a call may ask for any field of this output without its formatter.
+
+        True when a formatter that shows declares ``raw_on_request``, here or
+        in a nested output. One that cannot be reached does not count: a
+        hidden field's or a handle's own, and any under a hidden field or
+        under a formatter that did not opt in, since neither is ever walked
+        into. A transport offers the ``raw_values`` argument exactly when this
+        is true.
+        """
+        return any(self._opts_in(name) for name in self.fields) or any(
+            self._raw_reaches(name) and child.offers_raw_values()
+            for name, child in self.nested.items()
+        )
+
+    def raw(self) -> AudienceProjection:
+        """This projection for a call that asked for raw values.
+
+        Every formatter that declares ``raw_on_request`` is removed, at every
+        depth, and nothing else changes: a hidden field
+        stays absent, a handle stays a handle, descriptions, the label and the
+        choices stay, and a formatter that did not opt in, a mask say, still
+        applies.
+
+        A formatter wins over a nested output's projection on the same field,
+        so where one is removed that projection applies, its own opted-in
+        formatters removed too, and with none the whole value is sent.
+
+        The projection itself where it offers no raw values.
+        """
+        if not self.offers_raw_values():
+            return self
+        return replace(
+            self,
+            fields={
+                name: replace(marking, formatter=None) if self._opts_in(name) else marking
+                for name, marking in self.fields.items()
+            },
+            nested={name: child.raw() for name, child in self.nested.items()},
+        )
+
+    def _opts_in(self, name: str) -> bool:
+        """Whether ``name`` shows a formatter that a raw call removes."""
+        return self.formatter(name) is not None and self._raw_reaches(name)
+
+    def _raw_reaches(self, name: str) -> bool:
+        """Whether a raw call shows ``name`` with no formatter over it."""
+        if self.audience(name) is FieldAudience.HIDDEN:
+            return False
+        formatter = self.formatter(name)
+        return formatter is None or formatter.raw_on_request
