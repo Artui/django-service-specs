@@ -427,7 +427,7 @@ SURFACE: dict[str, Pin] = {
         "many_min_length=, many_max_length=, validator=, instance_selector_spec=, "
         "collection_selector_spec=, output_selector_spec=, presenter=, allow_none=, "
         "returns_many=, affordances=, atomic=, idempotent=, preconditions=, kwargs=, input_data=, "
-        "progress_reporter=, metadata=",
+        "progress_reporter=, metadata=, context_arguments=",
         methods={
             "parameters": "(*, call_context=)",
             "output": "()",
@@ -439,7 +439,8 @@ SURFACE: dict[str, Pin] = {
         "specs.selector_spec",
         signature="*, kind, selector, permissions=, reads=, shapes=, presenter=, allow_none=, "
         "select_related=, prefetch_related=, annotations=, extend_queryset=, filter_set=, "
-        "affordances=, row_object=, kwargs=, preconditions=, progress_reporter=, metadata=",
+        "affordances=, row_object=, kwargs=, preconditions=, progress_reporter=, metadata=, "
+        "context_arguments=",
         methods={"parameters": "(*, call_context=)", "output": "()"},
     ),
     "SpecSource": Pin("specs.spec_source", methods={"as_kernel_spec": "()"}),
@@ -598,6 +599,9 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # djangorestframework-services neither wraps nor re-exports them. A
         # drfs release that starts to take them moves them into the pinned table.
         "ServerArguments",
+        # A mount's declaration of the arguments that build a call's context:
+        # drfs has a view for every call and neither wraps nor re-exports it.
+        "ContextArguments",
         "check_server_arguments",
         "apply_server_arguments",
         # The readings a transport in a distribution of its own shares with the

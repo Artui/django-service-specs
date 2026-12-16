@@ -4,6 +4,7 @@ import pytest
 
 from django_service_specs.links.utils import required_reads
 from django_service_specs.types.spec_link import SpecLink
+from tests.dispatch.utils import building
 from tests.links.links import (
     PK,
     RENAME,
@@ -41,3 +42,8 @@ def test_an_untyped_provider_may_fill_any_read_less_one_it_requires() -> None:
 def test_no_target_or_no_spec_requires_nothing() -> None:
     assert required_reads(service(own=(PK,))) == ()
     assert required_reads(Declarer()) == ()
+
+
+def test_a_spec_s_required_context_arguments_are_required() -> None:
+    spec = RENAME.derive(context_arguments=building())
+    assert required_reads(spec) == ("group", "id", "pk")

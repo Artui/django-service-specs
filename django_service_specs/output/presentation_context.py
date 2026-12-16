@@ -35,8 +35,9 @@ class PresentationContext:
       received, as on ``ValidationContext``: the Validator, the service and
       the presenter share one object, so a presenter - and a nested one
       handed the same context - reuses what an earlier stage put there. It is
-      the presenter's to read and write; the kernel writes nothing to it. A
-      context built by hand gets an empty dict of its own. Its
+      the presenter's to read and write; the kernel writes nothing to it. On a
+      spec declaring ``context_arguments`` it is the call's own copy, with
+      what ``build`` returned in it. A context built by hand gets an empty dict of its own. Its
       ``"transport"`` key, where stamped, names the transport that built the
       context: a family convention dispatch neither writes nor reads, so
       read it with

@@ -10,6 +10,7 @@ from django_service_specs.dispatch.utils import (
     NOT_FOUND,
     SELECTOR_SOURCE,
     CheckKeywords,
+    ContextNotFound,
     ListNotFound,
     Overlay,
     conclude_selector,
@@ -17,6 +18,7 @@ from django_service_specs.dispatch.utils import (
     lookup,
     open_call,
     prepare_service,
+    refuse_scopeless_grant,
     refuse_seeds,
     refuse_target,
     selector_pool,
@@ -231,7 +233,11 @@ def dispatch(
     an earlier one put there rather than computing it again. With none, a
     fresh empty dict for this call alone, so a stage writing to it runs
     unchanged on a transport with nothing to put in it. The kernel writes
-    nothing to it and keeps nothing across calls. Stages of one call run in
+    nothing to it and keeps nothing across calls. **A spec declaring**
+    ``context_arguments`` is the exception: its stages share a dict of this
+    call's own, the transport's entries with ``build``'s answer over them, so
+    what a stage writes stays in this call and never reaches the transport's
+    dict (test_a_stage_s_write_stays_in_the_call_s_own_context). Stages of one call run in
     sequence; calls sharing one dict across threads should write to it by
     compute-if-absent - ``get``, and on a miss compute the value and store it
     with ``call_context.setdefault(key, value)`` - for a value any of them
@@ -300,7 +306,10 @@ def dispatch(
         TypeError: ``target`` on a selector spec or a ``many`` spec, or
             anything but ``None`` on a service spec that declares no target
             selector; ``seeds`` that are not a ``CallSeeds``, or ``seeds``
-            without ``grant``, before anything runs.
+            without ``grant``; a ``target_checked`` ``grant`` with ``target``
+            and no ``seeds`` on a spec declaring ``context_arguments``, which
+            would run one call's row under another's scope. Each is raised
+            before anything runs.
         ActionUnavailable: step six, an affordance not met.
         ServiceNotFound: step six, a condition on the row reached after the row
             was deleted.
@@ -319,23 +328,27 @@ def dispatch(
     """
     spec = kernel_spec(spec)
     refuse_target(spec, target)
+    refuse_scopeless_grant(spec, grant, seeds, target)
     refuse_seeds(seeds, grant)
     overlay = Overlay(dict(extra_kwargs or {}))
     if call_context is None:
         call_context = {}
     if isinstance(spec, SelectorSpec):
         keywords = CheckKeywords(call_context)
-        checked, granted = open_call(
-            spec,
-            principal,
-            arguments,
-            grant=grant,
-            pool_seeds=pool_seeds,
-            unknown_arguments=unknown_arguments,
-            overlay=overlay,
-            keywords=keywords,
-            carried=seeds,
-        )
+        try:
+            checked, granted = open_call(
+                spec,
+                principal,
+                arguments,
+                grant=grant,
+                pool_seeds=pool_seeds,
+                unknown_arguments=unknown_arguments,
+                overlay=overlay,
+                keywords=keywords,
+                carried=seeds,
+            )
+        except ContextNotFound:
+            return NOT_FOUND
         pool, served = selector_pool(
             spec,
             checked,

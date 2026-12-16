@@ -48,3 +48,7 @@ behaviour.
   [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
   of an optional read or filter whose sent value its answer may replace and
   that it does not take by name.
+- **A step that can stop a call.** A spec's preconditions run in whichever process
+  dispatches the call, so a transport that queues one runs them in its worker, after
+  the call is accepted. [Stopping a call](dispatching.md#stopping-a-call) says what
+  that costs.

@@ -15,6 +15,7 @@ from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
 from django_service_specs.pool.utils import return_unresolved, taken_keywords
+from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.untyped_provider_overwrite_warning import (
     UntypedProviderOverwriteWarning,
 )
@@ -80,6 +81,29 @@ def check_metadata(metadata: Mapping[str, Any] | None, *, label: str) -> None:
         raise ImproperlyConfigured(
             f"{label}.metadata must be a mapping; got {type(metadata).__name__}."
         )
+
+
+def check_context_arguments(value: Any, beside: Parameters, *, label: str) -> None:
+    """Refuse ``context_arguments`` of another type, or naming a parameter in ``beside``."""
+    if value is None:
+        return
+    if not isinstance(value, ContextArguments):
+        raise ImproperlyConfigured(
+            f"{label}.context_arguments must be ContextArguments; got {describe(value)}."
+        )
+    taken = sorted(value.parameters.names() & beside.names())
+    if taken:
+        raise ImproperlyConfigured(
+            f"{label}.context_arguments declares {taken}, which the {label} also takes as a "
+            "parameter. A context argument is taken off the call, so the parameter would never "
+            "be filled; rename one."
+        )
+
+
+def context_parameters(spec: Any) -> Parameters:
+    """What ``spec``'s ``context_arguments`` take of the caller; none where it declares none."""
+    declared: ContextArguments | None = spec.context_arguments
+    return Parameters() if declared is None else declared.parameters
 
 
 def check_reserved(parameters: Parameters, *, label: str) -> Parameters:

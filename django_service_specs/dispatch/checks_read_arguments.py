@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from django_service_specs.authorization.utils import CLASS_LEVEL, SCOPE_LEVEL, declared_keywords
+from django_service_specs.authorization.utils import (
+    CLASS_LEVEL,
+    SCOPE_LEVEL,
+    declared_keywords,
+    reads_built_context,
+)
 from django_service_specs.dispatch.utils import asks_scope_of_nothing
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
@@ -35,6 +40,12 @@ def checks_read_arguments(spec: ServiceSpec | SelectorSpec | SpecSource) -> bool
     through the same reading (``declared_keywords``) that decides whether it
     is handed them, so the two cannot disagree.
 
+    **A spec declaring** ``context_arguments`` answers ``True`` also for a check
+    naming any keyword but ``arguments`` on one of these questions - ``view``,
+    ``call_context``, a seed - since each is read off a context the call's
+    arguments build
+    (test_a_check_naming_the_view_reads_them, test_one_naming_nothing_reads_none).
+
     ``spec`` may be a declaration with ``as_kernel_spec()``, read as the spec
     it compiles to. A spec declaring no permissions has no checks and answers
     ``False``; dispatch refuses it at the call.
@@ -57,6 +68,7 @@ def checks_read_arguments(spec: ServiceSpec | SelectorSpec | SpecSource) -> bool
         questions.append(SCOPE_LEVEL)
     return any(
         "arguments" in declared_keywords(check, method, positional=positional)
+        or reads_built_context(spec, (method, positional))
         for check in spec.permissions or ()
         for method, positional in questions
     )

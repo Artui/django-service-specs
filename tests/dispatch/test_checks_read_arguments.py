@@ -12,7 +12,7 @@ from django_service_specs.dispatch.checks_read_arguments import checks_read_argu
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
-from tests.dispatch.utils import Record, notes_of
+from tests.dispatch.utils import Record, building, notes_of, read_by_view
 from tests.specs.utils import Foreign
 
 
@@ -188,3 +188,18 @@ def test_a_combinator_of_checks_declaring_nothing_reads_no_arguments() -> None:
         kind=SelectorKind.LIST, selector=notes_of, permissions=[AnyOf(_Plain(), _Plain())]
     )
     assert checks_read_arguments(spec) is False
+
+
+class _OfTheView(_Plain):
+    def has_permission(self, principal: Any, spec: Any, *, view: Any) -> bool: ...
+
+
+def test_a_check_naming_the_view_reads_them() -> None:
+    plain = read_by_view(permissions=(_OfTheView(),))
+    assert not checks_read_arguments(plain)
+    assert checks_read_arguments(plain.derive(context_arguments=building()))
+
+
+def test_one_naming_nothing_reads_none() -> None:
+    spec = read_by_view(permissions=(_Plain(),), context_arguments=building())
+    assert not checks_read_arguments(spec)

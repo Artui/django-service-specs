@@ -127,10 +127,13 @@ def pool_kwargs(fn: Callable[..., Any], pool: Mapping[str, Any]) -> dict[str, An
     if CALL_CONTEXT not in pool:
         return kwargs
     entries = call_entries(pool[CALL_CONTEXT])
-    declared = {
-        param.name for param in inspect.signature(fn).parameters.values() if param.kind in _NAMED
-    }
-    return {**{name: entries[name] for name in sorted(declared & CALL_SEEDS)}, **kwargs}
+    return {**{name: entries[name] for name in sorted(named_by(fn) & CALL_SEEDS)}, **kwargs}
+
+
+def named_by(fn: Callable[..., Any]) -> frozenset[str]:
+    """The parameters of ``fn`` a pool may fill by name, a default or not, never a catch-all."""
+    parameters = inspect.signature(fn).parameters.values()
+    return frozenset(param.name for param in parameters if param.kind in _NAMED)
 
 
 def resolve_annotation(
