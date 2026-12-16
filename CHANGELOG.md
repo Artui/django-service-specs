@@ -20,10 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `raw_on_request=True`. 0.45.0 does this too. A real row's nested field of the same name is
   therefore dropped though the schema lists it, or sent formatted though the schema gives its
   plain type, which a client that validates may reject. To avoid that, mark the field in the
-  nested output, or return the row as a dict. A formatter
-  reached this way is not covered: the rows' own on the shared field, or the nested output's on
-  a field of its own, is handed its value with the hidden fields in it, as it already was for a
-  dict, so one that writes out its whole input now sends them.
+  nested output, or return the row as a dict. A formatter reached this way is not covered: the
+  rows' own on the shared field, or the nested output's on a field of its own, is handed its
+  value with the hidden fields in it, as it already was for a dict, so one that writes out its
+  whole input now sends them.
 - **`spoken_choices` on a projected named tuple reads an object.** Rows held in a field the
   projection does not know, or a page taken for a row, kept their place in a list in 0.45.0 and
   were spoken; in the object they now come back in, they keep their stored values.
@@ -43,10 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so it no longer stops a null. Every keyword the drafts define that says something about
   a value (`$ref`, `allOf`, `not`, `format`, `type` and the rest, with the older spellings)
   still does, and `{"x-a": 1, "type": "string"}` still refuses the null.
-- **The output schema of a spec declaring `shapes` lists no `required` inside an `anyOf`.**
-  `spec_output_schema` says such an item lists none at any depth, but one stated by a formatter
-  stayed in the formatted side under `raw_values=True`, and so did one a presenter wrote in an
-  `anyOf` of its own.
+- **The output schema of a spec declaring `shapes` lists no `required` inside an `anyOf` or an
+  `allOf`.** `spec_output_schema` says such an item lists none at any depth, but one stated by a
+  formatter stayed in the formatted side under `raw_values=True`, and so did one a presenter
+  wrote in an `anyOf` or `allOf` of its own. A `oneOf` inside one of those is left whole, since
+  what its entries require may be all that tells them apart.
 
 ### Documentation
 

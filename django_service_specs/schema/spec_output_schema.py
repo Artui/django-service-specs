@@ -100,8 +100,11 @@ def spec_output_schema(
     out, which nothing in the presenter's declaration can say for every value
     a caller may send. So the item lists no ``required`` at any depth, wherever
     it sits, while the ``affordances`` object dispatch adds to each row and the
-    paging envelope keep theirs. A spec declaring none is described with the
-    ``required`` its presenter's ``always_present`` states.
+    paging envelope keep theirs. A ``oneOf`` a presenter writes inside an
+    ``anyOf`` or ``allOf`` of its own is left whole, since its entries may
+    differ by what they require alone, and two that match refuse the value. A
+    spec declaring none is described with the ``required`` its presenter's
+    ``always_present`` states.
     """
     compiled = kernel_spec(spec)
     output = compiled.output()
@@ -142,7 +145,7 @@ def spec_output_schema(
 
 
 def _unrequired(node: Any) -> Any:
-    """``node`` with no ``required``, nor any in its properties, items or ``anyOf`` members."""
+    """``node`` with no ``required``, nor any in its properties, items, ``anyOf`` or ``allOf``."""
     if not isinstance(node, dict):
         return node
     cut = {key: value for key, value in node.items() if key != "required"}
@@ -150,8 +153,9 @@ def _unrequired(node: Any) -> Any:
         cut["properties"] = {name: _unrequired(value) for name, value in node["properties"].items()}
     if "items" in node:
         cut["items"] = _unrequired(node["items"])
-    if "anyOf" in node:
-        cut["anyOf"] = [_unrequired(member) for member in node["anyOf"]]
+    for union in ("anyOf", "allOf"):
+        if union in node:
+            cut[union] = [_unrequired(member) for member in node[union]]
     return cut
 
 

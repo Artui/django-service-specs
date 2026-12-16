@@ -729,10 +729,15 @@ class TestRawValues:
         assert (customer["anyOf"][0] if raw_values else customer)["type"] == "string"
         assert "'required'" not in repr(schema)
 
-    def test_an_any_of_a_shaped_presenter_wrote_requires_nothing_either(self) -> None:
+    @pytest.mark.parametrize("union", ["anyOf", "allOf"])
+    def test_a_union_a_shaped_presenter_wrote_requires_nothing_outside_a_one_of(
+        self, union: str
+    ) -> None:
+        choice = {"oneOf": [{"required": ["a"]}, {"required": ["b"]}]}
+
         class Either(Presenter):
             def output(self) -> Output:
-                extra = {"anyOf": [{"type": "object", "required": ["a"]}, True]}
+                extra = {union: [{"type": "object", "required": ["a"]}, choice, True]}
                 return Output((OutputField("value", "any", json_schema_extra=extra),))
 
             def present(self, value: Any) -> Any:
@@ -741,7 +746,7 @@ class TestRawValues:
         schema = spec_output_schema(retrieve(presenter=Either(), shapes=FIELDS))
 
         assert schema is not None
-        assert schema["properties"]["value"]["anyOf"] == [{"type": "object"}, True]
+        assert schema["properties"]["value"][union] == [{"type": "object"}, choice, True]
 
     def test_it_lands_on_a_pages_items(self) -> None:
         from tests.output.raw_values import RawInvoicePresenter
