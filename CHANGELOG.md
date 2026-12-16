@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] — 2026-12-16
+
 ### Added
 
 - **A call can ask for values without their formatting, where the formatter allows it.** An
@@ -3270,7 +3272,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.44.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.45.0...HEAD
+[0.45.0]: https://github.com/Artui/django-service-specs/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/django-service-specs/compare/v0.43.1...v0.44.0
 [0.43.1]: https://github.com/Artui/django-service-specs/compare/v0.43.0...v0.43.1
 [0.43.0]: https://github.com/Artui/django-service-specs/compare/v0.42.0...v0.43.0
