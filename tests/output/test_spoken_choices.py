@@ -10,7 +10,7 @@ from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.output.project_payload import project_payload
 from django_service_specs.types.value_formatter import ValueFormatter
-from tests.output.test_project_payload import invoice_projection
+from tests.output.test_project_payload import Note, Page, Thread, invoice_projection
 from tests.output.utils import ROW
 
 LABELS = {"PENDING_REVIEW": "Awaiting review"}
@@ -129,3 +129,32 @@ def test_a_value_is_matched_as_the_schema_matches_it(
 ) -> None:
     projection = AudienceProjection(choice_labels={"flag": labels})
     assert speak({"flag": value}, projection) == {"flag": spoken}
+
+
+SPEAKS_TOKEN = AudienceProjection(choice_labels={"token": {"t": "Token"}})
+
+
+@pytest.mark.parametrize(
+    ("payload", "projection", "spoken"),
+    [
+        pytest.param(({"token": "t"},), SPEAKS_TOKEN, [{"token": "Token"}], id="a-tuple-of-rows"),
+        pytest.param(
+            {"rows": ({"token": "t"},)},
+            AudienceProjection(nested={"rows": SPEAKS_TOKEN}),
+            {"rows": [{"token": "Token"}]},
+            id="a-nested-tuple-of-rows",
+        ),
+        pytest.param(Note(1, "t"), SPEAKS_TOKEN, {"id": 1, "token": "Token"}, id="a-named-tuple"),
+        pytest.param(Page([Note(1, "t")], 1), SPEAKS_TOKEN, [[{"id": 1, "token": "Token"}], 1]),
+        pytest.param(
+            Thread(7, "t", [{"token": "t"}]),
+            SPEAKS_TOKEN,
+            {"id": 7, "token": "Token", "replies": [{"token": "Token"}]},
+            id="rows-in-an-unknown-field",
+        ),
+    ],
+)
+def test_rows_in_a_tuple_and_named_tuple_rows_are_spoken(
+    payload: Any, projection: AudienceProjection, spoken: Any
+) -> None:
+    assert speak(payload, projection) == spoken

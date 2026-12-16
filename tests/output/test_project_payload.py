@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any
+from typing import Any, NamedTuple
 
 import pytest
 
@@ -132,3 +132,64 @@ def test_a_hidden_field_in_a_tuple_of_rows_is_dropped(formatted: bool) -> None:
     assert project_payload(payload, projection.raw()) == {"rows": [{"note": "n"}]}
     if formatted:
         assert project_payload(payload, projection) == {"rows": "1 rows"}
+
+
+class Note(NamedTuple):
+    id: int
+    token: str
+
+
+class Page(NamedTuple):
+    rows: Any
+    total: int
+
+
+class Thread(NamedTuple):
+    id: int
+    token: str
+    replies: Any
+
+
+HIDES_TOKEN = AudienceProjection(fields={"token": FieldMarking.hidden()})
+
+
+@pytest.mark.parametrize(
+    ("payload", "projection", "projected"),
+    [
+        pytest.param(Note(1, "t"), HIDES_TOKEN, {"id": 1}, id="top-level"),
+        pytest.param([Note(1, "t")], HIDES_TOKEN, [{"id": 1}], id="in-a-list"),
+        pytest.param((Note(1, "t"),), HIDES_TOKEN, [{"id": 1}], id="in-a-tuple"),
+        pytest.param(
+            {"note": Note(1, "t")},
+            AudienceProjection(nested={"note": HIDES_TOKEN}),
+            {"note": {"id": 1}},
+            id="nested",
+        ),
+        pytest.param(
+            Page([Note(1, "t")], 1),
+            AudienceProjection(nested={"rows": HIDES_TOKEN}),
+            {"rows": [{"id": 1}], "total": 1},
+            id="known-by-its-nested-field-alone",
+        ),
+    ],
+)
+def test_a_named_tuple_row_is_an_object_without_its_hidden_fields(
+    payload: Any, projection: AudienceProjection, projected: Any
+) -> None:
+    assert project_payload(payload, projection) == projected
+
+
+def test_a_named_tuple_known_by_its_labelled_choice_alone_keeps_the_stored_value() -> None:
+    projection = AudienceProjection(choice_labels={"token": {"t": "Token"}})
+
+    assert project_payload(Note(1, "t"), projection) == {"id": 1, "token": "t"}
+
+
+@pytest.mark.parametrize("row", [{"id": 1, "token": "t"}, Note(1, "t")])
+def test_a_named_tuple_with_no_known_field_is_a_list_of_projected_rows(row: Any) -> None:
+    assert project_payload(Page([row], 1), HIDES_TOKEN) == [[{"id": 1}], 1]
+
+
+@pytest.mark.parametrize("row", [{"id": 1, "token": "t"}, Note(1, "t")])
+def test_rows_in_an_unknown_field_of_a_named_tuple_row_lose_their_hidden_fields(row: Any) -> None:
+    assert project_payload(Thread(7, "t", [row]), HIDES_TOKEN) == {"id": 7, "replies": [{"id": 1}]}

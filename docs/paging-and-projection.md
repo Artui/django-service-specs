@@ -511,3 +511,13 @@ applies a projection to an item schema, or to an array of them, and
 [`project_payload`][django_service_specs.output.project_payload.project_payload]
 applies it to a presented value. Both return their input unchanged for an
 empty projection, and neither modifies what it is given.
+
+`project_payload` and
+[`spoken_choices`][django_service_specs.output.spoken_choices.spoken_choices]
+read rows out of a tuple as they do out of a list, and answer with a list. A
+row that is itself a named tuple, such as one from `values_list(named=True)`,
+comes back as an object keyed by its field names, as the schema describes it,
+without its hidden fields. It is taken for a row when the projection knows at
+least one of its fields: a marked one, a nested one, or one whose choices have
+displays. A named tuple with none of those, such as a `Page(rows, total)`, comes
+back as a list, with the rows inside it projected.

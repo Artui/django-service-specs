@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django_service_specs.output.audience_projection import AudienceProjection
+from django_service_specs.output.utils import named_row
 from django_service_specs.types.field_audience import FieldAudience
 
 
@@ -31,8 +32,14 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
     the schema, as each value's ``title``.
 
     A tuple of objects is projected as a list of them is, and comes back as a
-    list. Any other payload that is not an object is returned as it is, and so
-    is every key the projection has nothing to say about, including
+    list. A named tuple with a field the projection knows, one marked, nested or
+    with labelled choices, is a row: it comes back as an object keyed by field
+    name, and what a field the projection does not know holds is projected as
+    the row is, so rows inside it lose their hidden fields too. A named tuple
+    with no such field, a page of rows say, is projected as a list.
+
+    Any other payload that is not an object is returned as it is, and so is
+    every key of an object the projection has nothing to say about, including
     one a transport added beside the declared fields.
 
     Apply this where a payload becomes an agent's **answer**, not where it
@@ -46,12 +53,13 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
 
 def _project(payload: Any, projection: AudienceProjection) -> Any:
     # Declared beats derived, deliberately, not by whichever branch is reached first.
-    if isinstance(payload, (list, tuple)):
+    row = named_row(payload, projection)
+    if row is None and isinstance(payload, (list, tuple)):
         return [_project(item, projection) for item in payload]
-    if not isinstance(payload, Mapping):
+    if row is None and not isinstance(payload, Mapping):
         return payload
     projected: dict[str, Any] = {}
-    for key, value in payload.items():
+    for key, value in (payload if row is None else row).items():
         audience = projection.audience(key)
         if audience is FieldAudience.HIDDEN:
             continue
@@ -62,5 +70,5 @@ def _project(payload: Any, projection: AudienceProjection) -> Any:
         elif child is not None:
             projected[key] = _project(value, child)
         else:
-            projected[key] = value
+            projected[key] = value if row is None else _project(value, projection)
     return projected

@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from django_service_specs.output.audience_projection import AudienceProjection
-from django_service_specs.output.utils import choice_display
+from django_service_specs.output.utils import choice_display, named_row
 from django_service_specs.types.field_audience import FieldAudience
 
 
@@ -22,8 +22,10 @@ def spoken_choices(payload: Any, projection: AudienceProjection) -> Any:
     reach. A value with no display, one since removed from the choices among
     them, is left as it is, and an array of choices is spoken member by member.
     A ``HANDLE`` keeps its value, being another tool's input, and so does a
-    formatted field, whose formatter has already decided what it shows. A
-    payload that is neither an object nor a list of them is returned as it is.
+    formatted field, whose formatter has already decided what it shows. A tuple
+    is read as ``project_payload`` reads one: as a list, or a named tuple with a
+    field the projection knows as an object. Any other payload that is not an
+    object is returned as it is.
     Never modifies ``payload``.
     """
     if projection.is_empty():
@@ -32,12 +34,13 @@ def spoken_choices(payload: Any, projection: AudienceProjection) -> Any:
 
 
 def _speak(payload: Any, projection: AudienceProjection) -> Any:
-    if isinstance(payload, list):
+    row = named_row(payload, projection)
+    if row is None and isinstance(payload, (list, tuple)):
         return [_speak(item, projection) for item in payload]
-    if not isinstance(payload, Mapping):
+    if row is None and not isinstance(payload, Mapping):
         return payload
     spoken: dict[str, Any] = {}
-    for key, value in payload.items():
+    for key, value in (payload if row is None else row).items():
         child = projection.nested.get(key)
         if projection.formatter(key) is not None:
             spoken[key] = value
@@ -48,7 +51,7 @@ def _speak(payload: Any, projection: AudienceProjection) -> Any:
         ):
             spoken[key] = _display(value, projection.choice_labels[key])
         else:
-            spoken[key] = value
+            spoken[key] = value if row is None else _speak(value, projection)
     return spoken
 
 

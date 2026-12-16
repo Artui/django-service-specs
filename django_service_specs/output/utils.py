@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.types.value_formatter import ValueFormatter
 
 
@@ -18,3 +19,12 @@ def formatted_unit(formatter: ValueFormatter) -> str | None:
     """What ``formatter`` says of the value it formats, its unit usually, with no full stop."""
     described = (formatter.schema or {}).get("description")
     return str(described).rstrip(".") if described else None
+
+
+def named_row(payload: Any, projection: AudienceProjection) -> dict[str, Any] | None:
+    """A named tuple's values by field name, or ``None`` where ``projection`` knows no field."""
+    if not isinstance(payload, tuple):
+        return None
+    names = getattr(payload, "_fields", ())
+    known = {*projection.fields, *projection.nested, *projection.choice_labels}
+    return None if known.isdisjoint(names) else dict(zip(names, payload, strict=True))

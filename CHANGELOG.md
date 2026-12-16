@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A named tuple row is sent as an object, not an array.** `project_payload` returned a named
+  tuple as a list of its values. One with a field the projection knows (marked, nested, or with
+  labelled choices) now comes back keyed by its field names, as the output schema describes it.
+  A named tuple with no such field, such as a `Page(rows, total)`, is still a list, and an
+  empty projection still returns the payload untouched.
+
+### Fixed
+
+- **A hidden field of a named tuple row no longer reaches the answer.** The list of values
+  included the hidden ones, at the top level, in a list and in a nested output.
+- **A tuple of rows gets its display names.** `spoken_choices` looked for rows inside a list
+  alone, so a tuple of them, or a named tuple row, kept its stored values.
+
 ## [0.45.0] — 2026-12-16
 
 ### Added
