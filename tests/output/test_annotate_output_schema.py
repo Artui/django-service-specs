@@ -14,6 +14,7 @@ from django_service_specs.schema.output_schema import output_schema
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
 from tests.dispatch.test_audience_projection_for_spec import of
+from tests.output.raw_values import admits
 from tests.output.test_project_payload import invoice_projection
 from tests.output.utils import HANDLE_DESCRIPTION, INVOICE, PROJECTED_SCHEMA
 
@@ -21,6 +22,69 @@ LABELS = {"PENDING_REVIEW": "Awaiting review", 1: "Low"}
 HIDDEN_ETAG = AudienceProjection(fields={"etag": FieldMarking.hidden()})
 TIMESTAMP = ValueFormatter.timestamp()
 LOCAL_TIME = {"examples": ["31 Jan 2026 14:05"], "type": "string"}
+# Every keyword the drafts 3 to 2020-12 meta-schemas define, bar the annotations.
+STANDARD_VALUE_KEYWORDS = frozenset(
+    [
+        "$anchor",
+        "$defs",
+        "$dynamicAnchor",
+        "$dynamicRef",
+        "$id",
+        "$recursiveAnchor",
+        "$recursiveRef",
+        "$ref",
+        "$schema",
+        "$vocabulary",
+        "additionalItems",
+        "additionalProperties",
+        "allOf",
+        "anyOf",
+        "const",
+        "contains",
+        "contentEncoding",
+        "contentMediaType",
+        "contentSchema",
+        "definitions",
+        "dependencies",
+        "dependentRequired",
+        "dependentSchemas",
+        "disallow",
+        "divisibleBy",
+        "else",
+        "enum",
+        "exclusiveMaximum",
+        "exclusiveMinimum",
+        "extends",
+        "format",
+        "id",
+        "if",
+        "items",
+        "maxContains",
+        "maxItems",
+        "maxLength",
+        "maxProperties",
+        "maximum",
+        "minContains",
+        "minItems",
+        "minLength",
+        "minProperties",
+        "minimum",
+        "multipleOf",
+        "not",
+        "oneOf",
+        "pattern",
+        "patternProperties",
+        "prefixItems",
+        "properties",
+        "propertyNames",
+        "required",
+        "then",
+        "type",
+        "unevaluatedItems",
+        "unevaluatedProperties",
+        "uniqueItems",
+    ]
+)
 
 
 def annotate(schema: dict[str, Any], projection: AudienceProjection, **kwargs: Any) -> Any:
@@ -415,6 +479,52 @@ class TestFormatters:
     def test_an_annotation_alone_states_nothing_about_the_value(self, keyword: str) -> None:
         """Each annotation keyword describes the field, not its value."""
         assert self.formatted({keyword: "x"})["type"] == ["string", "null"]
+
+    @pytest.mark.parametrize(
+        "subschema",
+        [
+            {"x-a": 1},
+            {"x-a": 1, "description": "d"},
+            {"example": "x"},
+            {"nullable": False},
+            {"anyOf": [{"type": "string"}, {"x-a": 1}]},
+            {"oneOf": [{"type": "string"}, {"x-a": 1, "title": "t"}]},
+        ],
+        ids=["extension", "extension-and-annotation", "example", "nullable", "any-of", "one-of"],
+    )
+    def test_a_keyword_outside_json_schema_states_nothing_about_the_value(
+        self, subschema: dict[str, Any]
+    ) -> None:
+        """Only the keywords JSON Schema defines say something about a value."""
+        assert self.formatted(subschema)["type"] == ["string", "null"]
+
+    @pytest.mark.parametrize("keyword", sorted(STANDARD_VALUE_KEYWORDS))
+    def test_a_standard_keyword_beside_an_extension_still_states_the_value(
+        self, keyword: str
+    ) -> None:
+        """Whichever draft spells it, an extension beside it does not open the field to a null."""
+        assert self.formatted({keyword: [], "x-a": 1})["type"] == "string"
+
+    def test_an_any_field_with_an_extension_sends_a_null_its_schema_admits(self) -> None:
+        field = OutputField(
+            "due", "any", json_schema_extra={"x-a": 1}, marking=FieldMarking.timestamp()
+        )
+        output, projection = Output((field,)), of(field)
+        due = annotate(output_schema(output), projection)["properties"]["due"]
+
+        for value in (None, "2026-01-31T14:05:09"):
+            served = project_payload({"due": value}, projection)
+            assert admits(due, served["due"]), served
+
+    def test_a_field_that_cannot_be_null_refuses_the_null_beside_an_extension(self) -> None:
+        field = OutputField(
+            "due", "string", json_schema_extra={"x-a": 1}, marking=FieldMarking.timestamp()
+        )
+        output, projection = Output((field,)), of(field)
+        due = annotate(output_schema(output), projection)["properties"]["due"]
+
+        assert admits(due, project_payload({"due": "2026-01-31T14:05:09"}, projection)["due"])
+        assert not admits(due, None)
 
     @pytest.mark.parametrize(
         "subschema",
