@@ -958,6 +958,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.specs.context_arguments.ContextArguments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ContextArguments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.specs.spec_source.SpecSource" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2937,6 +2948,17 @@
   
     <nav class="md-nav" aria-label="CallSeeds">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.dispatch.call_seeds.CallSeeds.stage_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stage_context
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#django_service_specs.dispatch.call_seeds.CallSeeds.covers" class="md-nav__link">
@@ -5092,6 +5114,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.specs.context_arguments.ContextArguments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ContextArguments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.specs.spec_source.SpecSource" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7071,6 +7104,17 @@
   
     <nav class="md-nav" aria-label="CallSeeds">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.dispatch.call_seeds.CallSeeds.stage_context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stage_context
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#django_service_specs.dispatch.call_seeds.CallSeeds.covers" class="md-nav__link">
@@ -9586,6 +9630,33 @@ the schema it advertises (see
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.specs.service_spec.ServiceSpec.context_arguments">context_arguments</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ContextArguments
+
+
+  
+      dataclass
+   (django_service_specs.specs.context_arguments.ContextArguments)" href="#django_service_specs.specs.context_arguments.ContextArguments">ContextArguments</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Arguments that build this call's context, for a spec
+whose provider or check reads its scope off a view: a
+<a class="autorefs autorefs-internal" title="ContextArguments
+
+
+  
+      dataclass
+  " href="#django_service_specs.specs.context_arguments.ContextArguments"><code>ContextArguments</code></a>.
+Part of <code>parameters()</code>, ahead of every other, and never handed to
+a check, a provider or the service. <code>None</code>, the default, leaves the
+call's context the transport's own dict. Declared
+here alone: a nested selector declaring its own is refused.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -9722,9 +9793,9 @@ with the same fields would be.</p>
     <div class="doc doc-contents ">
 
         <p>The reads a link to this spec from a row may bind.</p>
-<p>The target selector's <code>reads</code> and this spec's own, less each read its
-<code>kwargs</code> is annotated to fill. Which of them a caller must send is the
-shape check's to say
+<p>Its <code>context_arguments</code>, the target selector's <code>reads</code> and this
+spec's own, less each read its <code>kwargs</code> is annotated to fill. Which
+of them a caller must send is the shape check's to say
 (<a class="autorefs autorefs-internal" title="provider_reached" href="#django_service_specs.dispatch.provider_reached.provider_reached"><code>provider_reached</code></a>).
 Validator fields never bind: they may need the app registry.</p>
 
@@ -9771,8 +9842,8 @@ tells the two apart: a spec compiles to itself, and is never cached.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Everything this spec takes: its target selector's reads, its own, its shapes, then its
-Validator's.</p>
+        <p>Everything this spec takes: its <code>context_arguments</code>, its target selector's reads, its
+own, its shapes, then its Validator's.</p>
 <p>On a <code>many</code> spec the Validator's parameters are each row's, so the
 top level is the spec's <code>reads</code>, its <code>shapes</code> and then the list itself: a
 required array under <code>many_argument</code> whose rows are the Validator's
@@ -10216,6 +10287,33 @@ whose fragments a transport merges over the schema it advertises (see
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.specs.selector_spec.SelectorSpec.context_arguments">context_arguments</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ContextArguments
+
+
+  
+      dataclass
+   (django_service_specs.specs.context_arguments.ContextArguments)" href="#django_service_specs.specs.context_arguments.ContextArguments">ContextArguments</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Arguments that build this call's context, for a spec
+whose provider or check reads its scope off a view: a
+<a class="autorefs autorefs-internal" title="ContextArguments
+
+
+  
+      dataclass
+  " href="#django_service_specs.specs.context_arguments.ContextArguments"><code>ContextArguments</code></a>.
+Part of <code>parameters()</code>, ahead of every other, and never handed to
+a check, a provider or the selector. <code>None</code>, the default, leaves the
+call's context the transport's own dict. Refused on a
+nested selector, whose call is the enclosing service spec's.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -10359,7 +10457,8 @@ tells the two apart: a spec compiles to itself, and is never cached.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Everything this spec takes for one call: its <code>reads</code>, then its <code>shapes</code>.</p>
+        <p>Everything this spec takes for one call: its <code>context_arguments</code>, its <code>reads</code>, then
+its <code>shapes</code>.</p>
 <p>Handed a call's <code>call_context</code>, a <code>filter_set</code>'s filters are those
 it declares to that call, after the author's own reads, as
 <a class="autorefs autorefs-internal" title="filter_set_parameters" href="#django_service_specs.adapters.filters.filter_set_parameters.filter_set_parameters"><code>filter_set_parameters</code></a>
@@ -10396,6 +10495,156 @@ no <code>call_context</code>, or no <code>filter_set</code>, the filters are the
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.specs.context_arguments.ContextArguments" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">ContextArguments</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#django_service_specs.specs.context_arguments.ContextArguments" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Arguments that build a call's context, for a spec that reads its scope off a view.</p>
+<p>A spec written for HTTP may read <code>view.kwargs["id"]</code>. Off HTTP there is no
+view, so the caller has no way to name that scope. Declared as a spec's
+<code>context_arguments</code>, this takes the scope as arguments and builds the
+view the spec reads:</p>
+<div class="language-text highlight"><pre><span></span><code>GROUP_AND_ROW = ContextArguments(
+    parameters=Parameters.of(
+        Parameter("group", "integer", required=True),
+        Parameter("id", "integer", required=True),
+    ),
+    build=group_view,
+)
+server.register_tool(name="...", spec=replace(SPEC, context_arguments=GROUP_AND_ROW))
+</code></pre></div>
+<p>The HTTP route keeps <code>SPEC</code>, whose view is the request's; another mount
+registers the copy. <strong>For a new spec, declare the scope as</strong> <code>reads</code>
+<strong>instead</strong>: a provider and a check handed the arguments by name need no view.</p>
+<p><strong>The call.</strong> Dispatch checks these arguments with the spec's own, takes
+them off the call, asks <code>build</code>, and adds its answer to the call's
+context before it resolves a seed or asks a check. The caller's schema
+lists them as the spec's own parameters, and no provider, typed or not,
+relaxes one
+(test_a_list_beside_an_untyped_provider_still_requires_them). The spec's
+checks, providers, selectors, Validator and service never see one as an
+argument: they read what <code>build</code> made of it.</p>
+<p><strong>Scope the lookup to</strong> <code>user</code>. <code>build</code> runs before the class-level
+check, and before a transport's rate limit, so a caller no check has
+admitted reaches it. One that finds a row the caller may not see, and
+answers differently for a row that does not exist, tells that caller which
+rows exist. Look the row up among the caller's own, and let a missing one
+raise: <code>get_object_or_404(Group.objects.filter(members=user), pk=...)</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.specs.context_arguments.ContextArguments.parameters">parameters</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Parameters
+
+
+  
+      dataclass
+   (django_service_specs.parameters.parameters.Parameters)" href="#django_service_specs.parameters.parameters.Parameters">Parameters</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the caller sends, at least one. Refused when it names a
+pool seed, <code>request</code>, <code>view</code> or <code>action</code>, and, when the spec
+is declared, a name the spec's other parameters use. A Validator's
+field of the same name is refused when <code>parameters()</code> is
+assembled, as any name two sources declare is, and one named like
+a seed a mount registers by <code>check_seeds</code> and by dispatch. A
+provider's key may share a name: the argument stays the caller's,
+and the provider's value goes to its own callable.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.specs.context_arguments.ContextArguments.build">build</span></code></td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A sync callable, handed by keyword those of <code>user</code>,
+<code>arguments</code> and <code>call_context</code> it declares, which returns a
+mapping of entries for this call's context, such as
+<code>{"view": ...}</code>. <code>arguments</code> holds these parameters alone, as the
+shape check read them, one the caller left out absent;
+<code>call_context</code> is the transport's, read-only. An entry replaces
+the transport's of the same name, except <code>transport</code> and
+<code>action</code>, which it may not write. It may query: under
+<code>adispatch</code> it runs off the event loop, with every other step. An
+<code>async def</code> one is refused when this is declared.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+        <p><code>build</code> is asked once per call. A transport that admits a call and then
+runs it hands on <code>check_call</code>'s <code>.seeds</code>, which carries the answer. A
+task worker dispatches afresh and asks again, since access may be gone.
+<strong>A prelude's grant travels with its</strong> <code>.seeds</code> on such a spec: the grant
+covers the spec and the principal, not the scope these arguments build, so
+<code>dispatch</code> and <code>adispatch</code> refuse a <code>target_checked</code> grant handed with
+<code>target</code> and no <code>seeds</code> as a <code>TypeError</code>, before <code>build</code> is asked
+(test_a_target_checked_grant_with_a_target_and_no_seeds_is_refused).
+Listing or describing a spec never asks it.</p>
+<p>What <code>build</code> raises is the spec's own refusal: <code>NotPermitted</code> as it is,
+Django's <code>PermissionDenied</code> as <code>NotPermitted</code>, and <code>Http404</code> or a
+<code>DoesNotExist</code> as a missing row, dispatch's
+<code>DispatchResult(kind="not_found")</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
 
 
 
@@ -12303,7 +12552,9 @@ dispatch, which every stage that declares it receives as the same object.
 A Validator reads it and writes to it directly, as a DRF serializer does
 its <code>context</code>, and a later stage of the call reuses what it put there
 rather than computing it again. Unlike <code>ambient</code> it is the transport's
-and the stages' to change; the kernel writes nothing to it. A context
+and the stages' to change; the kernel writes nothing to it. For a spec
+declaring <code>context_arguments</code> it is the call's own dict, the
+transport's entries with what those arguments build over them. A context
 built by hand gets an empty dict of its own, never one shared with
 another, so a Validator that writes to it needs no guard for a call that
 was handed none. It trails every other field, so no existing
@@ -12578,8 +12829,9 @@ read the call it is rendering for.</p>
   received, as on <code>ValidationContext</code>: the Validator, the service and
   the presenter share one object, so a presenter - and a nested one
   handed the same context - reuses what an earlier stage put there. It is
-  the presenter's to read and write; the kernel writes nothing to it. A
-  context built by hand gets an empty dict of its own. Its
+  the presenter's to read and write; the kernel writes nothing to it. On a
+  spec declaring <code>context_arguments</code> it is the call's own copy, with
+  what <code>build</code> returned in it. A context built by hand gets an empty dict of its own. Its
   <code>"transport"</code> key, where stamped, names the transport that built the
   context: a family convention dispatch neither writes nor reads, so
   read it with
@@ -16381,7 +16633,11 @@ to, as <code>PresentationContext.call_context</code>. So a later stage reads wha
 an earlier one put there rather than computing it again. With none, a
 fresh empty dict for this call alone, so a stage writing to it runs
 unchanged on a transport with nothing to put in it. The kernel writes
-nothing to it and keeps nothing across calls. Stages of one call run in
+nothing to it and keeps nothing across calls. <strong>A spec declaring</strong>
+<code>context_arguments</code> is the exception: its stages share a dict of this
+call's own, the transport's entries with <code>build</code>'s answer over them, so
+what a stage writes stays in this call and never reaches the transport's
+dict (test_a_stage_s_write_stays_in_the_call_s_own_context). Stages of one call run in
 sequence; calls sharing one dict across threads should write to it by
 compute-if-absent - <code>get</code>, and on a miss compute the value and store it
 with <code>call_context.setdefault(key, value)</code> - for a value any of them
@@ -16494,7 +16750,10 @@ this spec, principal, <code>call_context</code> and <code>pool_seeds</code>.</p>
                 <p><code>target</code> on a selector spec or a <code>many</code> spec, or
 anything but <code>None</code> on a service spec that declares no target
 selector; <code>seeds</code> that are not a <code>CallSeeds</code>, or <code>seeds</code>
-without <code>grant</code>, before anything runs.</p>
+without <code>grant</code>; a <code>target_checked</code> <code>grant</code> with <code>target</code>
+and no <code>seeds</code> on a spec declaring <code>context_arguments</code>, which
+would run one call's row under another's scope. Each is raised
+before anything runs.</p>
               </div>
             </td>
           </tr>
@@ -16640,7 +16899,10 @@ That refusal and the read of whether a check declares <code>arguments</code> bot
 <p><code>call_context</code> is <code>dispatch</code>'s: the transport's dict, handed to every
 stage that declares it as the same object, on every path and across
 every hop; with none, one fresh dict for the call, made here on entry, so
-the stages of each hop share it.</p>
+the stages of each hop share it. For a spec declaring
+<code>context_arguments</code> it is the call's own dict, as in <code>dispatch</code>, and
+<code>build</code> runs inside the hop, never on the loop
+(test_calls_sharing_a_context_never_see_each_other_s_scope).</p>
 <p><code>seeds</code> is <code>dispatch</code>'s, handed on with the grant from <code>check_call</code>,
 <code>resolve_target</code> or <code>authorize</code> (after <code>resolve_seeds</code>) and taken
 on every route, and refused as <code>dispatch</code> refuses it, the wrong type or no
@@ -16669,8 +16931,9 @@ does, every row inside the one hop.</p>
             <td>
               <div class="doc-md-description">
                 <p>both or neither of <code>principal</code> and <code>principal_id</code>;
-<code>target</code> or <code>seeds</code> where <code>dispatch</code> refuses it, or <code>seeds</code>
-with <code>principal_id</code>.</p>
+<code>target</code> or <code>seeds</code> where <code>dispatch</code> refuses it, including a
+<code>target_checked</code> grant with <code>target</code> and no <code>seeds</code> on a spec
+declaring <code>context_arguments</code>, or <code>seeds</code> with <code>principal_id</code>.</p>
               </div>
             </td>
           </tr>
@@ -17155,7 +17418,9 @@ them is the very function <code>dispatch</code> runs:</p>
    required as declared, except one its <code>kwargs</code> provider fills or may
    fill, which the lookup's pool must then hold once the provider has
    answered, as at dispatch. A <code>reflected</code> target read a registered
-   seed is named like is no argument, and the seed fills it.</li>
+   seed is named like is no argument, and the seed fills it. The spec's
+   <code>context_arguments</code> are checked beside them, then build the context
+   every step after this one reads, unless <code>seeds</code> carry it.</li>
 <li>Class-level authorization, honouring <code>grant</code> as dispatch does. Like
    the two steps before it, before any query.</li>
 <li>The lookup, and the checks on what it finds: <code>has_object_permission</code>
@@ -17206,7 +17471,12 @@ every permission check method naming it, or a fresh dict of their own when
 none is passed. A check naming a registered seed is offered it here as at
 dispatch, at the class-level check and at the checks on what the lookup
 finds. A page resolving its row ahead of the call passes the dict it will
-hand that call, so the two read and write one context.</p>
+hand that call, so the two read and write one context. For a spec
+declaring <code>context_arguments</code> that one context is the carrier's
+<code>built_context</code>, not the transport's dict: hand <code>.seeds</code> on and the
+call reads it, with <code>build</code> asked once
+(test_a_target_resolved_ahead_hands_its_built_context_to_the_call).
+<code>build</code>'s missing row is the <code>kind="not_found"</code> answer.</p>
 <p>It is sync, as dispatch's steps are; an async caller hops once, with
 <code>sync_to_async(resolve_target, thread_sensitive=True)</code>.</p>
 
@@ -17482,6 +17752,19 @@ raising it.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a spec declaring <code>context_arguments</code>: a seed may read the
+context they build, and this takes no arguments to build it from.
+<code>check_call</code> and <code>resolve_target</code> do, and hand back a carrier
+(test_resolve_seeds_refuses_a_spec_whose_context_it_cannot_build).</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -17734,9 +18017,17 @@ demanded (test_a_reflected_read_named_request_is_the_call_s_with_any_registry).
 them: a <code>reflected</code> read is checked as declared, so a required one is
 demanded of the caller
 (test_bind_arguments_still_demands_a_required_reflected_read), no seed is
-resolved, no principal is refused for being deactivated, and the
-Validator's <code>ambient</code> is empty
-(test_the_validator_s_ambient_is_dispatch_s_with_any_registry).</p>
+resolved, and the Validator's <code>ambient</code> is empty
+(test_the_validator_s_ambient_is_dispatch_s_with_any_registry). No
+principal is refused for being deactivated, unless the spec declares
+<code>context_arguments</code> and a Validator: <code>build</code> is then not asked for one
+(test_bind_arguments_refuses_a_deactivated_principal_before_it_asks_build).</p>
+<p><strong>A spec's</strong> <code>context_arguments</code> are checked with the rest and returned
+by neither kind of spec, as dispatch hands them to nothing
+(test_bind_arguments_returns_no_context_argument_of_a_selector_spec).
+<code>build</code> is asked only for a spec with a Validator, the one thing here
+that reads the context
+(test_bind_arguments_asks_build_only_beside_a_validator).</p>
 <p><strong>It does not resolve or authorize.</strong> Dispatch runs class-level
 authorization, target resolution and object-level authorization <em>between</em>
 these two steps, so the Validator sees the resolved row and a refused
@@ -17770,6 +18061,26 @@ arguments. A <code>many</code> spec is the one exception, row by row: the
 Validator's <code>validated_many()</code> is handed every row that passed
 the shape check, and a shape refusal and a Validator refusal on
 different rows come back as one tree keyed by row index.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="NotPermitted (django_service_specs.authorization.not_permitted.NotPermitted)" href="#django_service_specs.authorization.not_permitted.NotPermitted">NotPermitted</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>build</code> refused the caller.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ServiceNotFound (django_service_specs.services.service_not_found.ServiceNotFound)" href="#django_service_specs.services.service_not_found.ServiceNotFound">ServiceNotFound</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>build</code> found no row.</p>
               </div>
             </td>
           </tr>
@@ -17936,12 +18247,14 @@ drift apart:</p>
    and a Validator field under <code>partial</code>. No provider runs
    here, so a call this passes without such a value may still be refused
    by <code>dispatch</code> where the provider's answer is merged
-   (test_check_call_relaxes_a_may_fill_read).</li>
+   (test_check_call_relaxes_a_may_fill_read).
+   A spec's <code>context_arguments</code> are checked with the rest, then taken
+   off, and <code>build</code> is asked for the context step four reads.</li>
 <li><a class="autorefs autorefs-internal" title="authorize" href="#django_service_specs.dispatch.authorize.authorize"><code>authorize</code></a>,
    honouring <code>grant</code> if it covers this spec and principal.</li>
 </ol>
 <p>The keywords are <code>dispatch</code>'s, less what only a run reads. The kernel's
-own steps run no query; a project's <code>PermissionCheck</code> may.</p>
+own steps run no query; a project's <code>PermissionCheck</code> or <code>build</code> may.</p>
 <p>It returns the checked arguments and the grant the call ran under, which
 <code>dispatch</code> honours for the same spec and principal, so the
 class-level check is not asked twice: a
@@ -17956,6 +18269,10 @@ passes <code>dispatch</code> the dict it passed here; a carrier from a call
 handed no <code>call_context</code> is bound to a dict only this function held,
 readable as <code>checked.seeds.call_context</code>, and covers only a call handed
 that same dict: a later call that passes none, or a fresh one, is refused.
+The arguments returned hold the <code>context_arguments</code> too, since they are
+what <code>dispatch</code> is called with, and <code>.seeds</code> holds what <code>build</code>
+answered, so it is asked once for both
+(test_build_is_asked_once_when_a_call_is_admitted_and_run).
 <strong>A</strong> <code>many</code> <strong>spec's rows</strong> come
 back as a list of checked rows under <code>many_argument</code>, and a refused row
 is raised here, after step four, in the tree <code>dispatch</code> raises it in -
@@ -18030,7 +18347,18 @@ permissions.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>step four.</p>
+                <p>step four, or <code>build</code>'s own refusal.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ServiceNotFound (django_service_specs.services.service_not_found.ServiceNotFound)" href="#django_service_specs.services.service_not_found.ServiceNotFound">ServiceNotFound</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>build</code> found no row: what <code>dispatch</code> answers as
+<code>kind="not_found"</code>.</p>
               </div>
             </td>
           </tr>
@@ -18945,7 +19273,8 @@ a field dispatch would not refuse absent, nor leaves one out that it
 would. Made optional at every depth - an object's fields and an array's
 rows included - as djangorestframework-services relaxes only its
 serializer. The spec's <code>reads</code> and its target selector's keep their
-<code>required</code>: a partial update still names the row it updates
+<code>required</code>, as its <code>context_arguments</code> do
+(test_a_partial_spec_keeps_them_required): a partial update still names the row it updates
 (test_a_partial_call_omitting_the_target_s_pk_is_refused_at_the_shape_check).
 So do its <code>shapes</code>, which say what is presented rather than what is
 written, as on a <code>many</code> spec, where only the list's rows are walked.
@@ -19157,6 +19486,18 @@ first. A callable's result is read for truth, so one that returns nothing is
 unmet here as it is refused at the call. An exception it raises propagates:
 this answers the question, and a condition that cannot be answered is not a
 <code>no</code>.</p>
+<p><strong>On a spec declaring</strong> <code>context_arguments</code> a condition naming anything
+but <code>user</code> or <code>progress</code> is skipped too, as one on the row is: it may read
+<code>view</code>, <code>request</code> or <code>call_context</code>, or a registered seed whose resolver
+does, and that context is built from arguments nobody has sent yet, so
+<code>build</code> is never asked here. Dispatch enforces each one skipped, on the context the
+call's arguments build
+(test_dispatch_enforces_a_condition_the_listing_skipped), so such an
+operation may be offered and then refused. A condition naming only
+<code>user</code> or <code>progress</code> is asked as on any spec
+(test_one_reading_only_the_principal_is_still_asked_beside_context_arguments), and
+one naming a seed is skipped
+(test_a_condition_naming_a_seed_is_skipped_at_listing_and_enforced_at_dispatch).</p>
 <p><strong>Build <code>pool</code> the way the call's would be.</strong> A condition sees the seeds of
 it, never a client argument, through the same definition the call is
 refused by, so the two see the same names only if they are handed the same
@@ -19225,7 +19566,9 @@ empty answer means
 <a class="autorefs autorefs-internal" title="unmet_operation_affordance" href="#django_service_specs.affordances.unmet_operation_affordance.unmet_operation_affordance"><code>unmet_operation_affordance</code></a>
 would return <code>None</code> without running anything. That function selects its
 conditions here, so a transport's shortcut and the answer it skips cannot
-disagree about which conditions there are.</p>
+disagree about which conditions there are. On a spec declaring
+<code>context_arguments</code> it leaves one naming anything but <code>user</code> or
+<code>progress</code> to the call, though that condition is listed here.</p>
 
 
     </div>
@@ -19378,7 +19721,10 @@ which is every <code>SelectorSpec</code> and every spec declaring only condition
 the row - returns <code>None</code> before the hop: a transport asks this for every
 operation it lists, and most declare nothing. <code>spec</code> may be a
 <a class="autorefs autorefs-internal" title="SpecSource" href="#django_service_specs.specs.spec_source.SpecSource"><code>SpecSource</code></a>, read as
-the spec it compiles to.</p>
+the spec it compiles to. On a spec declaring <code>context_arguments</code> a
+condition naming anything but <code>user</code> or <code>progress</code> is skipped here as
+there, and dispatch enforces it at the call
+(test_a_condition_on_a_context_no_arguments_built_is_skipped_here_too).</p>
 <p>A caller that must release a connection a condition opens - a long-lived
 agent run, a worker with its own event loop - makes its own hop instead,
 calls <code>unmet_operation_affordance</code> inside it, and releases the connection
@@ -20261,6 +20607,21 @@ context it was minted with, and its names are that registry's. Dispatch
 refuses one that does not cover its call as <code>NotPermitted</code>, and so does
 every function that takes one, through
 <a class="autorefs autorefs-internal" title="values_for" href="#django_service_specs.dispatch.call_seeds.CallSeeds.values_for"><code>values_for</code></a>.</p>
+<p><strong>For a spec declaring</strong> <code>context_arguments</code> it also carries what
+<a class="autorefs autorefs-internal" title="ContextArguments
+
+
+  
+      dataclass
+  " href="#django_service_specs.specs.context_arguments.ContextArguments"><code>build</code></a>
+answered, so a call admitted and then run asks it once
+(test_build_is_asked_once_when_a_call_is_admitted_and_run):
+<code>context_arguments</code> are the values it was asked with, and
+<code>built_context</code> the call's own context, the <code>call_context</code> dict with the
+answer added. Dispatch refuses a carrier whose values are not the call's
+own as <code>NotPermitted</code>, since its context is another scope's
+(test_a_carrier_for_other_context_arguments_is_refused). Both are left
+empty for any other spec.</p>
 <p><strong>Not serializable</strong>, as a grant is not: pickling one raises <code>TypeError</code>.</p>
 
 
@@ -20280,6 +20641,30 @@ every function that takes one, through
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="django_service_specs.dispatch.call_seeds.CallSeeds.stage_context" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">stage_context</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#django_service_specs.dispatch.call_seeds.CallSeeds.stage_context" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">stage_context</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The context this call's stages are handed: <code>built_context</code>, else <code>call_context</code>.</p>
+
+    </div>
+
+</div>
 
 
 
@@ -20307,7 +20692,10 @@ every function that takes one, through
 <a class="autorefs autorefs-internal" title="covers" href="#django_service_specs.dispatch.grant.Grant.covers"><code>Grant.covers</code></a>
 compares it: a carrier minted for a <code>SpecSource</code> covers that object
 and the spec it compiles to. A carrier is always bound to a dict, so a
-call handed no <code>call_context</code> (<code>None</code>) is covered by none.</p>
+call handed no <code>call_context</code> (<code>None</code>) is covered by none. One
+holding no <code>built_context</code> covers no call of a spec declaring
+<code>context_arguments</code>, whose checks would read a context with no scope
+(test_a_carrier_holding_no_built_context_covers_no_call).</p>
 
 
     </div>
@@ -20477,6 +20865,12 @@ otherwise; beside a carrier, <code>pool_seeds</code> is only the registry it is
 matched against. One that does not cover the call raises <code>NotPermitted</code>,
 and a deactivated <code>principal</code> <code>PrincipalUnavailable</code>, first of all,
 before a covering <code>grant</code> can answer and before any check is asked.</p>
+<p><strong>On a spec declaring</strong> <code>context_arguments</code> the checks read a context
+those arguments build, which this has no way to build. So a check naming
+anything but <code>arguments</code> is asked only beside such a carrier, whose
+context it is handed; without one, where no grant answers first, this
+raises <code>TypeError</code> rather than ask it with no scope
+(test_it_refuses_to_ask_a_check_with_no_context).</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -20619,6 +21013,12 @@ otherwise; beside a carrier, <code>pool_seeds</code> is only the registry it is
 matched against. One that does not cover the call raises <code>NotPermitted</code>,
 and a deactivated <code>principal</code> <code>PrincipalUnavailable</code>, first of all,
 before <code>grant.target_checked</code> can answer and before any check is asked.</p>
+<p><strong>On a spec declaring</strong> <code>context_arguments</code> the checks read a context
+those arguments build, which this has no way to build. So a check naming
+anything but <code>arguments</code> is asked only beside such a carrier, whose
+context it is handed; without one, where no grant answers first, this
+raises <code>TypeError</code> rather than ask it with no scope
+(test_it_refuses_to_ask_a_check_with_no_context).</p>
 
 
     </div>
@@ -20661,6 +21061,11 @@ exists without the arguments, so neither is read here. The declaration is
 read as <code>authorize</code> hands it: a check declares <code>arguments</code> by name,
 through the same reading (<code>declared_keywords</code>) that decides whether it
 is handed them, so the two cannot disagree.</p>
+<p><strong>A spec declaring</strong> <code>context_arguments</code> answers <code>True</code> also for a check
+naming any keyword but <code>arguments</code> on one of these questions - <code>view</code>,
+<code>call_context</code>, a seed - since each is read off a context the call's
+arguments build
+(test_a_check_naming_the_view_reads_them, test_one_naming_nothing_reads_none).</p>
 <p><code>spec</code> may be a declaration with <code>as_kernel_spec()</code>, read as the spec
 it compiles to. A spec declaring no permissions has no checks and answers
 <code>False</code>; dispatch refuses it at the call.</p>
@@ -20724,6 +21129,13 @@ check that cannot answer without the arguments it reads
 (<code>arguments["owner"]</code> on <code>None</code> raises <code>TypeError</code>). Which of those
 is a refusal, which hides an operation and which waits for the call is the
 transport's policy, so the transport wraps this in its own <code>try</code>.</p>
+<p><strong>A spec declaring</strong> <code>context_arguments</code> <strong>is such a check's spec</strong> where
+a question names any keyword but <code>arguments</code>: the context it would read
+is built from arguments this call does not have, so <code>TypeError</code> is
+raised before it is asked, unless a covering <code>grant</code> answers first
+(test_a_check_reading_the_built_context_cannot_answer). A check naming
+none is asked as on any spec
+(test_a_check_naming_no_keyword_is_asked_as_before).</p>
 <p><code>grant</code>, <code>call_context</code> and <code>pool_seeds</code> are handed to both questions
 as <code>authorize</code> takes them: a covering grant answers the class-level
 question and a grant for another spec or principal is refused; both
@@ -20901,6 +21313,12 @@ otherwise; beside a carrier, <code>pool_seeds</code> is only the registry it is
 matched against. One that does not cover the call raises <code>NotPermitted</code>,
 and a deactivated <code>principal</code> <code>PrincipalUnavailable</code>, first of all,
 before <code>grant.target_checked</code> can answer and before any check is asked.</p>
+<p><strong>On a spec declaring</strong> <code>context_arguments</code> the checks read a context
+those arguments build, which this has no way to build. So a check naming
+anything but <code>arguments</code> is asked only beside such a carrier, whose
+context it is handed; without one, where no grant answers first, this
+raises <code>TypeError</code> rather than ask it with no scope
+(test_it_refuses_to_ask_a_check_with_no_context).</p>
 
 
     </div>
@@ -22250,7 +22668,9 @@ a <code>kwargs</code> or <code>input_data</code> provider, a selector and its
 <code>extend_queryset</code>, a <code>filter_set</code> whose <code>__init__</code> names it, an affordance
 condition, a precondition, the service, the run's <code>progress_reporter</code> - receives as
 the same object by naming it, and never through <code>**kwargs</code>. Never a copy,
-and the kernel writes nothing to it. Seed resolvers do not see it: a seed resolves before
+and the kernel writes nothing to it, except that a spec declaring
+<code>context_arguments</code> has a dict of its call's own, the transport's entries with
+what those arguments build over them. Seed resolvers do not see it: a seed resolves before
 anything the call adds. <code>shapes</code> is what the caller sent for the spec's declared
 <code>shapes</code>, keyed by shape name and read-only: the mapping
 <code>PresentationContext.shapes</code> holds, so a selector that eager-loads by the
@@ -22780,7 +23200,9 @@ asks the caller for no key the server answers anyway. The union of:</p>
   selector's <code>kwargs</code> key that the Validator or the spec's <code>reads</code>
   declares. The parameter is the caller's, as a seed-named field is, and
   the provider's value goes to its own callable under that name
-  (test_a_required_parameter_is_never_server_owned).</li>
+  (test_a_required_parameter_is_never_server_owned). So is a key named
+  like one of the spec's <code>context_arguments</code>, whichever provider fills it
+  (test_a_provider_s_key_named_like_one_leaves_it_the_caller_s).</li>
 </ul>
 <p><strong>No name here is a parameter dispatch demands of the caller</strong>, so a key
 a provider fills is the server's for the whole call. Each provider's

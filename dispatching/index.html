@@ -656,6 +656,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#arguments-that-build-the-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arguments that build the context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reading-which-transport-is-calling" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -668,6 +679,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stopping-a-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a call
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1400,6 +1422,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#arguments-that-build-the-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arguments that build the context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reading-which-transport-is-calling" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1412,6 +1445,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stopping-a-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a call
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1481,7 +1525,10 @@ the async entry point:</p>
    to fill. A read a provider requires itself, by name with no default, is
    not relaxed: only the caller can send it, and a call leaving it out is
    refused here, before any provider runs
-   (<a href="../declaring/#providers-and-preconditions">example</a>).</li>
+   (<a href="../declaring/#providers-and-preconditions">example</a>). A spec's
+   <a href="#arguments-that-build-the-context"><code>context_arguments</code></a> are checked with
+   the rest, then taken off the call to build the context every later step
+   reads.</li>
 <li><strong>Class-level authorization</strong>: every permission check's <code>has_permission</code>,
    or the <a href="#grants">grant</a> a transport passed instead. A seed a check names
    is resolved just before it, and only such a seed
@@ -1533,6 +1580,10 @@ stands.</p>
 <li><strong>The shape check comes first</strong> because it costs nothing and reveals nothing
   the declaration does not already say, so a malformed call is refused before
   it costs a row lookup.</li>
+<li><strong><code>context_arguments</code> build the context before class-level authorization</strong>,
+  because a check may read the view they build. So <code>build</code> runs for a caller no
+  check has admitted yet, and before a transport's rate limit: it must scope its
+  lookup to that caller, or its answer reveals which rows exist.</li>
 <li><strong>Class-level authorization comes before resolution</strong>, so a principal it
   refuses learns nothing about which rows exist: a missing row and a present
   one are refused alike.</li>
@@ -2043,6 +2094,14 @@ the arguments make the selector find may be one the transport never
 checked. Dispatch runs the check on the row the call returns, shaped and
 annotated, and the scope check on the list it returns, whatever the grant
 says, as djangorestframework-services checks the row its selector returned.
+<strong>On a spec declaring <code>context_arguments</code> a grant covers the spec and the
+principal, and not the scope its arguments build</strong>: the grant of one call's
+prelude handed to a call sending other arguments would run the first call's
+row under the second's view. So <code>dispatch</code> and <code>adispatch</code> refuse, with
+<code>TypeError</code> before <code>build</code> or anything else runs, a <code>target_checked</code> grant
+handed with <code>target=</code> and no <code>seeds=</code>; hand on the prelude's <code>.seeds</code> with its
+grant. A grant without <code>target_checked</code> may travel without them, and <code>build</code> is
+asked again.
 A grant stands in for neither
 check that is not about permission: a deactivated principal is refused with
 one, and a write's affordances are still answered. And <strong>a grant cannot be
@@ -3114,7 +3173,9 @@ and
   a presenter hands its context on to, so a later stage reads what an earlier
   one put there.</li>
 <li><strong>The stages', to read and write</strong>, as a DRF serializer's <code>context</code> is. The
-  kernel writes nothing to it, and unlike <code>ambient</code> it is not read-only.</li>
+  kernel writes nothing to it, and unlike <code>ambient</code> it is not read-only. A spec
+  declaring <a href="#arguments-that-build-the-context"><code>context_arguments</code></a> has a dict
+  of its call's own instead.</li>
 <li><strong>A context built by hand gets an empty dict of its own</strong>, never one shared
   with another context, so a stage that writes to it needs no guard for a
   call that was handed none.</li>
@@ -3188,7 +3249,8 @@ what the service left there.</p>
   convention: a transport over DRF is expected to put DRF's <code>request</code> there,
   and a key such as <code>request</code>, <code>view</code> or <code>format</code> means what the transport
   that wrote it says.
-  Dispatch writes nothing to it and keeps nothing across calls. It reads two
+  Dispatch writes nothing to it and keeps nothing across calls; what a spec's
+  <code>context_arguments</code> build goes into a copy. It reads two
   keys, <code>request</code> and <code>view</code>, for a callable naming one
   (<a href="#the-calls-request-and-view">the call's <code>request</code> and <code>view</code></a>).
   One more key is the family's: <code>transport</code>, which names the transport that built
@@ -3234,7 +3296,44 @@ dispatch -
 and their async twins - take <code>call_context=</code> too, for a condition that names
 it: the dict passed, else the one the pool carries, else a fresh one. Handed
 one dict as the parameter and a different one in the pool, they refuse with
-<code>ImproperlyConfigured</code> rather than choose.</p>
+<code>ImproperlyConfigured</code> rather than choose. On a spec declaring
+<code>context_arguments</code>, <code>unmet_operation_affordance</code> and its twin skip a condition
+naming anything but <code>user</code> or <code>progress</code>, as they skip one on the row, and
+dispatch enforces it at the call.</p>
+<h3 id="arguments-that-build-the-context">Arguments that build the context<a class="headerlink" href="#arguments-that-build-the-context" title="Permanent link">&para;</a></h3>
+<p>A spec declaring
+<a href="../declaring/#a-spec-that-reads-its-scope-off-a-view"><code>context_arguments</code></a> takes
+part of its context from the caller. After the shape check, and before any seed
+resolves or any check is asked, dispatch takes those arguments off the call,
+asks <code>build</code>, and adds its answer to a copy of the transport's <code>call_context</code>.
+Every later stage shares that copy, so <code>view</code> and <code>request</code> are what <code>build</code>
+returned where it returned them, and a stage's write stays in the call. The
+transport's dict is never written, so two calls sharing it never see each
+other's scope.</p>
+<ul>
+<li><strong>A missing argument is reported first</strong>, as any missing parameter is, before
+  <code>build</code> and before every check.</li>
+<li><strong><code>build</code>'s refusal is the spec's own.</strong> <code>NotPermitted</code> passes as it is,
+  Django's <code>PermissionDenied</code> becomes one, and <code>Http404</code> or a <code>DoesNotExist</code> is
+  <code>kind="not_found"</code>. <code>check_call</code> and <code>bind_arguments</code>, which return no result,
+  raise <a class="autorefs autorefs-internal" title="ServiceNotFound" href="../reference/#django_service_specs.services.service_not_found.ServiceNotFound"><code>ServiceNotFound</code></a>
+  for it. Returning <code>transport</code> or <code>action</code>, which the transport alone writes,
+  is <code>ImproperlyConfigured</code>.</li>
+<li><strong><code>build</code> is asked once per call.</strong> A transport that runs <code>check_call</code> or
+  <code>resolve_target</code> first hands its <a href="#seeds-handed-on-from-the-prelude"><code>.seeds</code></a>
+  to <code>dispatch</code>, and they carry the answer. They cover only a call sending the
+  same context arguments, which <code>check_call</code> returns among its checked ones. A
+  task worker has no carrier and asks again on purpose, since the caller's access
+  may be gone. <strong>A prelude's grant travels with its <code>.seeds</code></strong> on such a spec,
+  because the grant covers the spec and the principal and not the scope: a
+  <code>target_checked</code> grant handed with <code>target=</code> and no <code>seeds=</code> is a <code>TypeError</code>.</li>
+<li><strong>Nothing that runs without arguments asks <code>build</code>.</strong> Listing and describing
+  never do. <code>resolve_seeds</code> raises <code>TypeError</code> for such a spec. So do
+  <code>authorize</code>, <code>authorize_target</code> and <code>authorize_scope</code>, handed no carrier, and
+  <code>authorize_without_arguments</code>, where a check names a keyword other than
+  <code>arguments</code>: it would read a context nobody has built. A transport filtering a
+  listing by permission reads that <code>TypeError</code> as a check that cannot answer yet.</li>
+</ul>
 <h3 id="reading-which-transport-is-calling">Reading which transport is calling<a class="headerlink" href="#reading-which-transport-is-calling" title="Permanent link">&para;</a></h3>
 <p>A stage that answers one transport differently from another - a condition, a
 provider, a presenter - reads one key whichever transport it runs under:
@@ -3321,6 +3420,71 @@ missing one, so a callable declaring <code>request</code> is handed <code>None</
 </span><span id="__span-29-5"><a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">dispatch</span><span class="p">(</span><span class="n">note_heading_spec</span><span class="p">,</span> <span class="n">principal</span><span class="o">=</span><span class="n">user</span><span class="p">,</span> <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">"pk"</span><span class="p">:</span> <span class="n">pk</span><span class="p">},</span> <span class="n">call_context</span><span class="o">=</span><span class="n">context</span><span class="p">)</span>
 </span><span id="__span-29-6"><a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a>    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">context</span>
 </span></code></pre></div>
+<h2 id="stopping-a-call">Stopping a call<a class="headerlink" href="#stopping-a-call" title="Permanent link">&para;</a></h2>
+<p>A project may want a step between validation and the service that can stop a
+call, such as a confirmation, added by one mount without touching the spec the
+others share. A spec's
+<a href="../declaring/#providers-and-preconditions"><code>preconditions</code></a> are that step. They
+run after validation, the target lookup and the affordances, before the service
+and outside its transaction, and are handed the validated values, <code>data</code>,
+<code>instance</code> and <code>call_context</code>, with the spec's <code>reads</code> by name. The first to
+raise stops the call, and what it raised reaches the caller as it is. A
+<a href="../declaring/#a-read">selector spec's</a> preconditions run after its read, on what
+the selector found.</p>
+<p><a href="../declaring/#a-variant-of-a-spec"><code>derive</code></a> builds the copy, since a spec is
+frozen. <code>reads=</code> and <code>preconditions=</code> each replace the base's whole value, so the
+copy keeps the base's and adds one:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">confirm</span><span class="p">(</span>
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>    <span class="n">instance</span><span class="p">:</span> <span class="n">Note</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Rename</span><span class="p">,</span> <span class="n">call_context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">confirmation</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>    <span class="n">wanted</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rename </span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">pk</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>    <span class="k">if</span> <span class="n">confirmation</span> <span class="o">!=</span> <span class="n">wanted</span><span class="p">:</span>
+</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>        <span class="k">raise</span> <span class="n">AdditionalInputRequired</span><span class="p">(</span>
+</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>            <span class="sa">f</span><span class="s2">"Send confirmation=</span><span class="si">{</span><span class="n">wanted</span><span class="si">!r}</span><span class="s2"> to rename </span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">title</span><span class="si">!r}</span><span class="s2">."</span><span class="p">,</span>
+</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>            <span class="n">schema</span><span class="o">=</span><span class="p">{</span><span class="s2">"confirmation"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">}},</span>
+</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>        <span class="p">)</span>
+</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>
+</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>
+</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a><span class="n">CONFIRMED_RENAME</span> <span class="o">=</span> <span class="n">rename_note_spec</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span>
+</span><span id="__span-30-13"><a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>    <span class="n">reads</span><span class="o">=</span><span class="n">Parameters</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="o">*</span><span class="n">rename_note_spec</span><span class="o">.</span><span class="n">reads</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">(</span><span class="s2">"confirmation"</span><span class="p">,</span> <span class="s2">"string"</span><span class="p">)),</span>
+</span><span id="__span-30-14"><a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a>    <span class="n">preconditions</span><span class="o">=</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">rename_note_spec</span><span class="o">.</span><span class="n">preconditions</span> <span class="ow">or</span> <span class="p">()),</span> <span class="n">confirm</span><span class="p">),</span>
+</span><span id="__span-30-15"><a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a><span class="p">)</span>
+</span></code></pre></div>
+<p><code>CONFIRMED_RENAME</code> refuses a rename sent without <code>confirmation</code>, and a rename
+sent with the right one runs. <code>rename_note_spec</code> keeps its own <code>reads</code> and
+<code>preconditions</code> and still renames without the step.</p>
+<p>The step raises
+<a class="autorefs autorefs-internal" title="AdditionalInputRequired" href="../reference/#django_service_specs.services.additional_input_required.AdditionalInputRequired"><code>AdditionalInputRequired</code></a>,
+whose <code>schema</code> names the argument it wants. A transport that can ask puts the
+question to the caller and calls again with the answer, and one that cannot
+still reports the message, since it is a <code>ServiceError</code>. An exception that is
+not one is a fault to a transport, not a refusal.</p>
+<p>Four limits hold:</p>
+<ul>
+<li><strong>The confirmation must be a declared read.</strong> The answer comes back as an
+  ordinary argument, so a step asking for a name nothing declares can never be
+  answered:
+  <a class="autorefs autorefs-internal" title="check_requested_input" href="../reference/#django_service_specs.dispatch.check_requested_input.check_requested_input"><code>check_requested_input</code></a>
+  refuses the question with <code>ImproperlyConfigured</code>, which over MCP is an internal
+  error. A caller that sends the name anyway is refused, as for any unknown
+  argument.</li>
+<li><strong>An answer is not proof.</strong> The step receives an argument, and a caller may
+  send the argument itself. Over MCP an answer given for one row has been
+  accepted with a call for another. A project that needs proof signs its own
+  single-use value, bound to the data it covers, and the step checks the
+  signature.</li>
+<li><strong>It does not guarantee that a person approved.</strong> Where the model can read the
+  value, here the refusal's message, it can send the value back without asking
+  anyone.</li>
+<li><strong>A transport that queues the call runs the step in its worker.</strong>
+  <a href="#checking-a-call-before-it-runs"><code>check_call</code></a> runs no precondition, so such
+  a transport queues the call before the step has been asked, and the caller is
+  not refused at the queue. On a django-spec-mcp tool that runs as a task, the
+  caller is handed the task first and the step runs when the worker replays the
+  call. A step asking there leaves the task waiting for input only where the client can
+  be asked, and otherwise the task ends with that refusal as its result; one
+  raising <code>NotPermitted</code> fails it.</li>
+</ul>
 <h2 id="answering-every-refusal">Answering every refusal<a class="headerlink" href="#answering-every-refusal" title="Permanent link">&para;</a></h2>
 <p>Dispatch refuses in two families, and a transport answers each refusal in its
 own vocabulary: an exit code, an HTTP status, the state a background run ends
@@ -3334,47 +3498,47 @@ says what a map leaves unanswered of
       module-attribute
   " href="../reference/#django_service_specs.dispatch.refusals.REFUSALS"><code>REFUSALS</code></a>, every refusal the
 kernel defines, so a transport holds its map total from its own test suite:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">django_service_specs</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>    <span class="n">AdditionalInputRequired</span><span class="p">,</span>
-</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>    <span class="n">DispatchError</span><span class="p">,</span>
-</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>    <span class="n">NotPermitted</span><span class="p">,</span>
-</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>    <span class="n">PrincipalUnavailable</span><span class="p">,</span>
-</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>    <span class="n">ServiceConflict</span><span class="p">,</span>
-</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>    <span class="n">ServiceError</span><span class="p">,</span>
-</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>    <span class="n">ServiceNotFound</span><span class="p">,</span>
-</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>    <span class="n">unanswered_refusals</span><span class="p">,</span>
-</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a><span class="p">)</span>
-</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>
-</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a><span class="n">OUTCOMES</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="__span-30-13"><a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>    <span class="p">(</span><span class="n">NotPermitted</span><span class="p">,</span> <span class="s2">"denied"</span><span class="p">),</span>
-</span><span id="__span-30-14"><a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a>    <span class="p">(</span><span class="n">PrincipalUnavailable</span><span class="p">,</span> <span class="s2">"denied"</span><span class="p">),</span>
-</span><span id="__span-30-15"><a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a>    <span class="p">(</span><span class="n">DispatchError</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">),</span>
-</span><span id="__span-30-16"><a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a>    <span class="p">(</span><span class="n">ServiceNotFound</span><span class="p">,</span> <span class="s2">"gone"</span><span class="p">),</span>
-</span><span id="__span-30-17"><a id="__codelineno-30-17" name="__codelineno-30-17" href="#__codelineno-30-17"></a>    <span class="p">(</span><span class="n">ServiceConflict</span><span class="p">,</span> <span class="s2">"conflict"</span><span class="p">),</span>
-</span><span id="__span-30-18"><a id="__codelineno-30-18" name="__codelineno-30-18" href="#__codelineno-30-18"></a>    <span class="p">(</span><span class="n">ServiceError</span><span class="p">,</span> <span class="s2">"refused"</span><span class="p">),</span>
-</span><span id="__span-30-19"><a id="__codelineno-30-19" name="__codelineno-30-19" href="#__codelineno-30-19"></a><span class="p">)</span>
-</span><span id="__span-30-20"><a id="__codelineno-30-20" name="__codelineno-30-20" href="#__codelineno-30-20"></a><span class="sd">"""Read top to bottom, first match wins, so each subclass sits above its base."""</span>
-</span><span id="__span-30-21"><a id="__codelineno-30-21" name="__codelineno-30-21" href="#__codelineno-30-21"></a>
-</span><span id="__span-30-22"><a id="__codelineno-30-22" name="__codelineno-30-22" href="#__codelineno-30-22"></a>
-</span><span id="__span-30-23"><a id="__codelineno-30-23" name="__codelineno-30-23" href="#__codelineno-30-23"></a><span class="k">def</span><span class="w"> </span><span class="nf">outcome_for</span><span class="p">(</span><span class="n">error</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="__span-30-24"><a id="__codelineno-30-24" name="__codelineno-30-24" href="#__codelineno-30-24"></a><span class="w">    </span><span class="sd">"""The outcome a run that raised ``error`` ends in: ``failed`` for anything undeclared."""</span>
-</span><span id="__span-30-25"><a id="__codelineno-30-25" name="__codelineno-30-25" href="#__codelineno-30-25"></a>    <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">outcome</span> <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">outcome</span> <span class="ow">in</span> <span class="n">OUTCOMES</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">kind</span><span class="p">)),</span> <span class="s2">"failed"</span><span class="p">)</span>
-</span><span id="__span-30-26"><a id="__codelineno-30-26" name="__codelineno-30-26" href="#__codelineno-30-26"></a>
-</span><span id="__span-30-27"><a id="__codelineno-30-27" name="__codelineno-30-27" href="#__codelineno-30-27"></a>
-</span><span id="__span-30-28"><a id="__codelineno-30-28" name="__codelineno-30-28" href="#__codelineno-30-28"></a><span class="n">NO_QUESTIONS</span> <span class="o">=</span> <span class="p">((</span><span class="n">AdditionalInputRequired</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">),</span> <span class="o">*</span><span class="n">OUTCOMES</span><span class="p">)</span>
-</span><span id="__span-30-29"><a id="__codelineno-30-29" name="__codelineno-30-29" href="#__codelineno-30-29"></a><span class="sd">"""For a queue with nobody to ask: a run that needs more input fails like a bug."""</span>
-</span><span id="__span-30-30"><a id="__codelineno-30-30" name="__codelineno-30-30" href="#__codelineno-30-30"></a>
-</span><span id="__span-30-31"><a id="__codelineno-30-31" name="__codelineno-30-31" href="#__codelineno-30-31"></a>
-</span><span id="__span-30-32"><a id="__codelineno-30-32" name="__codelineno-30-32" href="#__codelineno-30-32"></a><span class="c1"># In the transport's own test suite:</span>
-</span><span id="__span-30-33"><a id="__codelineno-30-33" name="__codelineno-30-33" href="#__codelineno-30-33"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_every_refusal_has_an_outcome</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-30-34"><a id="__codelineno-30-34" name="__codelineno-30-34" href="#__codelineno-30-34"></a>    <span class="k">assert</span> <span class="n">unanswered_refusals</span><span class="p">(</span><span class="n">OUTCOMES</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
-</span><span id="__span-30-35"><a id="__codelineno-30-35" name="__codelineno-30-35" href="#__codelineno-30-35"></a>    <span class="k">assert</span> <span class="n">unanswered_refusals</span><span class="p">(</span><span class="n">outcome_for</span><span class="p">,</span> <span class="n">unanswered</span><span class="o">=</span><span class="s2">"failed"</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
-</span><span id="__span-30-36"><a id="__codelineno-30-36" name="__codelineno-30-36" href="#__codelineno-30-36"></a>
-</span><span id="__span-30-37"><a id="__codelineno-30-37" name="__codelineno-30-37" href="#__codelineno-30-37"></a>
-</span><span id="__span-30-38"><a id="__codelineno-30-38" name="__codelineno-30-38" href="#__codelineno-30-38"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_the_queue_leaves_one_refusal_unanswered_on_purpose</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-30-39"><a id="__codelineno-30-39" name="__codelineno-30-39" href="#__codelineno-30-39"></a>    <span class="c1"># Filtered by class, never by the finding's words.</span>
-</span><span id="__span-30-40"><a id="__codelineno-30-40" name="__codelineno-30-40" href="#__codelineno-30-40"></a>    <span class="n">found</span> <span class="o">=</span> <span class="n">unanswered_refusals</span><span class="p">(</span><span class="n">NO_QUESTIONS</span><span class="p">,</span> <span class="n">unanswered</span><span class="o">=</span><span class="s2">"failed"</span><span class="p">)</span>
-</span><span id="__span-30-41"><a id="__codelineno-30-41" name="__codelineno-30-41" href="#__codelineno-30-41"></a>    <span class="k">assert</span> <span class="p">[</span><span class="n">finding</span> <span class="k">for</span> <span class="n">finding</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">finding</span><span class="o">.</span><span class="n">refusal</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">AdditionalInputRequired</span><span class="p">]</span> <span class="o">==</span> <span class="p">[]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">django_service_specs</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>    <span class="n">AdditionalInputRequired</span><span class="p">,</span>
+</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>    <span class="n">DispatchError</span><span class="p">,</span>
+</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>    <span class="n">NotPermitted</span><span class="p">,</span>
+</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>    <span class="n">PrincipalUnavailable</span><span class="p">,</span>
+</span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>    <span class="n">ServiceConflict</span><span class="p">,</span>
+</span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a>    <span class="n">ServiceError</span><span class="p">,</span>
+</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>    <span class="n">ServiceNotFound</span><span class="p">,</span>
+</span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>    <span class="n">unanswered_refusals</span><span class="p">,</span>
+</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="p">)</span>
+</span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a>
+</span><span id="__span-31-12"><a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a><span class="n">OUTCOMES</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-31-13"><a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a>    <span class="p">(</span><span class="n">NotPermitted</span><span class="p">,</span> <span class="s2">"denied"</span><span class="p">),</span>
+</span><span id="__span-31-14"><a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a>    <span class="p">(</span><span class="n">PrincipalUnavailable</span><span class="p">,</span> <span class="s2">"denied"</span><span class="p">),</span>
+</span><span id="__span-31-15"><a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a>    <span class="p">(</span><span class="n">DispatchError</span><span class="p">,</span> <span class="s2">"invalid"</span><span class="p">),</span>
+</span><span id="__span-31-16"><a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a>    <span class="p">(</span><span class="n">ServiceNotFound</span><span class="p">,</span> <span class="s2">"gone"</span><span class="p">),</span>
+</span><span id="__span-31-17"><a id="__codelineno-31-17" name="__codelineno-31-17" href="#__codelineno-31-17"></a>    <span class="p">(</span><span class="n">ServiceConflict</span><span class="p">,</span> <span class="s2">"conflict"</span><span class="p">),</span>
+</span><span id="__span-31-18"><a id="__codelineno-31-18" name="__codelineno-31-18" href="#__codelineno-31-18"></a>    <span class="p">(</span><span class="n">ServiceError</span><span class="p">,</span> <span class="s2">"refused"</span><span class="p">),</span>
+</span><span id="__span-31-19"><a id="__codelineno-31-19" name="__codelineno-31-19" href="#__codelineno-31-19"></a><span class="p">)</span>
+</span><span id="__span-31-20"><a id="__codelineno-31-20" name="__codelineno-31-20" href="#__codelineno-31-20"></a><span class="sd">"""Read top to bottom, first match wins, so each subclass sits above its base."""</span>
+</span><span id="__span-31-21"><a id="__codelineno-31-21" name="__codelineno-31-21" href="#__codelineno-31-21"></a>
+</span><span id="__span-31-22"><a id="__codelineno-31-22" name="__codelineno-31-22" href="#__codelineno-31-22"></a>
+</span><span id="__span-31-23"><a id="__codelineno-31-23" name="__codelineno-31-23" href="#__codelineno-31-23"></a><span class="k">def</span><span class="w"> </span><span class="nf">outcome_for</span><span class="p">(</span><span class="n">error</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="__span-31-24"><a id="__codelineno-31-24" name="__codelineno-31-24" href="#__codelineno-31-24"></a><span class="w">    </span><span class="sd">"""The outcome a run that raised ``error`` ends in: ``failed`` for anything undeclared."""</span>
+</span><span id="__span-31-25"><a id="__codelineno-31-25" name="__codelineno-31-25" href="#__codelineno-31-25"></a>    <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">outcome</span> <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">outcome</span> <span class="ow">in</span> <span class="n">OUTCOMES</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">kind</span><span class="p">)),</span> <span class="s2">"failed"</span><span class="p">)</span>
+</span><span id="__span-31-26"><a id="__codelineno-31-26" name="__codelineno-31-26" href="#__codelineno-31-26"></a>
+</span><span id="__span-31-27"><a id="__codelineno-31-27" name="__codelineno-31-27" href="#__codelineno-31-27"></a>
+</span><span id="__span-31-28"><a id="__codelineno-31-28" name="__codelineno-31-28" href="#__codelineno-31-28"></a><span class="n">NO_QUESTIONS</span> <span class="o">=</span> <span class="p">((</span><span class="n">AdditionalInputRequired</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">),</span> <span class="o">*</span><span class="n">OUTCOMES</span><span class="p">)</span>
+</span><span id="__span-31-29"><a id="__codelineno-31-29" name="__codelineno-31-29" href="#__codelineno-31-29"></a><span class="sd">"""For a queue with nobody to ask: a run that needs more input fails like a bug."""</span>
+</span><span id="__span-31-30"><a id="__codelineno-31-30" name="__codelineno-31-30" href="#__codelineno-31-30"></a>
+</span><span id="__span-31-31"><a id="__codelineno-31-31" name="__codelineno-31-31" href="#__codelineno-31-31"></a>
+</span><span id="__span-31-32"><a id="__codelineno-31-32" name="__codelineno-31-32" href="#__codelineno-31-32"></a><span class="c1"># In the transport's own test suite:</span>
+</span><span id="__span-31-33"><a id="__codelineno-31-33" name="__codelineno-31-33" href="#__codelineno-31-33"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_every_refusal_has_an_outcome</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-31-34"><a id="__codelineno-31-34" name="__codelineno-31-34" href="#__codelineno-31-34"></a>    <span class="k">assert</span> <span class="n">unanswered_refusals</span><span class="p">(</span><span class="n">OUTCOMES</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
+</span><span id="__span-31-35"><a id="__codelineno-31-35" name="__codelineno-31-35" href="#__codelineno-31-35"></a>    <span class="k">assert</span> <span class="n">unanswered_refusals</span><span class="p">(</span><span class="n">outcome_for</span><span class="p">,</span> <span class="n">unanswered</span><span class="o">=</span><span class="s2">"failed"</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
+</span><span id="__span-31-36"><a id="__codelineno-31-36" name="__codelineno-31-36" href="#__codelineno-31-36"></a>
+</span><span id="__span-31-37"><a id="__codelineno-31-37" name="__codelineno-31-37" href="#__codelineno-31-37"></a>
+</span><span id="__span-31-38"><a id="__codelineno-31-38" name="__codelineno-31-38" href="#__codelineno-31-38"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_the_queue_leaves_one_refusal_unanswered_on_purpose</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-31-39"><a id="__codelineno-31-39" name="__codelineno-31-39" href="#__codelineno-31-39"></a>    <span class="c1"># Filtered by class, never by the finding's words.</span>
+</span><span id="__span-31-40"><a id="__codelineno-31-40" name="__codelineno-31-40" href="#__codelineno-31-40"></a>    <span class="n">found</span> <span class="o">=</span> <span class="n">unanswered_refusals</span><span class="p">(</span><span class="n">NO_QUESTIONS</span><span class="p">,</span> <span class="n">unanswered</span><span class="o">=</span><span class="s2">"failed"</span><span class="p">)</span>
+</span><span id="__span-31-41"><a id="__codelineno-31-41" name="__codelineno-31-41" href="#__codelineno-31-41"></a>    <span class="k">assert</span> <span class="p">[</span><span class="n">finding</span> <span class="k">for</span> <span class="n">finding</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">finding</span><span class="o">.</span><span class="n">refusal</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">AdditionalInputRequired</span><span class="p">]</span> <span class="o">==</span> <span class="p">[]</span>
 </span></code></pre></div>
 <p>It takes the map as it is written. An ordered table of <code>(refusal class,
 outcome)</code> rows is read the way an <code>isinstance</code> ladder reads it, top to bottom
@@ -3404,12 +3568,12 @@ finding. <strong>Either base may be raised bare</strong>: the kernel raises neit
 <code>DispatchError</code> nor a plain <code>ServiceError</code> itself, but both are public classes a
 project's own code may raise, so a map with a row for every refusal under a
 base and none for the base leaves it unanswered:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>nothing in the map answers DispatchError itself, though it answers every refusal under it, and DispatchError may be raised bare
+<div class="language-text highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>nothing in the map answers DispatchError itself, though it answers every refusal under it, and DispatchError may be raised bare
 </span></code></pre></div>
 <p><strong>A subclass below its base never answers</strong>: in an ordered table, the base's
 row catches it first, so the subclass's row is dead and the subclass takes
 the base's outcome:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>the row for ServiceConflict never answers: the row for ServiceError above it answers every ServiceConflict first
+<div class="language-text highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>the row for ServiceConflict never answers: the row for ServiceError above it answers every ServiceConflict first
 </span></code></pre></div>
 <p>The second is reported for a table only. A callable written as branches
 orders them in code, and a branch for a subclass below its base's is a body

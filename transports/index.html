@@ -982,6 +982,10 @@ behaviour.</p>
   <a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="../reference/#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>
   of an optional read or filter whose sent value its answer may replace and
   that it does not take by name.</li>
+<li><strong>A step that can stop a call.</strong> A spec's preconditions run in whichever process
+  dispatches the call, so a transport that queues one runs them in its worker, after
+  the call is accepted. <a href="../dispatching/#stopping-a-call">Stopping a call</a> says what
+  that costs.</li>
 </ul>
 
 

@@ -518,6 +518,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-spec-that-reads-its-scope-off-a-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A spec that reads its scope off a view
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-variant-of-a-spec" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1158,6 +1169,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-spec-that-reads-its-scope-off-a-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A spec that reads its scope off a view
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1827,7 +1849,8 @@ sync-only: an <code>async def</code> one is refused when the spec is built.</p>
   the affordances and before the service, outside its transaction. What the
   first to raise raises reaches the caller as it is. One answering with a
   coroutine or an async generator is refused with <code>ImproperlyConfigured</code>
-  rather than read as a pass.</li>
+  rather than read as a pass. <a href="../dispatching/#stopping-a-call">Stopping a call</a>
+  adds one to a copy of a shared spec.</li>
 <li><strong><code>progress_reporter</code></strong> returns a
   <a class="autorefs autorefs-internal" title="ProgressReporter" href="../reference/#django_service_specs.types.progress_reporter.ProgressReporter"><code>ProgressReporter</code></a>
   the run reports to beside the transport's - a task record, an audit trail -
@@ -2570,6 +2593,65 @@ whether or not the spec declares any. A single value, such as a retrieve's,
 still goes through <code>presented</code>; the example's <code>presented</code> hands it to
 <code>presented_rows</code> as a batch of one, with the call's context, so both render
 the same fields.</p>
+<h2 id="a-spec-that-reads-its-scope-off-a-view">A spec that reads its scope off a view<a class="headerlink" href="#a-spec-that-reads-its-scope-off-a-view" title="Permanent link">&para;</a></h2>
+<p><strong>For a new spec, declare the scope as <code>reads</code>.</strong> A provider, a selector and a
+permission check are handed a read by name on every route, and none of them
+needs a view. This section is for a spec already written against one:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">scope</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">view</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"group_pk"</span><span class="p">:</span> <span class="n">view</span><span class="o">.</span><span class="n">kwargs</span><span class="p">[</span><span class="s2">"group"</span><span class="p">]}</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">members</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">group_pk</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">QuerySet</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="k">return</span> <span class="n">get_user_model</span><span class="p">()</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">groups</span><span class="o">=</span><span class="n">group_pk</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"pk"</span><span class="p">)</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="n">MEMBERS</span> <span class="o">=</span> <span class="n">SelectorSpec</span><span class="p">(</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>    <span class="n">kind</span><span class="o">=</span><span class="n">SelectorKind</span><span class="o">.</span><span class="n">LIST</span><span class="p">,</span> <span class="n">selector</span><span class="o">=</span><span class="n">members</span><span class="p">,</span> <span class="n">kwargs</span><span class="o">=</span><span class="n">scope</span><span class="p">,</span> <span class="n">permissions</span><span class="o">=</span><span class="p">[</span><span class="n">Unrestricted</span><span class="p">()]</span>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>Served by a view, it lists the group its URL names. Off HTTP there is no view,
+so <code>scope</code> reads <code>None.kwargs</code> and no argument can name the group.
+<code>context_arguments</code>, on a <code>ServiceSpec</code> and a <code>SelectorSpec</code>, takes the scope as
+arguments and builds the view from them. Give it to a copy, and keep the
+original on the HTTP route:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">group_view</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">arguments</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">group</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="p">,</span> <span class="n">pk</span><span class="o">=</span><span class="n">arguments</span><span class="p">[</span><span class="s2">"group"</span><span class="p">])</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"view"</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"group"</span><span class="p">:</span> <span class="n">group</span><span class="o">.</span><span class="n">pk</span><span class="p">})}</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">MEMBERS_OF_A_GROUP</span> <span class="o">=</span> <span class="n">MEMBERS</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="n">context_arguments</span><span class="o">=</span><span class="n">ContextArguments</span><span class="p">(</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>        <span class="n">parameters</span><span class="o">=</span><span class="n">Parameters</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">Parameter</span><span class="p">(</span><span class="s2">"group"</span><span class="p">,</span> <span class="s2">"integer"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>        <span class="n">build</span><span class="o">=</span><span class="n">group_view</span><span class="p">,</span>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>    <span class="p">)</span>
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="p">)</span>
+</span></code></pre></div>
+<p><a class="autorefs autorefs-internal" title="ContextArguments
+
+
+  
+      dataclass
+  " href="../reference/#django_service_specs.specs.context_arguments.ContextArguments"><code>ContextArguments</code></a>
+has two fields. <code>parameters</code> are listed in the caller's schema as the spec's
+own, ahead of the others, and no provider relaxes a required one. <code>build</code> is
+handed, by name, the <code>user</code>, these <code>arguments</code> and the transport's
+<code>call_context</code>, and returns the entries to add to
+<a href="../dispatching/#arguments-that-build-the-context">this call's context</a>. The
+arguments stop there: no check, provider, selector, Validator or service is
+handed one.</p>
+<p><strong>Scope the lookup in <code>build</code> to the caller.</strong> <code>build</code> runs before the spec's
+class-level permission check and before a transport's rate limit, so a caller
+no check has admitted reaches it. One that looks a row up among all rows, and
+answers differently for a missing one, tells that caller which rows exist.
+<code>group_view</code> looks among <code>user.groups</code>, so a group the caller is not in and one
+that does not exist are the same not-found answer.</p>
+<p>A name is refused when the copy is built if dispatch or the call holds it (a
+pool seed, <code>request</code>, <code>view</code>, <code>action</code>) or if the spec takes a read, a shape or
+a <code>many</code> list by it. A Validator's field of the name is refused when the
+parameters are assembled, and a name a mount registers as a seed by
+<a href="../dispatching/#checking-a-spec-where-it-is-registered"><code>check_seeds</code></a> and at
+dispatch. A nested selector declaring <code>context_arguments</code> is refused: they
+belong on the spec that is dispatched.</p>
 <h2 id="a-variant-of-a-spec">A variant of a spec<a class="headerlink" href="#a-variant-of-a-spec" title="Permanent link">&para;</a></h2>
 <p>A spec is frozen, so a variant of one is a new spec.
 <a class="autorefs autorefs-internal" title="derive" href="../reference/#django_service_specs.specs.service_spec.ServiceSpec.derive"><code>derive(**changes)</code></a>
@@ -2577,12 +2659,12 @@ returns it: the same class, with the named fields replaced and every other one
 equal to the base's. A field is the base's very object unless the constructor
 rebuilds it, as it rebuilds a read's <code>reads</code> when the read has a
 <code>filter_set</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># The same listing for the command line, which offers a search and no choice</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="c1"># of ordering: ``reads=`` is the variant's whole ``reads``, so ``ordering`` is</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="c1"># no longer an argument and the selector's own default answers for it.</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">search_only</span> <span class="o">=</span> <span class="n">list_notes_spec</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">reads</span><span class="o">=</span><span class="n">Parameters</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">Parameter</span><span class="p">(</span><span class="s2">"search"</span><span class="p">,</span> <span class="s2">"string"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Part of the title, in any case."</span><span class="p">)),</span>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># The same listing for the command line, which offers a search and no choice</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="c1"># of ordering: ``reads=`` is the variant's whole ``reads``, so ``ordering`` is</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="c1"># no longer an argument and the selector's own default answers for it.</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="n">search_only</span> <span class="o">=</span> <span class="n">list_notes_spec</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="n">reads</span><span class="o">=</span><span class="n">Parameters</span><span class="o">.</span><span class="n">of</span><span class="p">(</span><span class="n">Parameter</span><span class="p">(</span><span class="s2">"search"</span><span class="p">,</span> <span class="s2">"string"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Part of the title, in any case."</span><span class="p">)),</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>The variant is built through the constructor, so every check a fresh
 declaration passes runs again on it, the combinations included: a change that
