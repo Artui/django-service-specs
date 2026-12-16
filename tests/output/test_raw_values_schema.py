@@ -84,3 +84,9 @@ def test_it_agrees_with_what_the_projection_offers(
         assert schema_of(projection) is None
     else:
         assert listed(projection) == names
+
+
+def test_a_deep_field_is_named_by_its_whole_path() -> None:
+    deep = AudienceProjection(nested={"order": below(None)})
+
+    assert listed(deep) == ["order.total.net"]

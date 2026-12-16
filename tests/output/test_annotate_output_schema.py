@@ -546,6 +546,14 @@ class TestRawValues:
             {"const": "PAID", "title": "Paid"},
         ]
 
+    def test_a_field_inside_a_list_of_rows_is_either_side_too(self) -> None:
+        from tests.output.raw_values import invoice, invoice_projection
+
+        schema = annotate(output_schema(invoice()), invoice_projection(), raw_values=True)
+
+        net = schema["properties"]["lines"]["items"]["properties"]["net"]
+        assert [side.get("examples") for side in net["anyOf"]] == [["$9.99"], None]
+
     def test_the_raw_side_of_an_object_is_its_raw_payload_and_says_each_unit(self) -> None:
         from tests.output.raw_values import invoice, invoice_projection
 

@@ -21,8 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which refuses anything but a boolean or `null`. `annotate_output_schema` and
   `spec_output_schema` take `raw_values=True` to describe both payloads in one schema.
   Opting in means the formatter's input may be shown as it is: on an object, the nested
-  output's projection then applies, or the whole object is sent. Without the new keywords
-  every schema and payload is what it was.
+  output's projection then applies, or the whole object is sent. Left out, the new
+  keywords change no schema and no payload.
+
+### Fixed
+
+- **A hidden field in a tuple of rows no longer reaches the answer.** `project_payload`
+  looked for rows inside a list alone, so a presenter returning a tuple of them had its
+  `HIDDEN` fields sent and its formatters skipped. A tuple is now projected as a list is,
+  and comes back as a list.
 
 ### Documentation
 

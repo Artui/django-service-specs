@@ -243,9 +243,9 @@ under a hidden field, or under a formatter that did not opt in, is never
 shown. There `split_raw_values` returns what it was given, so a spec whose own
 parameter or
 [context argument](declaring.md#a-spec-that-reads-its-scope-off-a-view) is called
-`raw_values` receives it. On a tool that does offer the argument the caller's value never reaches the
-spec, nor its `build`, so a transport should refuse that name where it registers
-the tool, as it does `page` and `limit` on a paged one.
+`raw_values` receives it. On a tool that does offer the argument the caller's
+value never reaches the spec, nor its `build`, so a transport should refuse that
+name where it registers the tool, as it does `page` and `limit` on a paged one.
 
 `raw_values=True` on `spec_output_schema` describes both calls in one schema.
 Each opted-in field keeps its title and description around an `anyOf` of what

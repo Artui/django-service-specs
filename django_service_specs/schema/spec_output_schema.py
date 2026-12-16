@@ -109,7 +109,7 @@ def spec_output_schema(
         return None
     item: dict[str, Any] = output_schema(output)
     if compiled.shapes:
-        # Before the projection, whose raw sides sit in an ``anyOf`` this does not walk.
+        # Again below: this reaches no ``anyOf``, and a formatter's schema may add its own.
         item = _unrequired(item)
     if projection is not None:
         item = (
@@ -118,6 +118,8 @@ def spec_output_schema(
             )
             or item
         )
+    if compiled.shapes:
+        item = _unrequired(item)
     affordances = rendered_affordances(compiled)
     if affordances is not None:
         item = {

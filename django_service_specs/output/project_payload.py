@@ -45,7 +45,7 @@ def project_payload(payload: Any, projection: AudienceProjection) -> Any:
 
 def _project(payload: Any, projection: AudienceProjection) -> Any:
     # Declared beats derived, deliberately, not by whichever branch is reached first.
-    if isinstance(payload, list):
+    if isinstance(payload, (list, tuple)):
         return [_project(item, projection) for item in payload]
     if not isinstance(payload, Mapping):
         return payload
