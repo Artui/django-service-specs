@@ -689,6 +689,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../argument-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where an argument comes from
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../flat/" class="md-nav__link">
         
   
@@ -2614,8 +2641,7 @@ needs a view. This section is for a spec already written against one:</p>
 <p>Served by a view, it lists the group its URL names. Off HTTP there is no view,
 so <code>scope</code> reads <code>None.kwargs</code> and no argument can name the group.
 <code>context_arguments</code>, on a <code>ServiceSpec</code> and a <code>SelectorSpec</code>, takes the scope as
-arguments and builds the view from them. Give it to a copy, and keep the
-original on the HTTP route:</p>
+arguments and builds the view from them:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">group_view</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">arguments</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">group</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">groups</span><span class="p">,</span> <span class="n">pk</span><span class="o">=</span><span class="n">arguments</span><span class="p">[</span><span class="s2">"group"</span><span class="p">])</span>
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"view"</span><span class="p">:</span> <span class="n">SimpleNamespace</span><span class="p">(</span><span class="n">kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"group"</span><span class="p">:</span> <span class="n">group</span><span class="o">.</span><span class="n">pk</span><span class="p">})}</span>
@@ -2647,8 +2673,15 @@ no check has admitted reaches it. One that looks a row up among all rows, and
 answers differently for a missing one, tells that caller which rows exist.
 <code>group_view</code> looks among <code>user.groups</code>, so a group the caller is not in and one
 that does not exist are the same not-found answer.</p>
+<p><strong>One spec serves every mount, HTTP included.</strong> A route such as
+<code>groups/&lt;int:group&gt;/members/</code> captures <code>group</code> as the argument it is, and <code>build</code>
+makes the view from it as it does off HTTP, so there is no second spec to keep
+in step. The arguments follow the rules of <a href="../argument-sources/">where an argument comes
+from</a> as any parameter does: the query or body may repeat
+the captured <code>group</code> but not contradict it, and a route capturing a name the
+server fills is refused where it is mounted.</p>
 <p>A name is refused when the copy is built if dispatch or the call holds it (a
-pool seed, <code>request</code>, <code>view</code>, <code>action</code>) or if the spec takes a read, a shape or
+pool seed, <code>request</code>, <code>view</code>, <code>action</code>, <code>transport</code>) or if the spec takes a read, a shape or
 a <code>many</code> list by it. A Validator's field of the name is refused when the
 parameters are assembled, and a name a mount registers as a seed by
 <a href="../dispatching/#checking-a-spec-where-it-is-registered"><code>check_seeds</code></a> and at

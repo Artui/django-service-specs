@@ -522,6 +522,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../argument-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where an argument comes from
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../flat/" class="md-nav__link">
         
   
@@ -920,9 +947,13 @@ it reads <code>"h42"</code>. The rule an HTTP edge splits a route's captures by 
   field stays the caller's, sent in the body; a target selector wanting the
   route's value reads <code>view.kwargs</code> through its <code>kwargs</code> provider, as a
   provider's key named like a field is a namesake too.</li>
-<li>A capture naming neither keeps each edge's own rule: dropped, or refused as
-  the host's misconfiguration.</li>
+<li>A capture naming neither is no argument: it stays on <code>view.kwargs</code> (P5 of
+  <a href="../argument-sources/">where an argument comes from</a>).</li>
 </ul>
+<p>An edge merging the captures into a call calls
+<a class="autorefs autorefs-internal" title="merge_sources" href="../reference/#django_service_specs.sources.merge_sources.merge_sources"><code>merge_sources</code></a>,
+which makes this split and also settles a capture against the caller's own value
+of its name.</p>
 <p>An edge that renames its captures hands its mapping as <code>mapped</code>; mapping a
 capture onto a Validator field is refused, naming both, since no rename makes a
 URL value the caller's. To fill a field from the route, declare the capture as

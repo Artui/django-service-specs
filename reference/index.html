@@ -451,6 +451,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../argument-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where an argument comes from
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../flat/" class="md-nav__link">
         
   
@@ -3504,6 +3531,72 @@
     <span class="md-ellipsis">
       
         resolve_callable_kwargs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#argument-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Argument sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.merge_sources.merge_sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        merge_sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.check_sources.check_sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.parameters.conflicting_arguments.ConflictingArguments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConflictingArguments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.source_case.SourceCase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SourceCase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.source_cases.SOURCE_CASES" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOURCE_CASES
       
     </span>
   </a>
@@ -7744,6 +7837,72 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#argument-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Argument sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.merge_sources.merge_sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        merge_sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.check_sources.check_sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.parameters.conflicting_arguments.ConflictingArguments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ConflictingArguments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.source_case.SourceCase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SourceCase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.sources.source_cases.SOURCE_CASES" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SOURCE_CASES
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mutations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10691,9 +10850,10 @@ view the spec reads:</p>
 )
 server.register_tool(name="...", spec=replace(SPEC, context_arguments=GROUP_AND_ROW))
 </code></pre></div>
-<p>The HTTP route keeps <code>SPEC</code>, whose view is the request's; another mount
-registers the copy. <strong>For a new spec, declare the scope as</strong> <code>reads</code>
-<strong>instead</strong>: a provider and a check handed the arguments by name need no view.</p>
+<p>One spec serves every mount: an HTTP route capturing <code>group</code> and <code>id</code>
+fills these arguments by the rules <code>merge_sources</code> holds. <strong>For a new
+spec, declare the scope as</strong> <code>reads</code> <strong>instead</strong>: a provider and a check
+handed the arguments by name need no view.</p>
 <p><strong>The call.</strong> Dispatch checks these arguments with the spec's own, takes
 them off the call, asks <code>build</code>, and adds its answer to the call's
 context before it resolves a seed or asks a check. The caller's schema
@@ -10733,7 +10893,7 @@ raise: <code>get_object_or_404(Group.objects.filter(members=user), pk=...)</code
             <td>
               <div class="doc-md-description">
                 <p>What the caller sends, at least one. Refused when it names a
-pool seed, <code>request</code>, <code>view</code> or <code>action</code>, and, when the spec
+pool seed, <code>request</code>, <code>view</code>, <code>action</code> or <code>transport</code>, and, when the spec
 is declared, a name the spec's other parameters use. A Validator's
 field of the same name is refused when <code>parameters()</code> is
 assembled, as any name two sources declare is, and one named like
@@ -19494,17 +19654,18 @@ bound name the spec does not declare.</p>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">REFUSALS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">DispatchError</span><span class="p">]</span> <span class="o">|</span> <span class="nb">type</span><span class="p">[</span><span class="n">ServiceError</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">DispatchError</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">InvalidArguments</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">NotPermitted</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">PermissionCheckDenied</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">PrincipalUnavailable</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">ServiceError</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">ServiceNotFound</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">ContextRowNotFound</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">ServiceConflict</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">ActionUnavailable</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">AdditionalInputRequired</span><span class="p">,</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">ServiceValidationError</span><span class="p">,</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">ConflictingArguments</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">NotPermitted</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">PermissionCheckDenied</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">PrincipalUnavailable</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">ServiceError</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">ServiceNotFound</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">ContextRowNotFound</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">ServiceConflict</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">ActionUnavailable</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">AdditionalInputRequired</span><span class="p">,</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">ServiceValidationError</span><span class="p">,</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -23714,9 +23875,9 @@ value. Of the names:</p>
   a field never share a name, so the split is clean; on a <code>many</code> spec
   the fields are each row's, and a read of a row field's name wins
   (test_a_many_spec_s_read_wins_over_a_row_field_of_its_name);</li>
-<li>a capture in neither set names nothing <code>spec</code> declares, and each edge
-  keeps its own rule for it: dropped, or refused as the host's
-  misconfiguration.</li>
+<li>a capture in neither set names nothing <code>spec</code> declares, and is no
+  argument: it stays on <code>view.kwargs</code>, as rule P5 of
+  <a href="../argument-sources/">where an argument comes from</a> says.</li>
 </ul>
 <p>A capture naming a <code>many</code> spec's list is refused, since the list is
 the caller's body. <code>mapped</code> is an edge's own renaming of its captures,
@@ -23786,6 +23947,472 @@ handed by name only (<code>BY_NAME_ONLY_POOL_NAMES</code>, the call's context),
 which reaches a catch-all only where it also names it. Otherwise only
 parameters present in the signature are forwarded.</p>
 
+
+    </div>
+
+</div><h2 id="argument-sources">Argument sources<a class="headerlink" href="#argument-sources" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.sources.merge_sources.merge_sources" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">merge_sources</span>
+
+
+<a href="#django_service_specs.sources.merge_sources.merge_sources" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">merge_sources</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">route</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">sent</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">server_owned</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">flat</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">call_context</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The caller's arguments for one call of <code>spec</code>, merged from its route and what it sent.</p>
+<p>An HTTP edge reads its own wire and hands the two sources it found:
+<code>route</code>, the URL's captures under the names they fill (<code>view.kwargs</code>,
+after the edge's own renaming), and <code>sent</code>, what the caller sent in the
+query or the body, as the edge reads it and <strong>before</strong> it lays the route
+over it, since the caller's value is what rule P4 compares. Which of the
+query and the body <code>sent</code> holds is the edge's: the rules leave a write's
+target reads where each mount reads them today. <code>server_owned</code> names the
+values the server fills (<code>server_arguments</code>, a provider's keys, a seed):
+the edge lays those values itself afterwards, through
+<a class="autorefs autorefs-internal" title="apply_server_arguments" href="#django_service_specs.dispatch.apply_server_arguments.apply_server_arguments"><code>apply_server_arguments</code></a>
+or its provider. The rules, from <a href="../argument-sources/">where an argument comes from</a>:</p>
+<ul>
+<li><strong>P3, the server outranks the caller, silently</strong>: <code>sent</code>'s value of a
+  <code>server_owned</code> name is dropped, and so is a capture of one, unseen.</li>
+<li><strong>P5, a capture no parameter declares is no argument</strong>: it stays on
+  <code>view.kwargs</code> for a provider to read, and is not in the answer.
+  A capture named like a Validator field is a namesake, as
+  <a class="autorefs autorefs-internal" title="route_captures" href="#django_service_specs.specs.route_captures.route_captures"><code>route_captures</code></a>
+  reads it: no argument either, and unseen by the field, which is the
+  body's whatever the capture holds, since a converter's value and the
+  field's live apart (a hashid route hands <code>42</code> where the field reads
+  <code>"h42"</code>).</li>
+<li><strong>P4, the route names the resource</strong>: where a capture that is an
+  argument and <code>sent</code> hold the same name, the two must agree once each is
+  read as the parameter's type (<code>"3"</code> and <code>3</code> agree for an integer),
+  else
+  <a class="autorefs autorefs-internal" title="ConflictingArguments" href="#django_service_specs.parameters.conflicting_arguments.ConflictingArguments"><code>ConflictingArguments</code></a>
+  names every one that differs. A value that cannot be read as the type
+  differs.</li>
+</ul>
+<p>The answer is <code>sent</code> less the server's names, with each capture that is
+an argument laid over it, read through
+<a class="autorefs autorefs-internal" title="coerce_flat" href="#django_service_specs.parameters.coerce_flat.coerce_flat"><code>coerce_flat</code></a>
+since a path segment with no converter is a string. With <code>flat=False</code>,
+for a JSON body, nothing else of <code>sent</code> is coerced or checked here: that
+stays the shape check's. With <code>flat=True</code>, for a query string or a form,
+<code>sent</code> and the captures are coerced in one call, so a malformed capture
+and a malformed sent value come back in one refusal. Either way the edge
+merges <strong>before</strong> it coerces <code>sent</code> itself, since a value coerced
+first is compared as the edge read it.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConflictingArguments (django_service_specs.parameters.conflicting_arguments.ConflictingArguments)" href="#django_service_specs.parameters.conflicting_arguments.ConflictingArguments">ConflictingArguments</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a capture and <code>sent</code> differ at a name.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidArguments (django_service_specs.parameters.invalid_arguments.InvalidArguments)" href="#django_service_specs.parameters.invalid_arguments.InvalidArguments">InvalidArguments</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a capture that is an argument, or with <code>flat</code> a
+sent value, cannot be read as its parameter's type, from
+<code>coerce_flat</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a capture names a <code>many</code> spec's list, from
+<code>route_captures</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.sources.check_sources.check_sources" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">check_sources</span>
+
+
+<a href="#django_service_specs.sources.check_sources.check_sources" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check_sources</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">spec</span><span class="p">:</span> <span class="n">ServiceSpec</span> <span class="o">|</span> <span class="n">SelectorSpec</span> <span class="o">|</span> <span class="n">SpecSource</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">captures</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">mapped</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">server_owned</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">reserved</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">call_context</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Refuse, where a mount registers <code>spec</code>, a name the mount would give two sources.</p>
+<p>Rules P1 to P3 of <a href="../argument-sources/">where an argument comes from</a>,
+against what only the mount knows: <code>captures</code>, the names its route
+captures under the names they fill, and <code>mapped</code>, its renaming of them,
+as <a class="autorefs autorefs-internal" title="route_captures" href="#django_service_specs.specs.route_captures.route_captures"><code>route_captures</code></a>
+reads both; <code>server_owned</code>, the names the mount fills from the server (its
+<code>server_arguments</code>, and
+<a class="autorefs autorefs-internal" title="server_owned_keys" href="#django_service_specs.specs.server_owned_keys.server_owned_keys"><code>server_owned_keys</code></a>
+where it lays those too); and <code>reserved</code>, the mount's own options, such
+as a page size or an output flag. A clash it finds would otherwise be
+settled on every call, silently, so it is refused once, here, in the
+<code>check_seeds</code> style: every refusal named in one <code>ImproperlyConfigured</code>,
+each offender in a sorted list such as <code>['owner']</code>. Nothing runs.</p>
+<ol>
+<li><strong>A capture that is an argument and a server-owned name</strong> (P1, P3):
+   the route is the host's, and it may not contradict the host's own
+   binding. Drop the capture with <code>mapped={name: None}</code>.</li>
+<li><strong>A context argument named like a server-owned name</strong> (P1, P6): the
+   server would replace the caller's scope on every call.</li>
+<li><strong>A parameter, or a Validator field, named like one of</strong> <code>reserved</code>
+   (P2): the mount reads that name itself, so no caller could send it.</li>
+<li><code>route_captures</code>' own refusals: a capture onto a <code>many</code> spec's
+   list, or <code>mapped</code> onto a Validator field.</li>
+</ol>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="django.core.exceptions.ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>any of the four.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.parameters.conflicting_arguments.ConflictingArguments" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">ConflictingArguments</span>
+
+
+<a href="#django_service_specs.parameters.conflicting_arguments.ConflictingArguments" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="InvalidArguments (django_service_specs.parameters.invalid_arguments.InvalidArguments)" href="#django_service_specs.parameters.invalid_arguments.InvalidArguments">InvalidArguments</a></code></p>
+
+
+
+        <p>A route capture and the caller's value of the same name differ, refused at that name.</p>
+<p>Raised by <a class="autorefs autorefs-internal" title="merge_sources" href="#django_service_specs.sources.merge_sources.merge_sources"><code>merge_sources</code></a>
+under rule P4 of <a href="../argument-sources/">where an argument comes from</a>: the URL names
+the resource, and the query or body may repeat it but not contradict it. An
+<code>InvalidArguments</code>, so every transport answers it as it answers bad arguments, a
+<code>400</code> on HTTP; each message carries the code <code>"conflict"</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.sources.source_case.SourceCase" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">SourceCase</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#django_service_specs.sources.source_case.SourceCase" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>One row of <a class="autorefs autorefs-internal" title="SOURCE_CASES
+
+
+  
+      module-attribute
+  " href="#django_service_specs.sources.source_cases.SOURCE_CASES"><code>SOURCE_CASES</code></a>: a call
+a mount makes on its own endpoint, and the answer every mount must give it.</p>
+<p>The endpoint serves a spec whose reads are <code>club</code>, a required integer the
+route captures as <code>&lt;club&gt;</code>, <code>note</code>, an optional string, and <code>owner</code>,
+an optional integer the mount binds to a server value of its own (its
+<code>server_arguments</code>); <code>team</code>, captured beside <code>club</code>, is declared by
+nothing.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.sources.source_case.SourceCase.rule">rule</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The rule the case holds, <code>"P3"</code> to <code>"P5"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.sources.source_case.SourceCase.name">name</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A short identifier, for a test's id.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.sources.source_case.SourceCase.route">route</span></code></td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The URL's captures, as the route's converters hand them.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.sources.source_case.SourceCase.sent">sent</span></code></td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the caller sends, in each channel the mount reads a name
+from or checks it in: the query, and on a write the body too.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.sources.source_case.SourceCase.arguments">arguments</span></code></td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the call's reads receive when it is admitted,
+<code>owner</code> aside, which holds the mount's server value on every
+admitted call, the caller's never.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.sources.source_case.SourceCase.conflict">conflict</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The names a <code>400</code> refuses, sorted, when it is not; each
+message is coded <code>"conflict"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="django_service_specs.sources.source_cases.SOURCE_CASES" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">SOURCE_CASES</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#django_service_specs.sources.source_cases.SOURCE_CASES" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">SOURCE_CASES</span><span class="p">:</span> <span class="n">Final</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">SourceCase</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P4"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"route-alone"</span><span class="p">,</span> <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span> <span class="n">sent</span><span class="o">=</span><span class="p">{},</span> <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="p">),</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P4"</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"sent-repeats-the-route"</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="n">sent</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="p">),</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P4"</span><span class="p">,</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"flat-repeat-agrees"</span><span class="p">,</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="n">sent</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="s2">"3"</span><span class="p">},</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="p">),</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P4"</span><span class="p">,</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"sent-contradicts"</span><span class="p">,</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>        <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>        <span class="n">sent</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">4</span><span class="p">},</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>        <span class="n">conflict</span><span class="o">=</span><span class="p">(</span><span class="s2">"club"</span><span class="p">,),</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>    <span class="p">),</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P4"</span><span class="p">,</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"malformed-repeat"</span><span class="p">,</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>        <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>        <span class="n">sent</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="s2">"three"</span><span class="p">},</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>        <span class="n">conflict</span><span class="o">=</span><span class="p">(</span><span class="s2">"club"</span><span class="p">,),</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>    <span class="p">),</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P5"</span><span class="p">,</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"undeclared-capture"</span><span class="p">,</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>        <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"team"</span><span class="p">:</span> <span class="mi">7</span><span class="p">},</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>        <span class="n">sent</span><span class="o">=</span><span class="p">{</span><span class="s2">"note"</span><span class="p">:</span> <span class="s2">"hi"</span><span class="p">},</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>        <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"note"</span><span class="p">:</span> <span class="s2">"hi"</span><span class="p">},</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    <span class="p">),</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>    <span class="n">SourceCase</span><span class="p">(</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>        <span class="n">rule</span><span class="o">=</span><span class="s2">"P3"</span><span class="p">,</span>
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>        <span class="n">name</span><span class="o">=</span><span class="s2">"server-outranks-caller"</span><span class="p">,</span>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>        <span class="n">route</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>        <span class="n">sent</span><span class="o">=</span><span class="p">{</span><span class="s2">"owner"</span><span class="p">:</span> <span class="mi">9</span><span class="p">},</span>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>        <span class="n">arguments</span><span class="o">=</span><span class="p">{</span><span class="s2">"club"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>    <span class="p">),</span>
+</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The calls every HTTP mount answers alike, one
+<a class="autorefs autorefs-internal" title="SourceCase
+
+
+  
+      dataclass
+  " href="#django_service_specs.sources.source_case.SourceCase"><code>SourceCase</code></a> each: a mount parametrizes
+its own endpoint test over them, so each mount proves the same answers. The kernel's own tests
+run them through
+<a class="autorefs autorefs-internal" title="merge_sources" href="#django_service_specs.sources.merge_sources.merge_sources"><code>merge_sources</code></a>.</p>
 
     </div>
 
@@ -27865,8 +28492,9 @@ type, which no dict annotation can spell per key.</p>
 <p>The transport stamps it last, over anything already there, as the plain string,
 so <code>call_context["transport"] == "agent"</code> holds with nothing imported. Dispatch
 neither writes nor reads it, and it is not a reserved name: a seed or an argument
-may be called <code>transport</code>. A missing key means an in-process caller, or a
-transport on a release that has not adopted the key yet. See
+may be called <code>transport</code>, except a context argument, refused as <code>action</code>
+is. A missing key means an in-process caller, or a transport on a release that
+has not adopted the key yet. See
 <a href="../dispatching/#reading-which-transport-is-calling">reading which transport is calling</a>.</p>
 
     </div>

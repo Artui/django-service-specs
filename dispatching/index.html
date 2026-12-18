@@ -827,6 +827,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../argument-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where an argument comes from
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../flat/" class="md-nav__link">
         
   
@@ -3454,7 +3481,8 @@ documentation, so a new transport needs no kernel release.</p>
   the strings it cares about and treats any other as a transport it does not know.</li>
 <li><strong>Dispatch neither writes nor reads it.</strong> It runs the same with the key or
   without, and it is not a reserved name: a seed or an argument may be called <code>transport</code>,
-  in a different namespace from this dict.</li>
+  in a different namespace from this dict, except a context argument, which is refused as
+  <code>action</code> is.</li>
 </ul>
 <p>A transport builds the dict with
 <a class="autorefs autorefs-internal" title="build_call_context" href="../reference/#django_service_specs.types.build_call_context.build_call_context"><code>build_call_context</code></a>,
