@@ -24,10 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A condition taking `**kwargs` is skipped at listing on a spec with `context_arguments`.**
   `unmet_operation_affordance` skipped a condition naming a seed beyond `user` or `progress`
   there, but asked one taking `**kwargs` with no context, which could fail a transport's whole
-  tool listing or hide a tool the caller can use. It now counts as naming every seed and is
-  skipped; the call still enforces it. A spec without `context_arguments` is unchanged. A
-  condition should name the values it reads: one taking only `**kwargs` is not handed `view`
-  or `request`.
+  tool listing or hide a tool the caller can use. Such a condition now counts as naming every
+  seed `reserved` holds, so it is skipped where a seed beyond `user` and `progress` is
+  registered, and still asked where none is. The call still enforces it. A spec without
+  `context_arguments` is unchanged. A condition should name the values it reads: one taking
+  only `**kwargs` is not handed `view` or `request`.
 
 ## [0.46.0] — 2026-12-16
 

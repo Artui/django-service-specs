@@ -120,9 +120,10 @@ Conditions on the row are skipped without a query, because at list time there
 is no row; they go on being answered at the call. On a
 spec declaring
 [`context_arguments`](dispatching.md#arguments-that-build-the-context), a
-condition naming anything but `user` or `progress`, or taking `**kwargs`, is
-skipped the same way: it may read `view`, `request` or `call_context`, or a
-registered seed whose resolver does (and `**kwargs` may read any seed), and only
+condition naming anything but `user` or `progress`, or taking `**kwargs` where
+a seed beyond those is registered, is skipped the same way: it may read `view`,
+`request` or `call_context`, or a registered seed whose resolver does (and
+`**kwargs` is handed every registered seed), and only
 a call's arguments build that context. The call still enforces it. A
 [`SelectorSpec`][django_service_specs.specs.selector_spec.SelectorSpec]
 answers `None`.

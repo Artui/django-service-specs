@@ -44,8 +44,8 @@ def unmet_operation_affordance(
     ``no``.
 
     **On a spec declaring** ``context_arguments`` a condition naming anything
-    but ``user`` or ``progress``, or taking ``**kwargs``, which may read any seed,
-    is skipped too, as one on the row is: it may read
+    but ``user`` or ``progress``, or taking ``**kwargs`` where ``reserved`` holds a
+    seed beyond those, which it may read, is skipped too, as one on the row is: it may read
     ``view``, ``request`` or ``call_context``, or a registered seed whose resolver
     does, and that context is built from arguments nobody has sent yet, so
     ``build`` is never asked here. A condition should name the values it reads: one
@@ -101,7 +101,7 @@ def unmet_operation_affordance(
     pool = with_call_context(pool, call_context)
     compiled = kernel_spec(spec)
     for affordance in operation_affordances(compiled):
-        if not answerable_before_a_call(compiled, affordance):
+        if not answerable_before_a_call(compiled, affordance, reserved=reserved):
             continue
         if not answer_operation_condition(affordance.when, pool, reserved=reserved):
             return resolved(affordance)

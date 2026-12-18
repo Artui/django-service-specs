@@ -16,6 +16,7 @@ from django_service_specs.types.affordance import Affordance
 from django_service_specs.types.affordance_declarer import AffordanceDeclarer
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.utils import (
+    BY_NAME_ONLY_POOL_NAMES,
     CALL_CONTEXT,
     PER_CALL_POOL_NAMES,
     affordance_alias,
@@ -87,11 +88,16 @@ def answer_operation_condition(
     return bool(answer)
 
 
-def answerable_before_a_call(spec: ServiceSpec | SelectorSpec, affordance: Affordance) -> bool:
+def answerable_before_a_call(
+    spec: ServiceSpec | SelectorSpec, affordance: Affordance, *, reserved: frozenset[str]
+) -> bool:
     """Whether ``affordance`` reads only ``user`` or ``progress``; ``**kwargs`` reads every seed."""
     if spec.context_arguments is None:
         return True
-    return not (named_by(affordance.when) - _ASKED_ANYWAY) and not _takes_catch_all(affordance.when)
+    named = named_by(affordance.when)
+    if _takes_catch_all(affordance.when):
+        named |= reserved - PER_CALL_POOL_NAMES - BY_NAME_ONLY_POOL_NAMES
+    return not (named - _ASKED_ANYWAY)
 
 
 def _takes_catch_all(fn: Callable[..., Any]) -> bool:

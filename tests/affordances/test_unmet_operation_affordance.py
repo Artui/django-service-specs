@@ -307,9 +307,13 @@ def test_a_condition_on_a_context_no_arguments_built_is_skipped(when: Any) -> No
 def test_one_reading_only_the_principal_is_still_asked_beside_context_arguments() -> None:
     of_user = Affordance(code="closed", reason="No.", when=lambda *, user: user is not None)
     scoped = Affordance(code="scoped", reason="No.", when=_reads_view)
-    spec = ServiceSpec(service=print, affordances=[scoped, of_user], context_arguments=building())
-    pool = base_pool(user=None)
-    assert unmet_operation_affordance(spec, pool, reserved=RESERVED_POOL_SEEDS) is of_user
+    catch_all = Affordance(code="rest", reason="No.", when=lambda **rest: "user" not in rest)
+    for expected in (of_user, catch_all):
+        spec = ServiceSpec(
+            service=print, affordances=[scoped, expected], context_arguments=building()
+        )
+        pool = base_pool(user=None if expected is of_user else "ada")
+        assert unmet_operation_affordance(spec, pool, reserved=RESERVED_POOL_SEEDS) is expected
 
 
 def test_one_reading_only_the_progress_reporter_is_still_asked_beside_context_arguments() -> None:
@@ -371,8 +375,21 @@ def test_a_condition_taking_kwargs_is_skipped_at_listing_beside_context_argument
     spec = ServiceSpec(
         service=serve, permissions=OPEN, affordances=[taking], context_arguments=building()
     )
-    assert unmet_operation_affordance(spec, {}, reserved=RESERVED_POOL_SEEDS) is None
-    assert unmet_operation_affordance(Foreign(spec), {}, reserved=RESERVED_POOL_SEEDS) is None
+    pool = base_pool(user=SimpleNamespace(pk=2))
+    assert unmet_operation_affordance(spec, pool, reserved=SCOPE_SEEDS.reserved) is None
+    assert unmet_operation_affordance(Foreign(spec), pool, reserved=SCOPE_SEEDS.reserved) is None
+
+
+@pytest.mark.parametrize("when", [KWARGS_USER.when, KWARGS_AND_USER.when])
+def test_a_condition_taking_kwargs_is_asked_beside_context_arguments_with_no_seed_of_its_own(
+    when: Any,
+) -> None:
+    taking = Affordance(code="not_you", reason="Not yours.", when=when)
+    spec = ServiceSpec(
+        service=serve, permissions=OPEN, affordances=[taking], context_arguments=building()
+    )
+    pool = base_pool(user=SimpleNamespace(pk=2))
+    assert unmet_operation_affordance(spec, pool, reserved=RESERVED_POOL_SEEDS) is taking
 
 
 def test_dispatch_enforces_a_condition_taking_kwargs_the_listing_skipped() -> None:
