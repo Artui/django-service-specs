@@ -412,6 +412,7 @@ SURFACE: dict[str, Pin] = {
     "ServiceError": _error("services.service_error", "message=", Exception),
     "ServiceConflict": _error("services.service_conflict", "message=", "ServiceError"),
     "ServiceNotFound": _error("services.service_not_found", "message=", "ServiceError"),
+    "ContextRowNotFound": _error("services.context_row_not_found", "message=", "ServiceNotFound"),
     "ActionUnavailable": _error(
         "services.action_unavailable", "message=, *, code", "ServiceConflict"
     ),
@@ -844,6 +845,7 @@ def test_value_of_the_pinned_type(name: str) -> None:
         ("ServiceError", (), {}, {"message", "default_message"}),
         ("ServiceConflict", (), {}, {"message", "default_message"}),
         ("ServiceNotFound", (), {}, {"message", "default_message"}),
+        ("ContextRowNotFound", (), {}, {"message", "default_message"}),
         ("ActionUnavailable", (), {"code": "closed"}, {"message", "code"}),
         ("AdditionalInputRequired", ("Confirm?",), {"schema": {}}, {"message", "schema"}),
         ("ServiceValidationError", ({"title": ["Taken."]},), {}, {"detail", "message"}),

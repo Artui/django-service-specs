@@ -203,6 +203,7 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.services.service_validation_error.ServiceValidationError
 ::: django_service_specs.services.service_conflict.ServiceConflict
 ::: django_service_specs.services.service_not_found.ServiceNotFound
+::: django_service_specs.services.context_row_not_found.ContextRowNotFound
 ::: django_service_specs.services.action_unavailable.ActionUnavailable
 ::: django_service_specs.services.additional_input_required.AdditionalInputRequired
 ::: django_service_specs.services.create_service.CreateService

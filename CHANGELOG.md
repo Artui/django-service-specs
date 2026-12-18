@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ContextRowNotFound`, a `ServiceNotFound` for a scope that does not exist.** When
+  `ContextArguments.build` finds no row, `check_call` and `bind_arguments` now raise this
+  subclass where they raised a plain `ServiceNotFound`. Code that catches `ServiceNotFound` sees
+  the same class family, message and cause. A transport that matches `ContextRowNotFound` first
+  can tell the call named a missing scope from a check, a seed provider, a validator or `build`
+  itself raising `ServiceNotFound`, which stay the plain class, and need not ask `build` again
+  at the run. `dispatch` and `adispatch` still report the case as `kind="not_found"`. The class
+  is in `REFUSALS`, so `unanswered_refusals` names it; a map that answers `ServiceNotFound` by
+  subclass answers it too.
+
 ## [0.46.0] — 2026-12-16
 
 ### Changed
