@@ -7,6 +7,7 @@ from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.authorization.permission_check_denied import PermissionCheckDenied
 from django_service_specs.dispatch.refusals import REFUSALS
 from django_service_specs.parameters.coded_message import CodedMessage
+from django_service_specs.parameters.conflicting_arguments import ConflictingArguments
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.services.action_unavailable import ActionUnavailable
 from django_service_specs.services.additional_input_required import AdditionalInputRequired
@@ -36,6 +37,9 @@ def _check_denied() -> PermissionCheckDenied:
 _BUILDERS: dict[type[BaseException], Callable[[], DispatchError | ServiceError]] = {
     InvalidArguments: lambda: InvalidArguments(
         {"title": [CodedMessage("This field is required.", "required")]}
+    ),
+    ConflictingArguments: lambda: ConflictingArguments(
+        {"club": [CodedMessage("This differs from the value the route gives it.", "conflict")]}
     ),
     PermissionCheckDenied: _check_denied,
     ServiceValidationError: lambda: ServiceValidationError("This value is invalid."),

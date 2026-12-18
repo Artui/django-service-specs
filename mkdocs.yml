@@ -93,6 +93,7 @@ nav:
   - The transports compared: transports.md
   - Portable specs: portable-specs.md
   - Arguments and refusals: arguments.md
+  - Where an argument comes from: argument-sources.md
   - Reading a flat source: flat.md
   - Affordances: affordances.md
   - Relation writes: relations.md

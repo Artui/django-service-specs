@@ -3,6 +3,7 @@ from __future__ import annotations
 from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.permission_check_denied import PermissionCheckDenied
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
+from django_service_specs.parameters.conflicting_arguments import ConflictingArguments
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.services.action_unavailable import ActionUnavailable
 from django_service_specs.services.additional_input_required import AdditionalInputRequired
@@ -16,6 +17,7 @@ from django_service_specs.types.dispatch_error import DispatchError
 REFUSALS: tuple[type[DispatchError] | type[ServiceError], ...] = (
     DispatchError,
     InvalidArguments,
+    ConflictingArguments,
     NotPermitted,
     PermissionCheckDenied,
     PrincipalUnavailable,

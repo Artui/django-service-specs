@@ -44,8 +44,13 @@ route = {name: view.kwargs[name] for name in arguments}
   field stays the caller's, sent in the body; a target selector wanting the
   route's value reads `view.kwargs` through its `kwargs` provider, as a
   provider's key named like a field is a namesake too.
-- A capture naming neither keeps each edge's own rule: dropped, or refused as
-  the host's misconfiguration.
+- A capture naming neither is no argument: it stays on `view.kwargs` (P5 of
+  [where an argument comes from](argument-sources.md)).
+
+An edge merging the captures into a call calls
+[`merge_sources`][django_service_specs.sources.merge_sources.merge_sources],
+which makes this split and also settles a capture against the caller's own value
+of its name.
 
 An edge that renames its captures hands its mapping as `mapped`; mapping a
 capture onto a Validator field is refused, naming both, since no rename makes a

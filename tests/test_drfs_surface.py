@@ -632,6 +632,14 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         "string_lengths",
         "route_captures",
         "sync_answer",
+        # The argument-source rules every mount calls, per call and at
+        # registration, and the cases each mount proves them by:
+        # djangorestframework-services neither wraps nor re-exports them.
+        "ConflictingArguments",
+        "SOURCE_CASES",
+        "SourceCase",
+        "check_sources",
+        "merge_sources",
         # What a transport registering kernel specs reads at registration, so
         # that it refuses and relaxes what dispatch would: the transports call
         # these from this package, and djangorestframework-services neither

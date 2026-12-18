@@ -4,6 +4,7 @@ from django_service_specs.parameters.clean_held_to_their_columns import (
 )
 from django_service_specs.parameters.coded_message import CodedMessage
 from django_service_specs.parameters.coerce_flat import coerce_flat
+from django_service_specs.parameters.conflicting_arguments import ConflictingArguments
 from django_service_specs.parameters.constraints_not_held import constraints_not_held
 from django_service_specs.parameters.expected_type_refusal import expected_type_refusal
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
@@ -18,6 +19,7 @@ __all__ = [
     "NON_FIELD_ERRORS",
     "NON_FIELD_KEYS",
     "CodedMessage",
+    "ConflictingArguments",
     "InvalidArguments",
     "Parameter",
     "Parameters",

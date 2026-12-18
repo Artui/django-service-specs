@@ -271,7 +271,7 @@ class TestACallable:
         seen: list[InvalidArguments] = []
 
         def answer(error: DispatchError | ServiceError) -> str:
-            if isinstance(error, InvalidArguments):
+            if type(error) is InvalidArguments:
                 seen.append(error)
             return "answered"
 

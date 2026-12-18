@@ -1097,8 +1097,7 @@ docs/examples/context_arguments.py:spec
 Served by a view, it lists the group its URL names. Off HTTP there is no view,
 so `scope` reads `None.kwargs` and no argument can name the group.
 `context_arguments`, on a `ServiceSpec` and a `SelectorSpec`, takes the scope as
-arguments and builds the view from them. Give it to a copy, and keep the
-original on the HTTP route:
+arguments and builds the view from them:
 
 ```python
 --8<--
@@ -1122,8 +1121,16 @@ answers differently for a missing one, tells that caller which rows exist.
 `group_view` looks among `user.groups`, so a group the caller is not in and one
 that does not exist are the same not-found answer.
 
+**One spec serves every mount, HTTP included.** A route such as
+`groups/<int:group>/members/` captures `group` as the argument it is, and `build`
+makes the view from it as it does off HTTP, so there is no second spec to keep
+in step. The arguments follow the rules of [where an argument comes
+from](argument-sources.md) as any parameter does: the query or body may repeat
+the captured `group` but not contradict it, and a route capturing a name the
+server fills is refused where it is mounted.
+
 A name is refused when the copy is built if dispatch or the call holds it (a
-pool seed, `request`, `view`, `action`) or if the spec takes a read, a shape or
+pool seed, `request`, `view`, `action`, `transport`) or if the spec takes a read, a shape or
 a `many` list by it. A Validator's field of the name is refused when the
 parameters are assembled, and a name a mount registers as a seed by
 [`check_seeds`](dispatching.md#checking-a-spec-where-it-is-registered) and at

@@ -17,6 +17,7 @@ from django.utils.translation import trans_real
 
 from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
+from django_service_specs.parameters.conflicting_arguments import ConflictingArguments
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.services.action_unavailable import ActionUnavailable
 from django_service_specs.services.service_conflict import ServiceConflict
@@ -56,6 +57,11 @@ DEFAULTS: list[tuple[type[Exception], Callable[[], Exception], str]] = [
     (NotPermitted, NotPermitted, "You do not have permission to perform this action."),
     (PrincipalUnavailable, PrincipalUnavailable, "The acting principal is unavailable."),
     (InvalidArguments, lambda: InvalidArguments({"title": ["Too long."]}), "Invalid arguments."),
+    (
+        ConflictingArguments,
+        lambda: ConflictingArguments({"club": ["Differs."]}),
+        "The arguments contradict the route.",
+    ),
 ]
 DEFAULT_IDS = [cls.__name__ for cls, _, _ in DEFAULTS]
 

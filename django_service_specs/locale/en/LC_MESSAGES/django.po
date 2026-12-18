@@ -69,6 +69,9 @@ msgstr ""
 msgid "Enter true, false, 1 or 0."
 msgstr ""
 
+msgid "The arguments contradict the route."
+msgstr ""
+
 msgid "Expected a string."
 msgstr ""
 
@@ -117,6 +120,9 @@ msgid "Not found."
 msgstr ""
 
 msgid "Service validation error."
+msgstr ""
+
+msgid "This differs from the value the route gives it."
 msgstr ""
 
 msgid "The operation could not be dispatched."

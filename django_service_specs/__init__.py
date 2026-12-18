@@ -98,6 +98,7 @@ from django_service_specs.parameters.clean_held_to_their_columns import (
 )
 from django_service_specs.parameters.coded_message import CodedMessage
 from django_service_specs.parameters.coerce_flat import coerce_flat
+from django_service_specs.parameters.conflicting_arguments import ConflictingArguments
 from django_service_specs.parameters.constraints_not_held import constraints_not_held
 from django_service_specs.parameters.expected_type_refusal import expected_type_refusal
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
@@ -160,6 +161,10 @@ from django_service_specs.services.service_error import ServiceError
 from django_service_specs.services.service_not_found import ServiceNotFound
 from django_service_specs.services.service_validation_error import ServiceValidationError
 from django_service_specs.services.update_service import UpdateService
+from django_service_specs.sources.check_sources import check_sources
+from django_service_specs.sources.merge_sources import merge_sources
+from django_service_specs.sources.source_case import SourceCase
+from django_service_specs.sources.source_cases import SOURCE_CASES
 from django_service_specs.specs.check_permissions import check_permissions
 from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.kernel_spec import kernel_spec
@@ -224,6 +229,7 @@ __all__ = [
     "RAW_VALUES_ARGUMENT",
     "REFUSALS",
     "RESERVED_POOL_SEEDS",
+    "SOURCE_CASES",
     "TRANSPORT_KEY",
     "UNSET",
     "ActionUnavailable",
@@ -240,6 +246,7 @@ __all__ = [
     "ChildSpec",
     "CodedMessage",
     "CreateService",
+    "ConflictingArguments",
     "ContextArguments",
     "ContextRowNotFound",
     "DataclassPresenter",
@@ -301,6 +308,7 @@ __all__ = [
     "ServiceValidationError",
     "SpecLink",
     "SpecRegistry",
+    "SourceCase",
     "SpecSource",
     "UnguardedReason",
     "UnguardedSpec",
@@ -349,6 +357,7 @@ __all__ = [
     "check_requested_input",
     "check_seeds",
     "check_server_arguments",
+    "check_sources",
     "checks_read_arguments",
     "clean_held_to_their_columns",
     "coerce_flat",
@@ -376,6 +385,7 @@ __all__ = [
     "link_bindings",
     "materialize_retrieve",
     "max_length_in_force",
+    "merge_sources",
     "null_progress",
     "operation_affordances",
     "output_field_roles",

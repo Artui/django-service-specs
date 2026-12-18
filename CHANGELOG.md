@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Where an argument comes from: one rule set, P1 to P6, held as kernel functions every mount
+  calls.** A new page, *Where an argument comes from*, states the rules for a name that arrives
+  from more than one place (a route capture, the query, the body, the server).
+- **`merge_sources(spec, *, route, sent, server_owned=(), call_context=None)`**, per call: the
+  caller's arguments, with a route's captures merged into what the caller sent. The server's
+  names are dropped from both, silently (P3). A capture no parameter declares is no argument
+  (P5). A capture and the caller's value of the same name must agree once each is read as the
+  parameter's type, else `ConflictingArguments` (P4). It calls `route_captures`, which keeps its
+  0.47.0 signature and answers.
+- **`ConflictingArguments`, an `InvalidArguments`** naming each parameter whose capture and sent
+  value differ, every message coded `"conflict"`. It is in `REFUSALS`, so `unanswered_refusals`
+  names it; a map that answers `InvalidArguments` by subclass answers it too.
+- **`check_sources(spec, *, captures=(), mapped=None, server_owned=(), reserved=(),
+  call_context=None)`**, at registration, in the `check_seeds` style. It refuses, in one
+  `ImproperlyConfigured`, a capture that is an argument and a server-owned name, a context
+  argument named like a server-owned name, a parameter or Validator field named like one of
+  the mount's own options, and `route_captures`' own refusals (P1 to P3).
+- **`SOURCE_CASES`, a tuple of `SourceCase` rows**: the calls every HTTP mount answers alike,
+  for a mount to run against its own endpoint. The kernel's tests run them through
+  `merge_sources`.
+
+### Changed
+
+- **A `ContextArguments` parameter named `transport` is refused**, as one named `action` is
+  (P2): the call's context holds it. A declaration that used the name fails at import with
+  `ImproperlyConfigured`; rename the parameter.
+
+### Documentation
+
+- *Declaring an operation*, "A spec that reads its scope off a view", no longer advises keeping
+  the `context_arguments` spec off HTTP: one spec serves every mount, a route capturing the
+  scope fills the argument. *Serving over HTTP* says an undeclared capture is no argument on
+  every edge. The new page says an MCP elicitation answer is a re-asked value, not a second
+  source.
+
 ## [0.47.0] — 2026-12-18
 
 ### Added
