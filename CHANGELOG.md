@@ -13,9 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calls.** A new page, *Where an argument comes from*, states the rules for a name that arrives
   from more than one place (a route capture, the query, the body, the server).
 - **`merge_sources(spec, *, route, sent, server_owned=(), flat=False, call_context=None)`**, per
-  call: the
-  caller's arguments, with a route's captures merged into what the caller sent. The server's
-  names are dropped from both, silently (P3). A capture no parameter declares is no argument
+  call: the caller's arguments, with a route's captures merged into what the caller sent. The
+  server's names are dropped from both, silently (P3). A capture no parameter declares is no argument
   (P5). A capture that is an argument and the caller's value of the same name must agree once
   each is read as the parameter's type, else `ConflictingArguments` (P4); a capture named like a
   Validator field stays a namesake, exempt, and the field stays the body's. With `flat=True`, for
