@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`merge_sources(spec, *, route, sent, server_owned=(), call_context=None)`**, per call: the
   caller's arguments, with a route's captures merged into what the caller sent. The server's
   names are dropped from both, silently (P3). A capture no parameter declares is no argument
-  (P5). A capture and the caller's value of the same name must agree once each is read as the
-  parameter's type, else `ConflictingArguments` (P4). It calls `route_captures`, which keeps its
+  (P5). A capture that is an argument and the caller's value of the same name must agree once
+  each is read as the parameter's type, else `ConflictingArguments` (P4); a capture named like a
+  Validator field stays a namesake, exempt, and the field stays the body's. It calls `route_captures`, which keeps its
   0.47.0 signature and answers.
 - **`ConflictingArguments`, an `InvalidArguments`** naming each parameter whose capture and sent
   value differ, every message coded `"conflict"`. It is in `REFUSALS`, so `unanswered_refusals`

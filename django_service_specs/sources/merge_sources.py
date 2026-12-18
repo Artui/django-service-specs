@@ -45,9 +45,12 @@ def merge_sources(
       ``view.kwargs`` for a provider to read, and is not in the answer.
       A capture named like a Validator field is a namesake, as
       [`route_captures`][django_service_specs.specs.route_captures.route_captures]
-      reads it: no argument either, the field is the body's.
-    - **P4, the route names the resource**: where a capture, an argument or a
-      namesake, and ``sent`` hold the same name, the two must agree once each is
+      reads it: no argument either, and unseen by the field, which is the
+      body's whatever the capture holds, since a converter's value and the
+      field's live apart (a hashid route hands ``42`` where the field reads
+      ``"h42"``).
+    - **P4, the route names the resource**: where a capture that is an
+      argument and ``sent`` hold the same name, the two must agree once each is
       read as the parameter's type (``"3"`` and ``3`` agree for an integer),
       else
       [`ConflictingArguments`][django_service_specs.parameters.conflicting_arguments.ConflictingArguments]
@@ -70,13 +73,12 @@ def merge_sources(
     """
     spec = kernel_spec(spec)
     owned = frozenset(server_owned)
-    arguments, namesakes = route_captures(spec, route, call_context=call_context)
-    arguments, namesakes = arguments - owned, namesakes - owned
+    arguments = route_captures(spec, route, call_context=call_context)[0] - owned
     caller = {name: value for name, value in sent.items() if name not in owned}
     parameters = spec.parameters(call_context=call_context)
     differ = sorted(
         name
-        for name in arguments | namesakes
+        for name in arguments
         if name in caller and not _agree(parameters, name, route[name], caller[name])
     )
     if differ:

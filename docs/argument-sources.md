@@ -47,8 +47,11 @@ are refused with
 an `InvalidArguments`, so a `400` on HTTP, naming the parameter. The two are
 compared once each is read as the parameter's type, so `PUT /clubs/3` with
 `{"club": 3}` or `?club=3` passes, and with `{"club": 4}` is refused. A capture
-named like a Validator field is a namesake: it is no argument and the field
-stays the body's, under the same `400` when the two differ.
+named like a Validator field is a namesake and exempt: it is no argument, and
+the field stays the body's whatever the capture holds, since a converter's
+`to_python()` value and the field's value live apart. A hashid route
+`notes/<hashid:id>/` hands `42` while the body's `id` reads `"h42"`, and both
+name the same note.
 
 **P5. A capture no parameter declares is not an argument.** It stays on
 `view.kwargs`, where a `kwargs` provider or a spec reading its scope off the

@@ -112,15 +112,14 @@ class TestNamesakes:
     def test_a_namesake_alone_adds_nothing(self) -> None:
         assert merge_sources(_rename(), route={"club": 3, "id": 4}, sent={}) == {"club": 3}
 
-    def test_a_namesake_the_body_contradicts_is_refused(self) -> None:
-        with pytest.raises(ConflictingArguments) as refused:
-            merge_sources(_rename(), route={"club": 3, "id": 4}, sent={"id": "5"})
-        assert list(refused.value.detail) == ["id"]
+    def test_a_hashid_route_s_namesake_is_exempt_and_the_body_keeps_its_field(self) -> None:
+        merged = merge_sources(_rename(), route={"club": 3, "id": 42}, sent={"id": "h42"})
+        assert merged == {"club": 3, "id": "h42"}
 
-    def test_a_namesake_is_read_as_the_field_s_type(self) -> None:
-        ref = uuid.UUID(int=7)
-        merged = merge_sources(_rename(), route={"club": 3, "id": ref}, sent={"id": str(ref)})
-        assert merged == {"club": 3, "id": str(ref)}
+    def test_a_namesake_is_exempt_beside_an_argument_that_is_compared(self) -> None:
+        with pytest.raises(ConflictingArguments) as refused:
+            merge_sources(_rename(), route={"club": 3, "id": 42}, sent={"club": 4, "id": "h42"})
+        assert list(refused.value.detail) == ["club"]
 
 
 def test_a_context_argument_captured_follows_the_same_rules() -> None:
