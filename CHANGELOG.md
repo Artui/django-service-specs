@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] — 2026-12-18
+
 ### Added
 
 - **`ContextRowNotFound`, a `ServiceNotFound` for a scope that does not exist.** When
@@ -3349,7 +3351,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.46.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/Artui/django-service-specs/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/django-service-specs/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/Artui/django-service-specs/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/django-service-specs/compare/v0.43.1...v0.44.0
