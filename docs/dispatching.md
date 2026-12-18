@@ -1588,7 +1588,8 @@ The contract, for a transport writing it and a stage reading it:
   the strings it cares about and treats any other as a transport it does not know.
 - **Dispatch neither writes nor reads it.** It runs the same with the key or
   without, and it is not a reserved name: a seed or an argument may be called `transport`,
-  in a different namespace from this dict.
+  in a different namespace from this dict, except a context argument, which is refused as
+  `action` is.
 
 A transport builds the dict with
 [`build_call_context`][django_service_specs.types.build_call_context.build_call_context],

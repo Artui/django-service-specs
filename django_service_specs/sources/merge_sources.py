@@ -23,6 +23,7 @@ def merge_sources(
     route: Mapping[str, Any],
     sent: Mapping[str, Any],
     server_owned: Iterable[str] = (),
+    flat: bool = False,
     call_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The caller's arguments for one call of ``spec``, merged from its route and what it sent.
@@ -60,14 +61,19 @@ def merge_sources(
     The answer is ``sent`` less the server's names, with each capture that is
     an argument laid over it, read through
     [`coerce_flat`][django_service_specs.parameters.coerce_flat.coerce_flat]
-    since a path segment with no converter is a string. Nothing else of
-    ``sent`` is coerced or checked here: that stays the edge's and the shape
-    check's.
+    since a path segment with no converter is a string. With ``flat=False``,
+    for a JSON body, nothing else of ``sent`` is coerced or checked here: that
+    stays the shape check's. With ``flat=True``, for a query string or a form,
+    ``sent`` and the captures are coerced in one call, so a malformed capture
+    and a malformed sent value come back in one refusal. Either way the edge
+    merges **before** it coerces ``sent`` itself, since a value coerced
+    first is compared as the edge read it.
 
     Raises:
         ConflictingArguments: a capture and ``sent`` differ at a name.
-        InvalidArguments: a capture that is an argument cannot be read as its
-            parameter's type, from ``coerce_flat``.
+        InvalidArguments: a capture that is an argument, or with ``flat`` a
+            sent value, cannot be read as its parameter's type, from
+            ``coerce_flat``.
         ImproperlyConfigured: a capture names a ``many`` spec's list, from
             ``route_captures``.
     """
@@ -86,8 +92,10 @@ def merge_sources(
         raise ConflictingArguments(
             {name: [CodedMessage(message, code="conflict")] for name in differ}
         )
-    captured = coerce_flat(parameters, {name: route[name] for name in arguments})
-    return {**caller, **captured}
+    captured = {name: route[name] for name in arguments}
+    if flat:
+        return coerce_flat(parameters, {**caller, **captured})
+    return {**caller, **coerce_flat(parameters, captured)}
 
 
 def _agree(parameters: Parameters, name: str, captured: Any, sent: Any) -> bool:

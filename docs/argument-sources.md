@@ -70,18 +70,25 @@ from django_service_specs import merge_sources
 arguments = merge_sources(
     spec,
     route=view.kwargs,
-    sent=what_the_query_or_body_holds,
+    sent=request.GET,
     server_owned=server_names,
+    flat=True,
 )
 ```
 
-`sent` is what the caller sent, **before** the edge lays the route over it,
-since P4 compares the two. Which of the query and the body it holds on a write
-is the edge's: the rules leave a write's target reads where each mount reads
-them. The answer is `sent` less the server's names, with each capture that is
-an argument laid over it and read through
-[`coerce_flat`][django_service_specs.parameters.coerce_flat.coerce_flat]; the rest of `sent` is
-left for the edge and the shape check. [Which captures are
+`sent` is what the caller sent, **before** the edge lays the route over it and
+before it coerces anything, since P4 compares the two. Which of the query and
+the body it holds on a write is the edge's: the rules leave a write's target
+reads where each mount reads them. An edge that reads a name from one channel
+and drops it from another (a write's target reads, read from the query and
+dropped from the body) still checks both: it calls `merge_sources` on each
+channel and keeps the answer for the one it reads. The answer is `sent` less
+the server's names, with each capture that is an argument laid over it and
+read through
+[`coerce_flat`][django_service_specs.parameters.coerce_flat.coerce_flat]. With `flat=True`,
+for a query string or a form, `sent` is coerced in the same call, so every
+malformed value comes back in one refusal; without it, for a JSON body, the
+rest of `sent` is left for the shape check. [Which captures are
 arguments](http.md#which-route-captures-are-arguments) is
 [`route_captures`][django_service_specs.specs.route_captures.route_captures]'
 split, which `merge_sources` calls and which stays public for an edge that only
@@ -101,7 +108,11 @@ check_sources(
 )
 ```
 
-Every refusal it finds is named in one `ImproperlyConfigured`, as
+An HTTP mount learns its route's captures only from a request, so it calls
+`check_sources` with the request's captures where it first reads them, before
+`merge_sources`, or from a Django system check that walks its URL patterns; a
+tool, a command or a task knows its names where it registers the spec. Every
+refusal it finds is named in one `ImproperlyConfigured`, as
 [`check_seeds`](dispatching.md#checking-a-spec-where-it-is-registered) names
 its own. A mount that lays the keys a provider fills, as well as its
 `server_arguments`, passes

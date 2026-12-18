@@ -82,6 +82,17 @@ def test_a_malformed_capture_the_caller_repeats_is_refused_as_malformed_not_as_a
     assert not isinstance(refused.value, ConflictingArguments)
 
 
+def test_a_flat_call_refuses_a_malformed_capture_and_a_malformed_sent_value_at_once() -> None:
+    with pytest.raises(InvalidArguments) as refused:
+        merge_sources(_clubs(), route={"club": "x"}, sent={"owner": "y"}, flat=True)
+    assert sorted(refused.value.detail) == ["club", "owner"]
+
+
+def test_a_flat_call_coerces_what_was_sent_with_the_captures() -> None:
+    merged = merge_sources(_clubs(), route={"club": "3"}, sent={"owner": "2"}, flat=True)
+    assert merged == {"club": 3, "owner": 2}
+
+
 def test_a_sent_value_is_left_as_sent_for_the_edge_and_the_shape_check() -> None:
     assert merge_sources(_clubs(), route={}, sent={"note": 5, "x": "y"}) == {"note": 5, "x": "y"}
 
