@@ -44,10 +44,13 @@ def unmet_operation_affordance(
     ``no``.
 
     **On a spec declaring** ``context_arguments`` a condition naming anything
-    but ``user`` or ``progress`` is skipped too, as one on the row is: it may read
+    but ``user`` or ``progress``, or taking ``**kwargs``, which may read any seed,
+    is skipped too, as one on the row is: it may read
     ``view``, ``request`` or ``call_context``, or a registered seed whose resolver
     does, and that context is built from arguments nobody has sent yet, so
-    ``build`` is never asked here. Dispatch enforces each one skipped, on the context the
+    ``build`` is never asked here. A condition should name the values it reads: one
+    taking only ``**kwargs`` is handed the pool's seeds, never the call's ``view`` or
+    ``request``. Dispatch enforces each one skipped, on the context the
     call's arguments build
     (test_dispatch_enforces_a_condition_the_listing_skipped), so such an
     operation may be offered and then refused. A condition naming only
