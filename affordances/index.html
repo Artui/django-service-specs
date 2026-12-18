@@ -1170,7 +1170,10 @@ cannot drift from what it describes:</p>
   operation is available. Its result is read for truth, so a callable that
   returns nothing means unavailable. It is sync-only and never awaited: an
   answer still to be awaited is refused with <code>ImproperlyConfigured</code> rather
-  than read as met, since a coroutine is truthy.</li>
+  than read as met, since a coroutine is truthy. <strong>Name the values it reads.</strong>
+  A condition taking only <code>**kwargs</code> is handed the pool's seeds, never the
+  call's <code>view</code> or <code>request</code>: reading <code>view</code> from it raises <code>KeyError</code> on a
+  transport that serves one, where a condition naming <code>view</code> works on both.</li>
 </ul>
 <p><strong>A Python callable over the row is refused.</strong> A rule that has to run once per
 row turns every list reporting availability into a query per row, and
@@ -1219,9 +1222,11 @@ for the first callable condition not met now, or <code>None</code>.</p>
 is no row; they go on being answered at the call. On a
 spec declaring
 <a href="../dispatching/#arguments-that-build-the-context"><code>context_arguments</code></a>, a
-condition naming anything but <code>user</code> or <code>progress</code> is skipped the same way:
-it may read <code>view</code>, <code>request</code> or <code>call_context</code>, or a registered seed whose
-resolver does, and only a call's arguments build that context. A
+condition naming anything but <code>user</code> or <code>progress</code>, or taking <code>**kwargs</code> where
+a seed beyond those is registered, is skipped the same way: it may read <code>view</code>,
+<code>request</code> or <code>call_context</code>, or a registered seed whose resolver does (and
+<code>**kwargs</code> is handed every registered seed, though nothing per call), and only
+a call's arguments build that context. The call still enforces it. A
 <a class="autorefs autorefs-internal" title="SelectorSpec
 
 

@@ -3241,6 +3241,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.services.context_row_not_found.ContextRowNotFound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ContextRowNotFound
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.services.action_unavailable.ActionUnavailable" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7456,6 +7467,17 @@
     <span class="md-ellipsis">
       
         ServiceNotFound
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.services.context_row_not_found.ContextRowNotFound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ContextRowNotFound
       
     </span>
   </a>
@@ -18415,11 +18437,11 @@ different rows come back as one tree keyed by row index.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="ServiceNotFound (django_service_specs.services.service_not_found.ServiceNotFound)" href="#django_service_specs.services.service_not_found.ServiceNotFound">ServiceNotFound</a></code>
+                  <code><a class="autorefs autorefs-internal" title="ContextRowNotFound (django_service_specs.services.context_row_not_found.ContextRowNotFound)" href="#django_service_specs.services.context_row_not_found.ContextRowNotFound">ContextRowNotFound</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>build</code> found no row.</p>
+                <p><code>build</code> found no row, a <code>ServiceNotFound</code>.</p>
               </div>
             </td>
           </tr>
@@ -18692,7 +18714,7 @@ permissions.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="ServiceNotFound (django_service_specs.services.service_not_found.ServiceNotFound)" href="#django_service_specs.services.service_not_found.ServiceNotFound">ServiceNotFound</a></code>
+                  <code><a class="autorefs autorefs-internal" title="ContextRowNotFound (django_service_specs.services.context_row_not_found.ContextRowNotFound)" href="#django_service_specs.services.context_row_not_found.ContextRowNotFound">ContextRowNotFound</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19477,11 +19499,12 @@ bound name the spec does not declare.</p>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">PrincipalUnavailable</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">ServiceError</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">ServiceNotFound</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">ServiceConflict</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">ActionUnavailable</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">AdditionalInputRequired</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">ServiceValidationError</span><span class="p">,</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">ContextRowNotFound</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">ServiceConflict</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">ActionUnavailable</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">AdditionalInputRequired</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">ServiceValidationError</span><span class="p">,</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -19826,10 +19849,13 @@ unmet here as it is refused at the call. An exception it raises propagates:
 this answers the question, and a condition that cannot be answered is not a
 <code>no</code>.</p>
 <p><strong>On a spec declaring</strong> <code>context_arguments</code> a condition naming anything
-but <code>user</code> or <code>progress</code> is skipped too, as one on the row is: it may read
+but <code>user</code> or <code>progress</code>, or taking <code>**kwargs</code> where <code>reserved</code> holds a
+seed beyond those, which it may read, is skipped too, as one on the row is: it may read
 <code>view</code>, <code>request</code> or <code>call_context</code>, or a registered seed whose resolver
 does, and that context is built from arguments nobody has sent yet, so
-<code>build</code> is never asked here. Dispatch enforces each one skipped, on the context the
+<code>build</code> is never asked here. A condition should name the values it reads: one
+taking only <code>**kwargs</code> is handed the pool's seeds, never the call's <code>view</code> or
+<code>request</code>. Dispatch enforces each one skipped, on the context the
 call's arguments build
 (test_dispatch_enforces_a_condition_the_listing_skipped), so such an
 operation may be offered and then refused. A condition naming only
@@ -20061,8 +20087,9 @@ the row - returns <code>None</code> before the hop: a transport asks this for ev
 operation it lists, and most declare nothing. <code>spec</code> may be a
 <a class="autorefs autorefs-internal" title="SpecSource" href="#django_service_specs.specs.spec_source.SpecSource"><code>SpecSource</code></a>, read as
 the spec it compiles to. On a spec declaring <code>context_arguments</code> a
-condition naming anything but <code>user</code> or <code>progress</code> is skipped here as
-there, and dispatch enforces it at the call
+condition naming anything but <code>user</code> or <code>progress</code>, or taking <code>**kwargs</code>
+where <code>reserved</code> holds a seed beyond those, is skipped here as there, and
+dispatch enforces it at the call
 (test_a_condition_on_a_context_no_arguments_built_is_skipped_here_too).</p>
 <p>A caller that must release a connection a condition opens - a long-lived
 agent run, a worker with its own event loop - makes its own hop instead,
@@ -22293,6 +22320,60 @@ why the owner-scoped lookup above raises this either way.</p>
 <code>ServiceError</code>, and one that wants to do better matches on the class. It
 must match <strong>before</strong> its generic <code>ServiceError</code> handler, or the subclass
 check swallows it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.services.context_row_not_found.ContextRowNotFound" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">ContextRowNotFound</span>
+
+
+<a href="#django_service_specs.services.context_row_not_found.ContextRowNotFound" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="ServiceNotFound (django_service_specs.services.service_not_found.ServiceNotFound)" href="#django_service_specs.services.service_not_found.ServiceNotFound">ServiceNotFound</a></code></p>
+
+
+
+        <p><code>ContextArguments.build</code> found no row: what <code>check_call</code> and <code>bind_arguments</code> raise.</p>
+<p>A <a class="autorefs autorefs-internal" title="ServiceNotFound" href="#django_service_specs.services.service_not_found.ServiceNotFound"><code>ServiceNotFound</code></a>
+in every other respect, so code catching that sees no difference. A transport that
+matches this class first knows the call named a scope that does not exist, rather
+than a check, a seed or the service refusing with <code>ServiceNotFound</code> of its own,
+and can stop at the first answer. <code>dispatch</code> and <code>adispatch</code> report the same
+case as <code>kind="not_found"</code> and raise nothing.</p>
 
 
 

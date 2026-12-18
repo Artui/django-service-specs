@@ -3367,8 +3367,11 @@ other's scope.</p>
 <li><strong><code>build</code>'s refusal is the spec's own.</strong> <code>NotPermitted</code> passes as it is,
   Django's <code>PermissionDenied</code> becomes one, and <code>Http404</code> or a <code>DoesNotExist</code> is
   <code>kind="not_found"</code>. <code>check_call</code> and <code>bind_arguments</code>, which return no result,
-  raise <a class="autorefs autorefs-internal" title="ServiceNotFound" href="../reference/#django_service_specs.services.service_not_found.ServiceNotFound"><code>ServiceNotFound</code></a>
-  for it. Returning <code>transport</code> or <code>action</code>, which the transport alone writes,
+  raise <a class="autorefs autorefs-internal" title="ContextRowNotFound" href="../reference/#django_service_specs.services.context_row_not_found.ContextRowNotFound"><code>ContextRowNotFound</code></a>
+  for it, a <a class="autorefs autorefs-internal" title="ServiceNotFound" href="../reference/#django_service_specs.services.service_not_found.ServiceNotFound"><code>ServiceNotFound</code></a>
+  that a transport matching it first can tell from a check, a seed or a service
+  refusing with <code>ServiceNotFound</code> of its own. A <code>ServiceNotFound</code> that <code>build</code>
+  raises itself passes as it is, as <code>NotPermitted</code> does. Returning <code>transport</code> or <code>action</code>, which the transport alone writes,
   is <code>ImproperlyConfigured</code>.</li>
 <li><strong><code>build</code> is asked once per call.</strong> A transport that runs <code>check_call</code> or
   <code>resolve_target</code> first hands its <a href="#seeds-handed-on-from-the-prelude"><code>.seeds</code></a>
