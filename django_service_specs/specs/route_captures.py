@@ -41,9 +41,9 @@ def route_captures(
       a field never share a name, so the split is clean; on a ``many`` spec
       the fields are each row's, and a read of a row field's name wins
       (test_a_many_spec_s_read_wins_over_a_row_field_of_its_name);
-    - a capture in neither set names nothing ``spec`` declares, and each edge
-      keeps its own rule for it: dropped, or refused as the host's
-      misconfiguration.
+    - a capture in neither set names nothing ``spec`` declares, and is no
+      argument: it stays on ``view.kwargs``, as rule P5 of
+      [where an argument comes from](argument-sources.md) says.
 
     A capture naming a ``many`` spec's list is refused, since the list is
     the caller's body. ``mapped`` is an edge's own renaming of its captures,

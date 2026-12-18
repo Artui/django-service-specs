@@ -60,6 +60,9 @@ LAYERS: dict[str, str] = {
     "mutations": OPT_IN,
     "relations": OPT_IN,
     "schema": OPT_IN,
+    # The argument-source rules the transports call, per call and at registration; core never
+    # imports them.
+    "sources": OPT_IN,
 }
 
 # Packages whose children sit on different layers, so each child, a

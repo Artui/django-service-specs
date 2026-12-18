@@ -7,6 +7,7 @@ import django_service_specs
 from django_service_specs import (
     ActionUnavailable,
     AdditionalInputRequired,
+    ConflictingArguments,
     ContextRowNotFound,
     DispatchError,
     InvalidArguments,
@@ -52,6 +53,7 @@ def test_it_lists_each_once_family_by_family_and_each_base_first() -> None:
     assert (
         DispatchError,
         InvalidArguments,
+        ConflictingArguments,
         NotPermitted,
         PermissionCheckDenied,
         PrincipalUnavailable,

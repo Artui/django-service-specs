@@ -11,6 +11,7 @@ from django_service_specs.parameters.parameters import Parameters
 from django_service_specs.pool.call_seeds import CALL_SEEDS
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
 from django_service_specs.pool.resolve_callable_kwargs import resolve_callable_kwargs
+from django_service_specs.types.transport_key import TRANSPORT_KEY
 from django_service_specs.types.utils import callable_name, check_callable
 
 HANDED_TO_BUILD: Final = ("user", "arguments", "call_context")
@@ -35,9 +36,10 @@ class ContextArguments:
         )
         server.register_tool(name="...", spec=replace(SPEC, context_arguments=GROUP_AND_ROW))
 
-    The HTTP route keeps ``SPEC``, whose view is the request's; another mount
-    registers the copy. **For a new spec, declare the scope as** ``reads``
-    **instead**: a provider and a check handed the arguments by name need no view.
+    One spec serves every mount: an HTTP route capturing ``group`` and ``id``
+    fills these arguments by the rules ``merge_sources`` holds. **For a new
+    spec, declare the scope as** ``reads`` **instead**: a provider and a check
+    handed the arguments by name need no view.
 
     **The call.** Dispatch checks these arguments with the spec's own, takes
     them off the call, asks ``build``, and adds its answer to the call's
@@ -57,7 +59,7 @@ class ContextArguments:
 
     Attributes:
         parameters: What the caller sends, at least one. Refused when it names a
-            pool seed, ``request``, ``view`` or ``action``, and, when the spec
+            pool seed, ``request``, ``view``, ``action`` or ``transport``, and, when the spec
             is declared, a name the spec's other parameters use. A Validator's
             field of the same name is refused when ``parameters()`` is
             assembled, as any name two sources declare is, and one named like
@@ -100,7 +102,9 @@ class ContextArguments:
             raise ImproperlyConfigured(
                 "ContextArguments.parameters must be Parameters naming at least one argument."
             )
-        taken = sorted(self.parameters.names() & (RESERVED_POOL_SEEDS | CALL_SEEDS | {"action"}))
+        taken = sorted(
+            self.parameters.names() & (RESERVED_POOL_SEEDS | CALL_SEEDS | {"action", TRANSPORT_KEY})
+        )
         if taken:
             raise ImproperlyConfigured(
                 f"ContextArguments.parameters declares {taken}, which dispatch or the call's "
