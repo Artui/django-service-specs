@@ -16,7 +16,7 @@ from django_service_specs.dispatch.utils import (
     validate_arguments,
 )
 from django_service_specs.pool.pool_seeds import PoolSeeds
-from django_service_specs.services.service_not_found import ServiceNotFound
+from django_service_specs.services.context_row_not_found import ContextRowNotFound
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -161,7 +161,7 @@ def bind_arguments(
             the shape check, and a shape refusal and a Validator refusal on
             different rows come back as one tree keyed by row index.
         NotPermitted: ``build`` refused the caller.
-        ServiceNotFound: ``build`` found no row.
+        ContextRowNotFound: ``build`` found no row, a ``ServiceNotFound``.
     """
     spec = kernel_spec(spec)
     context = {} if call_context is None else call_context
@@ -181,7 +181,7 @@ def bind_arguments(
         try:
             context = build_context(spec, spec.context_arguments, principal, taken, context)
         except ContextNotFound as missing:
-            raise ServiceNotFound from missing
+            raise ContextRowNotFound from missing
     ambient: dict[str, Any] = {}
     if pool_seeds is not None and spec.validator is not None:
         ambient = seeded_base(

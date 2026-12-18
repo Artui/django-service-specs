@@ -1517,8 +1517,11 @@ other's scope.
 - **`build`'s refusal is the spec's own.** `NotPermitted` passes as it is,
   Django's `PermissionDenied` becomes one, and `Http404` or a `DoesNotExist` is
   `kind="not_found"`. `check_call` and `bind_arguments`, which return no result,
-  raise [`ServiceNotFound`][django_service_specs.services.service_not_found.ServiceNotFound]
-  for it. Returning `transport` or `action`, which the transport alone writes,
+  raise [`ContextRowNotFound`][django_service_specs.services.context_row_not_found.ContextRowNotFound]
+  for it, a [`ServiceNotFound`][django_service_specs.services.service_not_found.ServiceNotFound]
+  that a transport matching it first can tell from a check, a seed or a service
+  refusing with `ServiceNotFound` of its own. A `ServiceNotFound` that `build`
+  raises itself passes as it is, as `NotPermitted` does. Returning `transport` or `action`, which the transport alone writes,
   is `ImproperlyConfigured`.
 - **`build` is asked once per call.** A transport that runs `check_call` or
   `resolve_target` first hands its [`.seeds`](#seeds-handed-on-from-the-prelude)

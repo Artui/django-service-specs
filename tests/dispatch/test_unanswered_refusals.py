@@ -7,6 +7,7 @@ import pytest
 from django_service_specs import (
     ActionUnavailable,
     AdditionalInputRequired,
+    ContextRowNotFound,
     DispatchError,
     InvalidArguments,
     NotPermitted,
@@ -80,6 +81,7 @@ class TestAnOrderedMap:
         assert _facts(found) == (
             _unanswered(ServiceError),
             _unanswered(ServiceNotFound),
+            _unanswered(ContextRowNotFound),
             _unanswered(ServiceConflict),
             _unanswered(ActionUnavailable),
             _unanswered(AdditionalInputRequired),
@@ -115,6 +117,7 @@ class TestAnOrderedMap:
         assert _facts(found) == (
             _unanswered(ServiceError),
             _unanswered(ServiceNotFound),
+            _unanswered(ContextRowNotFound),
             _unanswered(ServiceConflict),
             _unanswered(ActionUnavailable),
             _unanswered(AdditionalInputRequired),

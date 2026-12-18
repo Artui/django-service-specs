@@ -14,11 +14,13 @@ from typing_extensions import TypedDict
 from django_service_specs import (
     DEFAULT_POOL_SEEDS,
     ContextArguments,
+    ContextRowNotFound,
     DispatchResult,
     InvalidArguments,
     NotPermitted,
     Parameter,
     Parameters,
+    PermissionCheck,
     PrincipalUnavailable,
     SelectorKind,
     SelectorSpec,
@@ -562,6 +564,91 @@ class TestAGrantDoesNotBindTheScope:
         assert not isinstance(mine, DispatchResult)
         sent = {"principal": CALLER, "arguments": {"row": 4}, "target": mine[0], "grant": mine[1]}
         assert dispatch(plain, **sent).value == {"row": 4}
+
+
+class _RefusingNotFound(PermissionCheck):
+    def has_permission(self, principal: Any, spec: Any) -> bool:
+        raise ServiceNotFound("No group 7.")
+
+
+class _NamingTenant(PermissionCheck):
+    def has_permission(self, principal: Any, spec: Any, *, tenant: Any) -> bool:
+        return True
+
+
+def _missing_tenant(*, user: Any) -> Any:
+    raise ServiceNotFound("No tenant.")
+
+
+class _ValidatingNotFound(AskedWith):
+    def validate(self, arguments: Any, context: Any) -> dict[str, Any]:
+        raise ServiceNotFound("No title.")
+
+
+class TestARowBuildFoundNone:
+    @pytest.mark.parametrize("error", [Http404(), ObjectDoesNotExist()])
+    def test_check_call_raises_the_public_subclass(self, error: Exception) -> None:
+        context = building(raising(error))
+        service = ServiceSpec(service=a_row, permissions=OPEN, context_arguments=context)
+        for spec in (read_by_view(context_arguments=context), service):
+            with pytest.raises(ContextRowNotFound) as refused:
+                check_call(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+            assert refused.value.message == "Not found."
+            assert refused.value.__cause__ is not None
+            assert refused.value.__cause__.__cause__ is error
+
+    @pytest.mark.parametrize("error", [Http404(), ObjectDoesNotExist()])
+    def test_bind_arguments_raises_the_public_subclass(self, error: Exception) -> None:
+        context = building(raising(error))
+        spec = ServiceSpec(
+            service=a_row, permissions=OPEN, validator=AskedWith(), context_arguments=context
+        )
+        with pytest.raises(ContextRowNotFound) as refused:
+            bind_arguments(spec, {**CONTEXT_ARGUMENTS, "title": "a"}, principal=CALLER)
+        assert refused.value.message == "Not found."
+        assert refused.value.__cause__ is not None
+        assert refused.value.__cause__.__cause__ is error
+
+    def test_a_caller_catching_service_not_found_reads_the_same_answer(self) -> None:
+        spec = read_by_view(context_arguments=building(raising(Http404())))
+        with pytest.raises(ServiceNotFound) as refused:
+            check_call(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+        plain = ServiceNotFound()
+        answered = (refused.value.message, str(refused.value), refused.value.args)
+        assert answered == (plain.message, str(plain), plain.args)
+
+    def test_a_check_raising_service_not_found_is_not_the_subclass(self) -> None:
+        spec = read_by_view(permissions=(_RefusingNotFound(),), context_arguments=building())
+        with pytest.raises(ServiceNotFound) as refused:
+            check_call(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+        assert type(refused.value) is ServiceNotFound
+        assert refused.value.message == "No group 7."
+
+    def test_a_seed_provider_raising_service_not_found_is_not_the_subclass(self) -> None:
+        spec = read_by_view(permissions=(_NamingTenant(),), context_arguments=building())
+        seeds = DEFAULT_POOL_SEEDS.extend(tenant=_missing_tenant)
+        with pytest.raises(ServiceNotFound) as refused:
+            check_call(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS, pool_seeds=seeds)
+        assert type(refused.value) is ServiceNotFound
+        assert refused.value.message == "No tenant."
+
+    def test_a_build_raising_service_not_found_passes_as_it_is(self) -> None:
+        spec = read_by_view(context_arguments=building(raising(ServiceNotFound("No scope."))))
+        with pytest.raises(ServiceNotFound) as refused:
+            check_call(spec, principal=CALLER, arguments=CONTEXT_ARGUMENTS)
+        assert type(refused.value) is ServiceNotFound
+
+    def test_a_validator_raising_service_not_found_is_not_the_subclass(self) -> None:
+        spec = ServiceSpec(
+            service=a_row,
+            permissions=OPEN,
+            validator=_ValidatingNotFound(),
+            context_arguments=building(),
+        )
+        with pytest.raises(ServiceNotFound) as refused:
+            bind_arguments(spec, {**CONTEXT_ARGUMENTS, "title": "a"}, principal=CALLER)
+        assert type(refused.value) is ServiceNotFound
+        assert refused.value.message == "No title."
 
 
 class TestTheValidator:

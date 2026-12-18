@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] — 2026-12-18
+
+### Added
+
+- **`ContextRowNotFound`, a `ServiceNotFound` for a scope that does not exist.** When
+  `ContextArguments.build` finds no row, `check_call` and `bind_arguments` now raise this
+  subclass where they raised a plain `ServiceNotFound`. Code that catches `ServiceNotFound` sees
+  the same class family, message and cause. A transport that matches `ContextRowNotFound` first
+  can tell the call named a missing scope from a check, a seed provider, a validator or `build`
+  itself raising `ServiceNotFound`, which stay the plain class, and need not ask `build` again
+  at the run. `dispatch` and `adispatch` still report the case as `kind="not_found"`. The class
+  is in `REFUSALS`, so `unanswered_refusals` names it; a map that answers `ServiceNotFound` by
+  subclass answers it too.
+
+### Fixed
+
+- **A condition taking `**kwargs` is skipped at listing on a spec with `context_arguments`.**
+  `unmet_operation_affordance` skipped a condition naming a seed beyond `user` or `progress`
+  there, but asked one taking `**kwargs` with no context, which could fail a transport's whole
+  tool listing or hide a tool the caller can use. Such a condition now counts as naming every
+  seed `reserved` holds, so it is skipped where a seed beyond `user` and `progress` is
+  registered, and still asked where none is. The call still enforces it. A spec without
+  `context_arguments` is unchanged. A condition should name the values it reads: one taking
+  only `**kwargs` is not handed `view` or `request`.
+
 ## [0.46.0] — 2026-12-16
 
 ### Changed
@@ -3326,7 +3351,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.46.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/Artui/django-service-specs/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/django-service-specs/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/Artui/django-service-specs/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/Artui/django-service-specs/compare/v0.43.1...v0.44.0

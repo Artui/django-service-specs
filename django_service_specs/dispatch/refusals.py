@@ -6,6 +6,7 @@ from django_service_specs.authorization.principal_unavailable import PrincipalUn
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.services.action_unavailable import ActionUnavailable
 from django_service_specs.services.additional_input_required import AdditionalInputRequired
+from django_service_specs.services.context_row_not_found import ContextRowNotFound
 from django_service_specs.services.service_conflict import ServiceConflict
 from django_service_specs.services.service_error import ServiceError
 from django_service_specs.services.service_not_found import ServiceNotFound
@@ -20,6 +21,7 @@ REFUSALS: tuple[type[DispatchError] | type[ServiceError], ...] = (
     PrincipalUnavailable,
     ServiceError,
     ServiceNotFound,
+    ContextRowNotFound,
     ServiceConflict,
     ActionUnavailable,
     AdditionalInputRequired,

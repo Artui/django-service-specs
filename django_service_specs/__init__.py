@@ -150,6 +150,7 @@ from django_service_specs.selectors.shape_queryset import shape_queryset
 from django_service_specs.services.action_unavailable import ActionUnavailable
 from django_service_specs.services.additional_input_required import AdditionalInputRequired
 from django_service_specs.services.arun_service import arun_service
+from django_service_specs.services.context_row_not_found import ContextRowNotFound
 from django_service_specs.services.create_service import CreateService
 from django_service_specs.services.delete_service import DeleteService
 from django_service_specs.services.implements import implements
@@ -240,6 +241,7 @@ __all__ = [
     "CodedMessage",
     "CreateService",
     "ContextArguments",
+    "ContextRowNotFound",
     "DataclassPresenter",
     "DataclassValidator",
     "DeleteService",

@@ -7,7 +7,7 @@ from django_service_specs.dispatch.checked_call import CheckedCall
 from django_service_specs.dispatch.grant import Grant
 from django_service_specs.dispatch.utils import CheckKeywords, ContextNotFound, open_call
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
-from django_service_specs.services.service_not_found import ServiceNotFound
+from django_service_specs.services.context_row_not_found import ContextRowNotFound
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -117,7 +117,7 @@ def check_call(
             permissions.
         InvalidArguments: step three, or a refused row of a ``many`` call.
         NotPermitted: step four, or ``build``'s own refusal.
-        ServiceNotFound: ``build`` found no row: what ``dispatch`` answers as
+        ContextRowNotFound: ``build`` found no row: what ``dispatch`` answers as
             ``kind="not_found"``.
         ValueError: ``unknown_arguments`` is no policy, ``PASSTHROUGH``
             included.
@@ -136,6 +136,6 @@ def check_call(
             carried=None,
         )
     except ContextNotFound as missing:
-        raise ServiceNotFound from missing
+        raise ContextRowNotFound from missing
     seeds = keywords.handed_on(spec, principal, pool_seeds)
     return CheckedCall({**seeds.context_arguments, **checked}, granted, seeds)
