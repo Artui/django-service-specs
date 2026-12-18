@@ -123,7 +123,7 @@ spec declaring
 condition naming anything but `user` or `progress`, or taking `**kwargs` where
 a seed beyond those is registered, is skipped the same way: it may read `view`,
 `request` or `call_context`, or a registered seed whose resolver does (and
-`**kwargs` is handed every registered seed), and only
+`**kwargs` is handed every registered seed, though nothing per call), and only
 a call's arguments build that context. The call still enforces it. A
 [`SelectorSpec`][django_service_specs.specs.selector_spec.SelectorSpec]
 answers `None`.
