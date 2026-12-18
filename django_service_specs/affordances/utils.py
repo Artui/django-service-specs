@@ -88,8 +88,17 @@ def answer_operation_condition(
 
 
 def answerable_before_a_call(spec: ServiceSpec | SelectorSpec, affordance: Affordance) -> bool:
-    """Whether ``affordance`` names nothing but ``user`` or ``progress`` where arguments build."""
-    return spec.context_arguments is None or not (named_by(affordance.when) - _ASKED_ANYWAY)
+    """Whether ``affordance`` reads only ``user`` or ``progress``; ``**kwargs`` reads every seed."""
+    if spec.context_arguments is None:
+        return True
+    return not (named_by(affordance.when) - _ASKED_ANYWAY) and not _takes_catch_all(affordance.when)
+
+
+def _takes_catch_all(fn: Callable[..., Any]) -> bool:
+    return any(
+        param.kind is inspect.Parameter.VAR_KEYWORD
+        for param in inspect.signature(fn).parameters.values()
+    )
 
 
 def affordance_expression(model: type[Model], when: Any) -> Exists:

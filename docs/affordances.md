@@ -70,7 +70,10 @@ cannot drift from what it describes:
   operation is available. Its result is read for truth, so a callable that
   returns nothing means unavailable. It is sync-only and never awaited: an
   answer still to be awaited is refused with `ImproperlyConfigured` rather
-  than read as met, since a coroutine is truthy.
+  than read as met, since a coroutine is truthy. **Name the values it reads.**
+  A condition taking only `**kwargs` is handed the pool's seeds, never the
+  call's `view` or `request`: reading `view` from it raises `KeyError` on a
+  transport that serves one, where a condition naming `view` works on both.
 
 **A Python callable over the row is refused.** A rule that has to run once per
 row turns every list reporting availability into a query per row, and
@@ -117,9 +120,10 @@ Conditions on the row are skipped without a query, because at list time there
 is no row; they go on being answered at the call. On a
 spec declaring
 [`context_arguments`](dispatching.md#arguments-that-build-the-context), a
-condition naming anything but `user` or `progress` is skipped the same way:
-it may read `view`, `request` or `call_context`, or a registered seed whose
-resolver does, and only a call's arguments build that context. A
+condition naming anything but `user` or `progress`, or taking `**kwargs`, is
+skipped the same way: it may read `view`, `request` or `call_context`, or a
+registered seed whose resolver does (and `**kwargs` may read any seed), and only
+a call's arguments build that context. The call still enforces it. A
 [`SelectorSpec`][django_service_specs.specs.selector_spec.SelectorSpec]
 answers `None`.
 [`operation_affordances`][django_service_specs.affordances.operation_affordances.operation_affordances]

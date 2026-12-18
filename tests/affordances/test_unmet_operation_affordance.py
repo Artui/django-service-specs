@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -11,6 +12,7 @@ from django.utils import translation
 from django_service_specs.affordances.unmet_operation_affordance import (
     unmet_operation_affordance,
 )
+from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.pool.base_pool import base_pool
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS
@@ -304,14 +306,10 @@ def test_a_condition_on_a_context_no_arguments_built_is_skipped(when: Any) -> No
 
 def test_one_reading_only_the_principal_is_still_asked_beside_context_arguments() -> None:
     of_user = Affordance(code="closed", reason="No.", when=lambda *, user: user is not None)
-    catch_all = Affordance(code="rest", reason="No.", when=lambda **rest: "user" not in rest)
     scoped = Affordance(code="scoped", reason="No.", when=_reads_view)
-    for expected in (of_user, catch_all):
-        spec = ServiceSpec(
-            service=print, affordances=[scoped, expected], context_arguments=building()
-        )
-        pool = base_pool(user=None if expected is of_user else "ada")
-        assert unmet_operation_affordance(spec, pool, reserved=RESERVED_POOL_SEEDS) is expected
+    spec = ServiceSpec(service=print, affordances=[scoped, of_user], context_arguments=building())
+    pool = base_pool(user=None)
+    assert unmet_operation_affordance(spec, pool, reserved=RESERVED_POOL_SEEDS) is of_user
 
 
 def test_one_reading_only_the_progress_reporter_is_still_asked_beside_context_arguments() -> None:
@@ -355,3 +353,51 @@ def test_a_condition_naming_a_seed_is_skipped_at_listing_and_enforced_at_dispatc
     assert refused.value.code == "scope_closed"
     plain = ServiceSpec(service=serve, affordances=[SCOPE_IS_SEVEN])
     assert unmet_operation_affordance(plain, pool, reserved=SCOPE_SEEDS.reserved) is SCOPE_IS_SEVEN
+
+
+KWARGS_USER = Affordance(
+    code="not_you", reason="Not yours.", when=lambda **seeds: seeds["user"] is CALLER
+)
+KWARGS_AND_USER = Affordance(
+    code="not_you", reason="Not yours.", when=lambda *, user, **seeds: user is CALLER
+)
+
+
+@pytest.mark.parametrize("when", [KWARGS_USER.when, KWARGS_AND_USER.when])
+def test_a_condition_taking_kwargs_is_skipped_at_listing_beside_context_arguments(
+    when: Any,
+) -> None:
+    taking = Affordance(code="not_you", reason="Not yours.", when=when)
+    spec = ServiceSpec(
+        service=serve, permissions=OPEN, affordances=[taking], context_arguments=building()
+    )
+    assert unmet_operation_affordance(spec, {}, reserved=RESERVED_POOL_SEEDS) is None
+    assert unmet_operation_affordance(Foreign(spec), {}, reserved=RESERVED_POOL_SEEDS) is None
+
+
+def test_dispatch_enforces_a_condition_taking_kwargs_the_listing_skipped() -> None:
+    spec = ServiceSpec(
+        service=serve, permissions=OPEN, affordances=[KWARGS_USER], context_arguments=building()
+    )
+    other = SimpleNamespace(pk=2, is_active=True)
+    with pytest.raises(ActionUnavailable) as refused:
+        dispatch(spec, principal=other, arguments=CONTEXT_ARGUMENTS)
+    assert refused.value.code == "not_you"
+
+
+async def test_adispatch_enforces_a_condition_taking_kwargs_the_listing_skipped() -> None:
+    spec = ServiceSpec(
+        service=serve, permissions=OPEN, affordances=[KWARGS_USER], context_arguments=building()
+    )
+    other = SimpleNamespace(pk=2, is_active=True)
+    with pytest.raises(ActionUnavailable) as refused:
+        await adispatch(spec, principal=other, arguments=CONTEXT_ARGUMENTS)
+    assert refused.value.code == "not_you"
+
+
+def test_a_condition_taking_kwargs_is_asked_on_a_spec_without_context_arguments() -> None:
+    spec = ServiceSpec(service=serve, permissions=OPEN, affordances=[KWARGS_USER])
+    other = base_pool(user=SimpleNamespace(pk=2))
+    assert unmet_operation_affordance(spec, other, reserved=RESERVED_POOL_SEEDS) is KWARGS_USER
+    mine = base_pool(user=CALLER)
+    assert unmet_operation_affordance(spec, mine, reserved=RESERVED_POOL_SEEDS) is None
