@@ -28,16 +28,18 @@ the server fills, and a context argument named like one.
 own names (`request`, `view`, `action`, `transport`) and a mount's own options
 are refused as parameters, context arguments and fields.
 
-- A seed's name and the call's own, which the kernel knows, are refused by the
-  spec: a `ContextArguments` naming `transport` is refused when it is built, as
-  one naming `action` is, and so is a service spec's read or shape named
-  `request` or `view`. A Validator's top-level field of either name is refused
-  when the spec's parameters are assembled, so by `check_sources` and
-  `check_seeds` where a mount registers the spec, since a Validator may need
-  the app registry.
-- A mount's own options, which only the mount knows, are refused by
-  `check_sources(reserved=...)`.
+- The spec refuses the names every mount shares. When it is built it refuses a
+  context argument named like any of them, `action` and `transport` included,
+  and a service spec's read or shape named like one of the dispatcher's own
+  seeds, `request` or `view`. A Validator's top-level field of such a name is
+  refused when the spec's parameters are assembled, since a Validator may need
+  the app registry: by `check_sources` and `check_seeds` where a mount
+  registers the spec, and otherwise at a call.
+- `check_sources(reserved=...)` refuses a parameter or a field named like one of
+  the mount's own options, which only the mount knows.
 
+A field named like a seed only the mount registers stays the caller's, as
+[a registered seed](dispatching.md#pool-seeds) says.
 A `reflected` read named `request` or `view` is accepted, since it is the
 server's and not the caller's: the call's value fills it, and
 [`server_owned_keys`][django_service_specs.specs.server_owned_keys.server_owned_keys]
