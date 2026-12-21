@@ -530,8 +530,9 @@ dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
 **Every link has to be allowed.** `dispatch` and `adispatch` refuse the call as
 `PrincipalUnavailable` when any link is deactivated, then ask the class-level
 checks of each link in turn, and the target-level checks the same way once the
-row or the set is known. The first refusal refuses the call, and a check's
-denial names the link it refused as `principal`. The functions
+row or the set is known. The first refusal refuses the call, and a denial the
+kernel raises for a check names the link it refused as `principal`; a check that
+raises its own denial names none. The functions
 a transport runs ahead of dispatch ask their checks of each link too:
 `authorize` and the two beside it, `authorize_without_arguments`, `check_call`
 and `resolve_target`. The last two always refuse a deactivated link; the others
@@ -540,13 +541,18 @@ carrier, and leave it to dispatch otherwise. A spec that is
 `Unrestricted` runs for a chain as for anyone.
 
 **A permission check never sees the chain.** It is asked about one link at a
-time, so a check written for a user needs no change. A check that names
-`call_context` is handed a copy for each link and each question: what it keeps
-there about the agent cannot answer for the person, and does not reach a later
-stage. The entries themselves are not copied, so a check must not keep an
-answer on the `request` it finds there. A seed a check names is resolved once,
-for the whole chain, so a check has to read whom it is judging off `principal`
-and never off a seed.
+time, so a check that reads `principal` needs no change. A check that reads
+`request.user`, or any other identity the transport put in `call_context`,
+judges the same person for every link: `request` and `view` are the call's, not
+a link's, and `request.user` is whom the transport authenticated. A check that
+names `call_context` is handed a copy for each link and each question: what it
+keeps there about the agent cannot answer for the person, and does not reach a
+later stage. Each copy starts from what the context holds already, though, so an
+answer a check cached there earlier answers for every link. The entries
+themselves are not copied, so a check must not keep an answer on the `request`
+it finds there. A seed a check names is resolved once, for the whole chain, so a
+check has to read whom it is judging off `principal` and never off a seed, a
+`request` or a `view`.
 
 **Everything else is handed the chain as `user`**: the service, every selector
 and provider, preconditions, affordance conditions, seed resolvers and what
@@ -555,13 +561,16 @@ hold it as `principal`. The host picks the link it means, because only it knows
 whose rows a call reads:
 
 ```python
-def notes_of(*, user):
-    owner = user.chain[-1] if isinstance(user, ActingFor) else user
-    return Note.objects.filter(owner=owner)
+--8<--
+docs/examples/dispatching.py:chain_owner
+--8<--
 ```
 
-A callable written for a user and not for a chain fails on `user.pk` or in the
-query, rather than answering with rows only one link may see.
+A callable that reads `user` and was not written for a chain fails on `user.pk`
+or in the query, rather than answering with rows only one link may see. One that
+reads `request.user` is not handed the chain, so it does not fail: a selector
+filtering on `request.user` returns the rows of whoever the transport
+authenticated, for every link.
 
 **A grant covers the chain or a link, never both.** One minted for a link does
 not cover the chain it is in, and dispatch refuses it. A transport that
@@ -806,11 +815,12 @@ a `(kind, id)` pair, written by whoever queues the call, and the worker resolves
 every link again:
 
 ```python
-resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=agent_by_handle)
-
-chain = resolve_acting_for([("agent", "triage"), ("user", 7)], principal_resolvers=resolvers)
-dispatch(spec, principal=chain, arguments=arguments)
+--8<--
+docs/examples/dispatching.py:chain_off_http
+--8<--
 ```
+
+A worker calls `run_queued(spec, [("agent", "triage"), ("user", 7)], arguments)`.
 
 [`PrincipalResolvers`][django_service_specs.authorization.principal_resolvers.PrincipalResolvers]
 holds one resolver per kind. `"user"` is built in and resolves through

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import functools
+import gc
+import warnings
 from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
@@ -63,14 +65,26 @@ def test_a_resolver_finding_nobody_refuses(resolver: Callable[[Any], Any]) -> No
         resolvers.resolve("agent", "triage")
 
 
-@pytest.mark.parametrize("error", [PrincipalUnavailable("Its sponsor left."), TypeError("a bug")])
-def test_any_other_error_of_a_resolver_is_raised_as_it_is(error: Exception) -> None:
+def test_a_resolver_s_own_refusal_is_raised_as_it_is() -> None:
+    error = PrincipalUnavailable("Its sponsor left.")
     resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=_raising(error))
 
-    with pytest.raises(type(error)) as raised:
+    with pytest.raises(PrincipalUnavailable) as raised:
         resolvers.resolve("agent", "triage")
 
     assert raised.value is error
+
+
+@pytest.mark.parametrize(
+    "resolver", [_raising(TypeError("a bug")), lambda: None], ids=["raised", "signature"]
+)
+def test_a_type_error_in_a_lookup_refuses_and_keeps_its_cause(resolver: Any) -> None:
+    resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=resolver)
+
+    with pytest.raises(PrincipalUnavailable, match="No agent principal") as raised:
+        resolvers.resolve("agent", "triage")
+
+    assert isinstance(raised.value.__cause__, TypeError)
 
 
 def test_a_resolver_that_returns_a_deactivated_principal_refuses() -> None:
@@ -119,3 +133,32 @@ def test_an_awaitable_is_never_read_as_the_principal(resolver: Any) -> None:
 
     with pytest.raises(ImproperlyConfigured, match="answered with an awaitable"):
         resolvers.resolve("agent", "triage")
+
+
+def test_a_coroutine_resolver_s_answer_is_closed_and_never_warned_about() -> None:
+    resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(
+        agent=functools.partial(lambda run, i: run(i), _async_resolver)
+    )
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(ImproperlyConfigured):
+            resolvers.resolve("agent", "triage")
+        gc.collect()
+
+    assert [str(w.message) for w in caught if "never awaited" in str(w.message)] == []
+
+
+def test_a_resolver_list_is_coerced_so_extend_can_add_to_it() -> None:
+    first = PrincipalResolvers([("agent", lambda handle: f"agent {handle}")])  # ty: ignore[invalid-argument-type]
+
+    assert first.extend(robot=lambda serial: serial).resolve("agent", "triage") == "agent triage"
+
+
+def test_a_resolver_generator_is_coerced_before_it_is_checked() -> None:
+    pairs = (("agent", lambda handle: f"agent {handle}") for _ in range(1))
+
+    resolvers = PrincipalResolvers(pairs)  # ty: ignore[invalid-argument-type]
+
+    assert resolvers.resolve("agent", "triage") == "agent triage"
+    assert resolvers.resolve("agent", "triage") == "agent triage"

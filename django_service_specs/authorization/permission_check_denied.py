@@ -52,8 +52,11 @@ class PermissionCheckDenied(NotPermitted):
     ``principal`` is whom the check was asked about: the call's principal, or,
     for an [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor],
     the one link refused, so a transport can say whose permission is missing. A
-    denial built by hand without one carries ``None``.
+    denial built by hand without one carries ``None``. A check that raises its
+    own denial names no link: only the denials the kernel raises do.
     """
+
+    principal: Any = None
 
     def __init__(
         self,

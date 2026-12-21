@@ -226,3 +226,17 @@ class TestThroughDispatch:
         assert denied.spec is inner
         assert denied.spec is not outer
         assert denied.check is check
+
+
+class _SkipsInit(PermissionCheckDenied):
+    def __init__(self, message: str) -> None:
+        NotPermitted.__init__(self, message)
+
+
+class TestASubclassThatSkipsInit:
+    """A subclass building itself without the base's ``__init__`` still answers ``principal``."""
+
+    def test_its_principal_is_none(self) -> None:
+        denied = _SkipsInit("Members only.")
+        assert denied.principal is None
+        assert denied.message == "Members only."

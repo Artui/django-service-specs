@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -79,3 +80,23 @@ def test_identifiers_that_make_no_chain_are_refused(links: Any) -> None:
 
     with pytest.raises(ValueError):
         resolve_acting_for(links)
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [7, {"user": 1}, "ab", ("user", 1, "extra")],
+    ids=["int", "dict", "two-letter-string", "triple"],
+)
+def test_an_entry_that_is_no_pair_is_refused_by_index_before_any_lookup(entry: Any) -> None:
+    looked_up: list[Any] = []
+
+    def agent_by_handle(handle: Any) -> Any:
+        looked_up.append(handle)
+        return SimpleNamespace(is_active=True)
+
+    resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=agent_by_handle)
+
+    with pytest.raises(ValueError, match=r"identifiers\[1\]"):
+        resolve_acting_for([("agent", "triage"), entry], principal_resolvers=resolvers)
+
+    assert looked_up == []

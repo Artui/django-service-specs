@@ -38,8 +38,17 @@ def resolve_acting_for(
     Raises:
         PrincipalUnavailable: a link names no one who may act.
         ImproperlyConfigured: no resolver is registered for a link's kind.
-        ValueError: fewer than two pairs, or an entry that is not a pair.
+        ValueError: fewer than two pairs, or an entry that is not a list or
+            tuple of two, which names its index and is refused before any link
+            is looked up.
     """
+    pairs = tuple(identifiers)
+    for index, pair in enumerate(pairs):
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            raise ValueError(
+                f"resolve_acting_for identifiers[{index}] is a {type(pair).__name__}, not a "
+                "list or tuple of two: (kind, id)."
+            )
     return ActingFor(
-        tuple(principal_resolvers.resolve(kind, identifier) for kind, identifier in identifiers)
+        tuple(principal_resolvers.resolve(kind, identifier) for kind, identifier in pairs)
     )

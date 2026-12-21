@@ -52,7 +52,13 @@ behaviour.
   `dispatch`, which checks each link. A transport that authorizes first with
   checks of its own asks them of each link too, before it mints a grant for the
   [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
-  ([acting for someone](dispatching.md#acting-for-someone)).
+  ([acting for someone](dispatching.md#acting-for-someone)). A transport that
+  carries a chain must not carry a `request` whose user is one link, unless its
+  checks and callables read `principal` or `user`: a check judging `request.user`
+  judges that person for every link. It asks its checks with a fresh
+  `call_context` dict for each link, or keys the answers it keeps by principal,
+  since the copies dispatch makes per link start from what the dict already holds,
+  and an answer cached there earlier answers for every link.
 - **A step that can stop a call.** A spec's preconditions run in whichever process
   dispatches the call, so a transport that queues one runs them in its worker, after
   the call is accepted. [Stopping a call](dispatching.md#stopping-a-call) says what

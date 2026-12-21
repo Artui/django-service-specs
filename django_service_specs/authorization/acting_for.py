@@ -16,16 +16,18 @@ class ActingFor:
         dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
 
     **A permission check never sees one.** It is asked about one link at a time,
-    so a check written for a user needs no change to judge an agent acting for
-    one.
+    so a check that reads ``principal`` needs no change to judge an agent acting
+    for one. A check that reads ``request.user``, or any identity the transport
+    put in ``call_context``, judges that one person for every link.
 
     **Everything else sees the whole chain.** ``user`` in the pool of a service,
     a selector, a provider, a precondition, an affordance condition and a seed's
     resolver, what a spec's ``context_arguments`` hand ``build``, and the
     ``principal`` of the Validator's and the presenter's contexts, are this
     value, and the host picks the link it means: ``user.chain[-1]`` is whom the
-    call is for. Code that expects a user and was not written for a chain fails
-    on it, rather than answering with the rows only one link may see.
+    call is for. Code that reads ``user`` and expects a user fails on it, rather
+    than answering with the rows only one link may see; a selector filtering on
+    ``request.user`` does not read it, and answers for the transport's person.
 
     The links are principals of any type, compared by nothing here. The kernel
     puts no cap on how many there are: that limit is the agent runtime's.

@@ -16,23 +16,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   functions a transport runs ahead of dispatch ask their checks of each link too, and refuse a
   deactivated link wherever they refuse a deactivated principal. `is_deactivated` is true of a
   chain with a deactivated link. A permission check is handed one link, never the chain, so
-  no existing check changes; one naming `call_context` is handed a copy for each link, so
-  what it keeps about one never answers for another.
+  a check that reads `principal` needs no change. One that reads `request.user`, or any other
+  identity the transport put in `call_context`, judges the same person for every link; it
+  has to read `principal`. One naming `call_context` is handed a copy for each link, made from
+  what the call's context holds already, so what it keeps about one never answers for another
+  but an answer kept there earlier answers for every link.
 - **`user` is the whole `ActingFor` for everything but a permission check**: services,
   selectors, providers, preconditions, affordance conditions and seed resolvers, and `principal`
-  on the Validator's and the presenter's contexts. The host picks the link it means. Code not
-  written for a chain fails on it rather than answering with rows only one link may see.
+  on the Validator's and the presenter's contexts. The host picks the link it means. Code that
+  reads `user` and expects one principal fails on it rather than answering with rows only one
+  link may see; a selector filtering on `request.user` does not read `user`, and returns the
+  rows of whoever the transport authenticated.
 - **A `Grant` minted for one link does not cover the chain**, and one minted for the
   `ActingFor` does. A transport mints that one only after checking every link.
 - **`PermissionCheckDenied.principal`**, whom the check refused: the call's principal, or the one
   link of a chain.
 - **`resolve_acting_for(identifiers, *, principal_resolvers=DEFAULT_PRINCIPAL_RESOLVERS)`**
   makes a chain from the `(kind, id)` pairs a queue carried, resolving every link again. A link
-  that is gone or deactivated raises `PrincipalUnavailable`, which is terminal. Pickling an
+  that is gone or deactivated raises `PrincipalUnavailable`, which is terminal; an entry that is
+  not a list or tuple of two is a `ValueError` naming its index, before any link is looked up. Pickling an
   `ActingFor` is refused, as it is for a `Grant`.
 - **`PrincipalResolvers`**, the immutable registry of resolvers by kind. `"user"` is built in
   and resolves through `resolve_principal`; a host adds its own kinds with `extend(agent=...)`,
-  and `resolve(kind, identifier)` looks up one principal.
+  and `resolve(kind, identifier)` looks up one principal, reading a `TypeError` from the lookup
+  as `PrincipalUnavailable` with the cause chained.
 - **`check_call(..., rows_pending=True)` checks a `many` call before its rows are known.** The
   list is left out of the check, so a spec with `many_min_length` is not refused for having no
   rows yet. The grant and the seeds are the spec's own, so `dispatch` takes both once the rows
@@ -50,7 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `check_sources` and the input schemas refuse the spec where a mount registers it, and a call
   refuses it otherwise. To migrate, rename the field on the form, dataclass or serializer the
   Validator reads, and in what callers send. A Validator that wants the call's own request reads
-  it from its context's `call_context`. Unchanged: a `reflected` read of either name is filled
+  it from its context's `call_context`. A field named `request` or `view` that a typed
+  `input_data` provider fills is refused as well: rename it, and the provider's key with it.
+  Unchanged: a `reflected` read of either name is filled
   with the call's value, a field of a `many` spec's row may have either name, and a field named
   like any other seed the mount registers is the caller's.
 

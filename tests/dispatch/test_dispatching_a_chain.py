@@ -594,3 +594,48 @@ def test_a_check_declaring_arguments_is_handed_them_for_each_link() -> None:
     authorize(_create(Arguing(), []), chain, arguments={"pk": 3})
 
     assert handed == [(link, {"pk": 3}) for link in chain.chain]
+
+
+class Asking(PermissionCheck):
+    """Judges the call's ``request``, which is one object whichever link is asked about."""
+
+    def __init__(self) -> None:
+        self.handed: list[tuple[Any, Any]] = []
+
+    def has_permission(self, principal: Any, spec: Any, *, request: Any) -> bool:
+        self.handed.append((principal, request))
+        return request.user is principal
+
+
+@BOTH
+def test_a_check_reading_request_user_judges_the_same_person_for_every_link(
+    run: Callable[..., DispatchResult],
+) -> None:
+    chain = chain_of_three()
+    request = SimpleNamespace(user=chain.chain[0])
+    check = Asking()
+
+    with pytest.raises(PermissionCheckDenied) as refused:
+        run(_create(check, []), principal=chain, arguments={}, call_context={"request": request})
+
+    assert refused.value.principal is chain.chain[1]
+    assert check.handed == [(link, request) for link in chain.chain[:2]]
+    assert all(handed is request for _, handed in check.handed)
+
+
+@BOTH
+def test_a_selector_filtering_on_request_user_reads_the_one_the_transport_authenticated(
+    run: Callable[..., DispatchResult],
+) -> None:
+    chain = chain_of_three()
+    request, seen = SimpleNamespace(user=chain.chain[0]), []
+
+    def selector(*, user: Any, request: Any) -> Any:
+        seen.append((user, request, request.user))
+        return ROWS
+
+    spec = SelectorSpec(kind=SelectorKind.LIST, selector=selector, permissions=[Unrestricted()])
+
+    run(spec, principal=chain, arguments={}, call_context={"request": request})
+
+    assert seen == [(chain, request, chain.chain[0])]

@@ -46,6 +46,7 @@ class PrincipalResolvers:
     resolvers: tuple[tuple[str, Callable[[Any], Any]], ...] = ()
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "resolvers", tuple(self.resolvers))
         seen = {_USER}
         for kind, resolver in self.resolvers:
             if kind in seen:
@@ -69,8 +70,11 @@ class PrincipalResolvers:
         Raises:
             PrincipalUnavailable: the identifier names no one who may act.
                 That is the resolver raising it, returning ``None``, or raising
-                ``ObjectDoesNotExist``, ``ValueError`` or ``ValidationError``,
-                as a lookup by a missing or malformed key does; or the
+                ``ObjectDoesNotExist``, ``ValueError``, ``TypeError`` or
+                ``ValidationError``, as a lookup by a missing or malformed key
+                does, and then the cause is chained: a ``TypeError`` from a
+                resolver that takes the wrong parameters is read the same way,
+                so it shows only there; or the
                 principal it returned being deactivated, so a resolver that
                 forgets the rule does not let one through. Terminal: never a
                 retry, and never a fallback to another principal.
@@ -86,7 +90,7 @@ class PrincipalResolvers:
             )
         try:
             principal = resolver(identifier)
-        except (ObjectDoesNotExist, ValueError, ValidationError) as error:
+        except (ObjectDoesNotExist, ValueError, TypeError, ValidationError) as error:
             raise PrincipalUnavailable(
                 f"No {kind} principal with identifier {identifier!r}."
             ) from error
