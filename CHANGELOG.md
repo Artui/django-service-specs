@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   principals, the actor first and the human last, handed to `dispatch` or `adispatch` as
   `principal`. The deactivation rule is applied to every link, and the class-level and
   target-level checks are asked of each link in turn; the first refusal refuses the call. The
-  functions a transport runs ahead of dispatch answer the same, and `is_deactivated` is true of
-  a chain with a deactivated link. A permission check is handed one link, never the chain, so
+  functions a transport runs ahead of dispatch ask their checks of each link too, and refuse a
+  deactivated link wherever they refuse a deactivated principal. `is_deactivated` is true of a
+  chain with a deactivated link. A permission check is handed one link, never the chain, so
   no existing check changes; one naming `call_context` is handed a copy for each link, so
   what it keeps about one never answers for another.
 - **`user` is the whole `ActingFor` for everything but a permission check**: services,

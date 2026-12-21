@@ -391,6 +391,24 @@ def test_a_prelude_resolving_seeds_refuses_a_deactivated_link() -> None:
             ask()
 
 
+@pytest.mark.parametrize("ask", [_check_call, _resolve_target])
+def test_check_call_and_resolve_target_always_refuse_a_deactivated_link(ask: Any) -> None:
+    chain = ActingFor((person("triage", is_active=False), person("ada")))
+
+    with pytest.raises(PrincipalUnavailable):
+        ask(_row_service(Ledger(), []), chain)
+
+
+def test_authorize_with_no_seeds_leaves_a_deactivated_link_to_dispatch() -> None:
+    dormant = person("triage", is_active=False)
+    spec = _create(Ledger(), [])
+
+    for principal in (dormant, ActingFor((dormant, person("ada")))):
+        grant = authorize(spec, principal)
+        with pytest.raises(PrincipalUnavailable):
+            dispatch(spec, principal=principal, arguments={}, grant=grant)
+
+
 # --- what the rest of the call sees ---------------------------------------------------------------
 
 

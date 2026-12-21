@@ -530,9 +530,12 @@ dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
 **Every link has to be allowed.** `dispatch` and `adispatch` refuse the call as
 `PrincipalUnavailable` when any link is deactivated, then ask the class-level
 checks of each link in turn, and the target-level checks the same way once the
-row or the set is known. The first refusal refuses the call. So do the functions
-a transport runs ahead of dispatch: `authorize` and the two beside it,
-`check_call`, `resolve_target` and `authorize_without_arguments`. A spec that is
+row or the set is known. The first refusal refuses the call. The functions
+a transport runs ahead of dispatch ask their checks of each link too:
+`authorize` and the two beside it, `authorize_without_arguments`, `check_call`
+and `resolve_target`. The last two always refuse a deactivated link; the others
+do where they refuse a deactivated principal, handed `pool_seeds=` or a seeds
+carrier, and leave it to dispatch otherwise. A spec that is
 `Unrestricted` runs for a chain as for anyone.
 
 **A permission check never sees the chain.** It is asked about one link at a

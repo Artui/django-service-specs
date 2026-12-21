@@ -159,7 +159,7 @@ async def adispatch(
             ``target_checked`` grant with ``target`` and no ``seeds`` on a spec
             declaring ``context_arguments``, or ``seeds`` with ``principal_id``.
         PrincipalUnavailable: ``principal_id`` names no principal who may act,
-            or ``principal`` is deactivated.
+            or ``principal``, or a link of its chain, is deactivated.
         InvalidArguments, NotPermitted, ImproperlyConfigured: as ``dispatch``.
         ActionUnavailable, ServiceNotFound: as ``dispatch``, from its affordances.
     """
