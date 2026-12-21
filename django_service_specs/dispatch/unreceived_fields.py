@@ -22,12 +22,11 @@ def unreceived_fields(
     by no route, on a mount registering ``pool_seeds``. A top-level field
     named like a registered seed reaches the service through ``data`` alone,
     since the name in the pool is the seed's, so a service taking it by name
-    only never receives it. One named ``request`` or ``view`` is still
-    answered, although dispatch refuses such a spec.
-    So does one the spec's ``kwargs`` is annotated to fill, a namesake whose
-    keyword is the provider's
-    (test_a_field_a_kwargs_namesake_shadows_is_unreceived_by_name). A
-    ``many`` spec's rows reach the service as the list under
+    only never receives it. So does one the spec's ``kwargs`` is annotated to
+    fill, a namesake whose keyword is the provider's
+    (test_a_field_a_kwargs_namesake_shadows_is_unreceived_by_name). One named
+    ``request`` or ``view`` is still answered, though every call refuses the
+    spec. A ``many`` spec's rows reach the service as the list under
     ``many_argument``, or in ``data``, so its one field is that list. A
     service taking ``**kwargs`` is handed ``data`` with the rest, and so
     receives every field.

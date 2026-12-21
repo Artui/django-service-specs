@@ -34,8 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`resolve_acting_for(identifiers, *, principal_resolvers=DEFAULT_PRINCIPAL_RESOLVERS)`**
   makes a chain from the `(kind, id)` pairs a queue carried, resolving every link again. A link
   that is gone or deactivated raises `PrincipalUnavailable`, which is terminal; an entry that is
-  not a list or tuple of two is a `ValueError` naming its index, before any link is looked up. Pickling an
-  `ActingFor` is refused, as it is for a `Grant`.
+  not a list or tuple of two is a `ValueError` naming its index, before any link is looked up.
+  Pickling an `ActingFor` is refused, as it is for a `Grant`.
 - **`PrincipalResolvers`**, the immutable registry of resolvers by kind. `"user"` is built in
   and resolves through `resolve_principal`; a host adds its own kinds with `extend(agent=...)`,
   and `resolve(kind, identifier)` looks up one principal, reading a `TypeError` from the lookup
@@ -59,9 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Validator reads, and in what callers send. A Validator that wants the call's own request reads
   it from its context's `call_context`. A field named `request` or `view` that a typed
   `input_data` provider fills is refused as well: rename it, and the provider's key with it.
-  Unchanged: a `reflected` read of either name is filled
-  with the call's value, a field of a `many` spec's row may have either name, and a field named
-  like any other seed the mount registers is the caller's.
+  Unchanged: a `reflected` read of either name is filled with the call's value, a field of a
+  `many` spec's row may have either name, and a field named like any other seed the mount
+  registers is the caller's.
 
 ### Fixed
 

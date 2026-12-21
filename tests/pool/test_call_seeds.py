@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 from asgiref.sync import async_to_sync
@@ -617,6 +617,26 @@ class TestAnArgumentNamedEither:
                 call_context={"request": _Marker("request"), "view": _Marker("view")},
                 pool_seeds=DEFAULT_POOL_SEEDS.extend(**registered),
             )
+
+    @pytest.mark.parametrize("name", ["request", "view"])
+    @_ENTRIES
+    def test_a_validator_field_named_either_is_refused_though_the_server_fills_it(
+        self, entry: Callable[..., Any], name: str
+    ) -> None:
+        filled = TypedDict("filled", {name: str})
+
+        def provide() -> Any:
+            return {name: "server"}
+
+        provide.__annotations__["return"] = filled
+        spec = ServiceSpec(
+            service=lambda *, data: data,
+            permissions=OPEN,
+            validator=_Fielded(name),
+            input_data=provide,
+        )
+        with pytest.raises(ImproperlyConfigured, match=_field_refusal(name)):
+            entry(spec, principal=make_user("ada"), arguments={})
 
     @pytest.mark.parametrize("name", ["request", "view"])
     @_ENTRIES
