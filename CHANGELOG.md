@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`ActingFor(chain)`, a principal acting for another.** A frozen chain of two or more
+  principals, the actor first and the human last, handed to `dispatch` or `adispatch` as
+  `principal`. The deactivation rule is applied to every link, and the class-level and
+  target-level checks are asked of each link in turn; the first refusal refuses the call. The
+  functions a transport runs ahead of dispatch ask their checks of each link too, and refuse a
+  deactivated link wherever they refuse a deactivated principal. `is_deactivated` is true of a
+  chain with a deactivated link. A permission check is handed one link, never the chain, so
+  no existing check changes; one naming `call_context` is handed a copy for each link, so
+  what it keeps about one never answers for another.
+- **`user` is the whole `ActingFor` for everything but a permission check**: services,
+  selectors, providers, preconditions, affordance conditions and seed resolvers, and `principal` on the
+  Validator's and the presenter's contexts. The host picks the link it means. Code not written
+  for a chain fails on it rather than answering with rows only one link may see.
+- **A `Grant` minted for one link does not cover the chain**, and one minted for the
+  `ActingFor` does. A transport mints that one only after checking every link.
+- **`resolve_acting_for(identifiers, *, principal_resolvers=DEFAULT_PRINCIPAL_RESOLVERS)`**
+  makes a chain from the `(kind, id)` pairs a queue carried, resolving every link again. A link
+  that is gone or deactivated raises `PrincipalUnavailable`, which is terminal. Pickling an
+  `ActingFor` is refused, as it is for a `Grant`.
+- **`PrincipalResolvers`**, the immutable registry of resolvers by kind. `"user"` is built in
+  and resolves through `resolve_principal`; a host adds its own kinds with `extend(agent=...)`,
+  and `resolve(kind, identifier)` looks up one principal.
 - **`check_call(..., rows_pending=True)` checks a `many` call before its rows are known.** The
   list is left out of the check, so a spec with `many_min_length` is not refused for having no
   rows yet. The grant and the seeds are the spec's own, so `dispatch` takes both once the rows

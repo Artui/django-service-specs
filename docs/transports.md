@@ -48,6 +48,11 @@ behaviour.
   [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
   of an optional read or filter whose sent value its answer may replace and
   that it does not take by name.
+- **A principal acting for another.** A chain reaches every transport through
+  `dispatch`, which checks each link. A transport that authorizes first with
+  checks of its own asks them of each link too, before it mints a grant for the
+  [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+  ([acting for someone](dispatching.md#acting-for-someone)).
 - **A step that can stop a call.** A spec's preconditions run in whichever process
   dispatches the call, so a transport that queues one runs them in its worker, after
   the call is accepted. [Stopping a call](dispatching.md#stopping-a-call) says what

@@ -21,6 +21,12 @@ class Grant:
     **Bound to one spec and one principal**, by identity: a grant carried to
     another operation or another user covers nothing, and dispatch refuses it.
 
+    **For an** [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+    the principal is the chain itself. A grant for one of its links does not
+    cover it, and one for it covers none of its links. So a transport mints a
+    grant for a chain only after it has checked every link: the grant says that
+    each may run the spec, and dispatch does not ask again.
+
     ``target_checked`` says the target-level checks ran too -
     ``has_object_permission`` on a row, ``has_scope_permission`` on a set or
     on nothing - which a transport can only claim once it has resolved the

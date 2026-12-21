@@ -9,6 +9,7 @@ from typing import Any, ClassVar, Final
 
 from django.core.exceptions import ImproperlyConfigured
 
+from django_service_specs.authorization.acting_for import ActingFor
 from django_service_specs.authorization.is_deactivated import is_deactivated
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
@@ -42,6 +43,15 @@ def offered_to_checks(
     """What a check may opt into by name besides ``arguments``: the call's context and its seeds."""
     context = {} if call_context is None else call_context
     return {**call_entries(context), **(seeds or {}), "call_context": context}
+
+
+def each_link(principal: Any, offered: dict[str, Any]) -> Iterator[tuple[Any, dict[str, Any]]]:
+    """Whom a check is asked about, with what it is offered: a chain's links share no context."""
+    if not isinstance(principal, ActingFor):
+        yield principal, offered
+        return
+    for link in principal.chain:
+        yield link, {**offered, "call_context": dict(offered["call_context"])}
 
 
 # The three questions a check is asked, each with how many parameters the call
@@ -133,7 +143,7 @@ class _Combinator(PermissionCheck):
 
 
 def refuse_deactivated(principal: Any) -> None:
-    """Raise ``PrincipalUnavailable`` for a deactivated ``principal``, first of all."""
+    """Raise ``PrincipalUnavailable`` for a ``principal`` deactivated, or with a link that is."""
     if is_deactivated(principal):
         raise PrincipalUnavailable()
 
