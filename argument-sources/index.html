@@ -1008,10 +1008,27 @@ that gives one name two homes is refused at registration with
 the server fills, and a context argument named like one.</p>
 <p><strong>P2. Reserved names are never caller names.</strong> Dispatcher seeds, the call's
 own names (<code>request</code>, <code>view</code>, <code>action</code>, <code>transport</code>) and a mount's own options
-are refused as parameters, context arguments and fields. A spec refuses the
-first two kinds when it is built: a <code>ContextArguments</code> naming <code>transport</code> is
-refused as one naming <code>action</code> is. <code>check_sources(reserved=...)</code> refuses the
-third, which only the mount knows.</p>
+are not a caller's to send, and each is refused where it is known:</p>
+<ul>
+<li>The spec refuses the names every mount shares. When it is built it refuses a
+  context argument named like any of them, <code>action</code> and <code>transport</code> included,
+  and a service spec's read or shape named like one of the dispatcher's own
+  seeds, <code>request</code> or <code>view</code>. A Validator's top-level field of such a name is
+  refused when the spec's parameters are assembled, since a Validator may need
+  the app registry: by <code>check_sources</code> and <code>check_seeds</code> where a mount
+  registers the spec, and otherwise at a call.</li>
+<li><code>check_sources(reserved=...)</code> refuses a parameter or a field named like one of
+  the mount's own options, which only the mount knows. A read or a field named
+  <code>action</code> or <code>transport</code> is refused only where a mount passes the name there.</li>
+</ul>
+<p>A field named like a seed only the mount registers stays the caller's, as
+<a href="../dispatching/#pool-seeds">a registered seed</a> says.
+A <code>reflected</code> read named <code>request</code> or <code>view</code> is accepted, since it is the
+server's and not the caller's: the call's value fills it, and
+<a class="autorefs autorefs-internal" title="server_owned_keys" href="../reference/#django_service_specs.specs.server_owned_keys.server_owned_keys"><code>server_owned_keys</code></a>
+names it. <code>check_sources(reserved=...)</code> reads every parameter, that one
+included, so leave the call's own names out of <code>reserved</code>. A field of a <code>many</code>
+spec's row may have either name, since it is no top-level argument.</p>
 <p><strong>P3. The server outranks the caller, silently.</strong> A server-owned value
 replaces a caller's value of the same name, and the caller is not told, since
 the value is not theirs to send. <code>merge_sources</code> drops the caller's value of

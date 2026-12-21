@@ -1009,6 +1009,23 @@ behaviour.</p>
   <a class="autorefs autorefs-internal" title="UntypedProviderOverwriteWarning" href="../reference/#django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning"><code>UntypedProviderOverwriteWarning</code></a>
   of an optional read or filter whose sent value its answer may replace and
   that it does not take by name.</li>
+<li><strong>A principal acting for another.</strong> <code>dispatch</code> checks each link of a chain
+  it is handed, and a transport that dispatches <code>request.user</code> hands it none. A
+  transport that authorizes first with
+  checks of its own asks them of each link too, before it mints a grant for the
+  <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="../reference/#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+  (<a href="../dispatching/#acting-for-someone">acting for someone</a>). A transport that
+  carries a chain must not carry a <code>request</code> whose user is one link, unless its
+  checks and callables read <code>principal</code> or <code>user</code>: a check judging <code>request.user</code>
+  judges that person for every link. It asks its checks with a fresh
+  <code>call_context</code> dict for each link, or keys the answers it keeps by principal,
+  since the copies dispatch makes per link start from what the dict already holds,
+  and an answer cached there earlier answers for every link.</li>
 <li><strong>A step that can stop a call.</strong> A spec's preconditions run in whichever process
   dispatches the call, so a transport that queues one runs them in its worker, after
   the call is accepted. <a href="../dispatching/#stopping-a-call">Stopping a call</a> says what

@@ -2981,6 +2981,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.acting_for.ActingFor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ActingFor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.dispatch.grant.Grant" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3118,6 +3129,67 @@
     <span class="md-ellipsis">
       
         resolve_principal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PrincipalResolvers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PrincipalResolvers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.extend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        extend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.DEFAULT_PRINCIPAL_RESOLVERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_PRINCIPAL_RESOLVERS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_acting_for
       
     </span>
   </a>
@@ -7280,6 +7352,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.acting_for.ActingFor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ActingFor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.dispatch.grant.Grant" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7417,6 +7500,67 @@
     <span class="md-ellipsis">
       
         resolve_principal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PrincipalResolvers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PrincipalResolvers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.extend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        extend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.principal_resolvers.DEFAULT_PRINCIPAL_RESOLVERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_PRINCIPAL_RESOLVERS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_acting_for
       
     </span>
   </a>
@@ -10165,9 +10309,12 @@ read's name.</p>
 <p>Assembled on every call rather than at construction, because a
 Validator reading a model-backed declaration may need the app registry,
 and specs are commonly built at import time. A name two sources declare
-is refused here, as is one dispatch seeds itself; the three that need no
-Validator, the target's reads, the spec's and its shapes, were refused
-at construction already.</p>
+is refused here, as are one dispatch seeds itself and a top-level
+Validator field named <code>request</code> or <code>view</code>, the call's own; the three
+that need no Validator, the target's reads, the spec's and its shapes,
+were refused at construction already. So a mount asking for these where
+it registers the spec, as <code>check_seeds</code> and <code>check_sources</code> do,
+refuses there what a call would.</p>
 <p><code>call_context</code> is the call's dict when a call asks, and <code>None</code>
 when a reader outside one does, unless a transport describing the spec
 hands a stamped dict with no call under way; it is handed on to a
@@ -16985,6 +17132,19 @@ to the permission check, which decides whether anonymous may act. It is
 the rule <code>resolve_principal</code> applies and <code>is_deactivated</code> exports for
 a transport's own entry points, so a principal is refused alike whichever
 way it reached dispatch.</p>
+<p><code>principal</code> may be an
+<a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, a
+chain of principals acting one for another. The deactivation rule is then
+applied to every link, and steps two and four ask their checks of each link
+in turn, the actor first; the first refusal refuses the call. A check is
+handed one link, never the chain, with a copy of <code>call_context</code> for that
+link. Everything else the call runs is handed the chain as <code>user</code>, and
+picks the link it means.</p>
 <p>Then the same seven steps for both kinds of spec, and for <code>adispatch</code>:</p>
 <ol>
 <li><a class="autorefs autorefs-internal" title="check_arguments" href="#django_service_specs.parameters.check_arguments.check_arguments"><code>check_arguments</code></a>
@@ -17229,7 +17389,8 @@ transport that hands the object to a template never pays for rendering it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>a deactivated principal, before step one.</p>
+                <p>a deactivated principal, or a chain with a
+deactivated link, before step one.</p>
               </div>
             </td>
           </tr>
@@ -17398,6 +17559,17 @@ object it was minted for. A deactivated row is refused there, with its
 identifier in the message; a deactivated <code>principal</code> is refused by
 <code>dispatch</code>'s own check, which reads the same rule, so the two cannot
 disagree about who may act.</p>
+<p><code>principal</code> may be an
+<a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, as in
+<code>dispatch</code>. <code>principal_id</code> names one user and never a chain: a worker
+resolves the pairs it carried with
+<a class="autorefs autorefs-internal" title="resolve_acting_for" href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for"><code>resolve_acting_for</code></a>,
+in a hop of its own, and passes the result as <code>principal</code>.</p>
 <p><code>progress</code> reaches the run as it does under <code>dispatch</code>, including an
 <code>async def</code> one awaited on the loop, so a reporter must be safe to call
 from either: the executor thread for a sync run, and an event loop for an
@@ -17465,7 +17637,7 @@ declaring <code>context_arguments</code>, or <code>seeds</code> with <code>princ
             <td>
               <div class="doc-md-description">
                 <p><code>principal_id</code> names no principal who may act,
-or <code>principal</code> is deactivated.</p>
+or <code>principal</code>, or a link of its chain, is deactivated.</p>
               </div>
             </td>
           </tr>
@@ -18736,7 +18908,8 @@ read as the spec it compiles to.</p>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">pool_seeds</span><span class="p">:</span> <span class="n">PoolSeeds</span> <span class="o">=</span> <span class="n">DEFAULT_POOL_SEEDS</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">unknown_arguments</span><span class="p">:</span> <span class="n">UnknownArguments</span> <span class="o">=</span> <span class="n">UnknownArguments</span><span class="o">.</span><span class="n">REJECT</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">call_context</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CheckedCall</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">rows_pending</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CheckedCall</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -18757,8 +18930,9 @@ drift apart:</p>
 <li>A parameter a registered seed in <code>pool_seeds</code> is named like, or
    one named <code>request</code> or <code>view</code> on any mount, is answered as
    dispatch answers it: a <code>reflected</code> read leaves the argument set, a
-   top-level Validator field stays in it, and anything else is refused
-   as <code>ImproperlyConfigured</code>.</li>
+   top-level Validator field named like a registered seed stays in it, and
+   anything else, a field named <code>request</code> or <code>view</code> included, is
+   refused as <code>ImproperlyConfigured</code>.</li>
 <li><a class="autorefs autorefs-internal" title="check_arguments" href="#django_service_specs.parameters.check_arguments.check_arguments"><code>check_arguments</code></a>
    under <code>unknown_arguments</code>, relaxed exactly as dispatch relaxes it: a
    parameter a provider fills or may fill - a typed provider's filled and
@@ -18807,6 +18981,21 @@ A transport that calls this before charging a rate limit reads it to tell
 a refused row, which was refused after the class-level check passed, so the
 call is admitted and only its rows are wrong, from a refused call, which
 was not admitted. The checks are not asked again to find out.</p>
+<p><code>rows_pending=True</code> <strong>checks a</strong> <code>many</code> <strong>call before its rows are
+known</strong>, for a transport that needs the grant and the scope to find or read
+them, such as a page of forms with one scope for all its rows. Everything
+above runs on the spec itself except its rows: <code>many_argument</code> is left
+out of the check, so neither its presence nor its
+<code>many_min_length</code> is asked for, and the arguments returned hold no rows.
+The grant and <code>.seeds</code> are the spec's own, so <code>dispatch</code> takes both
+with the rows added, and <code>build</code> and the class-level check are asked once
+for the two
+(test_a_call_is_checked_before_its_rows_and_its_seeds_dispatch_it). The
+list, its bounds and each row are <code>dispatch</code>'s to refuse
+(test_the_row_minimum_is_dispatch_s_after_a_check_with_no_rows). A list
+sent all the same is an argument nobody declares, answered as
+<code>unknown_arguments</code> says
+(test_rows_sent_while_they_are_pending_are_an_argument_nobody_declares).</p>
 <p>It is the complement of
 <a class="autorefs autorefs-internal" title="bind_arguments" href="#django_service_specs.dispatch.bind_arguments.bind_arguments"><code>bind_arguments</code></a>:
 this authorizes and does not validate, and <code>bind_arguments</code> validates
@@ -18880,6 +19069,16 @@ permissions.</p>
               <div class="doc-md-description">
                 <p><code>build</code> found no row: what <code>dispatch</code> answers as
 <code>kind="not_found"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>rows_pending=True</code> for a spec that is not <code>many</code>.</p>
               </div>
             </td>
           </tr>
@@ -19167,7 +19366,8 @@ Validator field is in neither of <code>seed_named_parameters</code>' sets, and a
 service beside a Validator is left to dispatch
 (test_a_validator_field_is_the_caller_s_and_fills_the_service_s_keyword).
 Assembling <code>spec.parameters()</code> still refuses a seat dispatch seeds
-itself, a name two sources declare and a field a typed <code>kwargs</code> fills.
+itself, a Validator field named <code>request</code> or <code>view</code>, a name two
+sources declare and a field a typed <code>kwargs</code> fills.
 So a field declared only to one transport with such a shape is not refused
 here, and raises at the first ask under that stamp, a schema's as well as
 dispatch's
@@ -19239,8 +19439,10 @@ hands every callable from the call's context. Of those names:</p>
   <code>request</code> or <code>view</code> is refused when the spec is built, so of those
   two names only a selector spec's own read or shape, or a <code>many</code>
   spec's list, ever reaches this set;</li>
-<li>a top-level Validator field is the caller's, validated into <code>data</code>,
-  and in neither set.</li>
+<li>a top-level Validator field named like a registered seed is the
+  caller's, validated into <code>data</code>, and in neither set. One named
+  <code>request</code> or <code>view</code> is refused as the parameters are assembled, so
+  this raises <code>ImproperlyConfigured</code> for it.</li>
 </ul>
 <p>The same reader dispatch answers by
 (test_it_is_the_answer_dispatch_gives), so the two cannot drift.
@@ -19349,13 +19551,13 @@ it compiles to.</p>
 through <code>**kwargs</code>.</p>
 <p>A value a caller sends for one is validated and then reaches the service
 by no route, on a mount registering <code>pool_seeds</code>. A top-level field
-named like a registered seed or the call's <code>request</code> or <code>view</code>
-reaches the service through <code>data</code> alone, since the name in the pool
-is the seed's, so a service taking it by name only never receives it.
-So does one the spec's <code>kwargs</code> is annotated to fill, a namesake whose
-keyword is the provider's
-(test_a_field_a_kwargs_namesake_shadows_is_unreceived_by_name). A
-<code>many</code> spec's rows reach the service as the list under
+named like a registered seed reaches the service through <code>data</code> alone,
+since the name in the pool is the seed's, so a service taking it by name
+only never receives it. So does one the spec's <code>kwargs</code> is annotated to
+fill, a namesake whose keyword is the provider's
+(test_a_field_a_kwargs_namesake_shadows_is_unreceived_by_name). One named
+<code>request</code> or <code>view</code> is still answered, though every call refuses the
+spec. A <code>many</code> spec's rows reach the service as the list under
 <code>many_argument</code>, or in <code>data</code>, so its one field is that list. A
 service taking <code>**kwargs</code> is handed <code>data</code> with the rest, and so
 receives every field.</p>
@@ -20596,6 +20798,24 @@ opt-in, so a DRF-style <code>has_permission(self, request, spec)</code> under a
 transport registering a <code>request</code> seed is asked as before. A seed named
 <code>arguments</code> is never handed this way: <code>arguments</code> is always the
 call's arguments.</p>
+<p><strong>A principal acting for another</strong> is an
+<a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, and
+no method is ever handed one: each question is asked once per link, with
+that link as <code>principal</code>. What a method opts into is the call's, not the
+link's: a seed is resolved once, for the whole chain, so a check reads who
+it is judging off <code>principal</code> and never off a seed, nor off <code>request</code>,
+<code>view</code> or anything else the transport put in <code>call_context</code>:
+<code>request.user</code> is whom the transport authenticated, not the link asked.
+<code>call_context</code> is a copy for each link and each question, so an answer a
+check keeps there about one link is never read as another's
+(test_what_a_check_keeps_about_one_link_never_answers_for_another); but
+each copy starts from what the context holds already, so an answer kept
+there earlier answers for every link.</p>
 <p><code>message</code> is what
 <a class="autorefs autorefs-internal" title="NotPermitted" href="#django_service_specs.authorization.not_permitted.NotPermitted"><code>NotPermitted</code></a>
 says when this check refuses; <code>None</code> keeps the generic wording.</p>
@@ -20988,6 +21208,148 @@ the generic wording.</p>
 
 
 
+<h2 id="django_service_specs.authorization.acting_for.ActingFor" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">ActingFor</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#django_service_specs.authorization.acting_for.ActingFor" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A principal acting for another: a chain of two or more, the actor first.</p>
+<p>Support staff acting for a customer, an API client on a user's behalf, an
+agent for a person: the first link acts, the last is whom the call is for,
+and any it was handed on through stand between them.</p>
+<p>Handed to <code>dispatch</code> or <code>adispatch</code> as <code>principal</code>, it lets a call run
+only where every link may run it. The deactivation rule is applied to every
+link, then the class-level checks are asked of each link in turn, and the
+target-level checks too; the first refusal refuses the call:</p>
+<div class="language-text highlight"><pre><span></span><code>dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
+</code></pre></div>
+<p>That is delegation: the call may do only what every link may. It is not
+logging in as someone, where the principal is that user alone.</p>
+<p><strong>A permission check never sees one.</strong> It is asked about one link at a time,
+so a check that reads <code>principal</code> needs no change to judge one principal
+acting for another. A check that reads <code>request.user</code>, or any identity
+the transport put in <code>call_context</code>, judges that one person for every
+link.</p>
+<p><strong>Everything else sees the whole chain.</strong> <code>user</code> in the pool of a service,
+a selector, a provider, a precondition, an affordance condition and a seed's
+resolver, what a spec's <code>context_arguments</code> hand <code>build</code>, and the
+<code>principal</code> of the Validator's and the presenter's contexts, are this
+value, and the host picks the link it means: <code>user.chain[-1]</code> is whom the
+call is for. Code that reads <code>user</code> and expects a user fails on it, rather
+than answering with the rows only one link may see; a selector filtering on
+<code>request.user</code> does not read it, and answers for the transport's person.</p>
+<p>The links are principals of any type, compared by nothing here. The kernel
+puts no cap on how many there are: that limit is for whoever
+builds the chain.</p>
+<p><strong>Not serializable</strong>, as a <code>Grant</code> is not: pickling one raises
+<code>TypeError</code>. A queue carries <code>(kind, id)</code> pairs and the worker resolves
+every link again with
+<a class="autorefs autorefs-internal" title="resolve_acting_for" href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for"><code>resolve_acting_for</code></a>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.authorization.acting_for.ActingFor.chain">chain</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="typing.Any">Any</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The links, as a tuple; a list is copied into one.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>chain</code> is neither a tuple nor a list, or a link is
+<code>None</code> or itself an <code>ActingFor</code>: whoever the inner chain names
+belongs in this one, link by link.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>chain</code> has fewer than two links. A principal acting for
+nobody is handed to dispatch as itself.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h2 id="django_service_specs.dispatch.grant.Grant" class="doc doc-heading">
             <span class="doc doc-object-name doc-class-name">Grant</span>
 
@@ -21010,6 +21372,16 @@ permission classes - passes a grant instead, rather than skipping the check
 by omission, and pays one class-level evaluation per call instead of two.</p>
 <p><strong>Bound to one spec and one principal</strong>, by identity: a grant carried to
 another operation or another user covers nothing, and dispatch refuses it.</p>
+<p><strong>For an</strong> <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+the principal is the chain itself. A grant for one of its links does not
+cover it, and one for it covers none of its links. So a transport mints a
+grant for a chain only after it has checked every link: the grant says that
+each may run the spec, and dispatch does not ask again.</p>
 <p><code>target_checked</code> says the target-level checks ran too -
 <code>has_object_permission</code> on a row, <code>has_scope_permission</code> on a set or
 on nothing - which a transport can only claim once it has resolved the
@@ -21148,7 +21520,10 @@ answered, so a call admitted and then run asks it once
 answer added. Dispatch refuses a carrier whose values are not the call's
 own as <code>NotPermitted</code>, since its context is another scope's
 (test_a_carrier_for_other_context_arguments_is_refused). Both are left
-empty for any other spec.</p>
+empty for any other spec. A <code>many</code> spec's rows are not part of the
+binding, so a carrier from <code>check_call(rows_pending=True)</code> covers the call
+that then brings them
+(test_a_call_is_checked_before_its_rows_and_its_seeds_dispatch_it).</p>
 <p><strong>Not serializable</strong>, as a grant is not: pickling one raises <code>TypeError</code>.</p>
 
 
@@ -21338,6 +21713,14 @@ a <code>NotPermitted</code> naming the check and the spec, with that check's own
 one when it declares none.
 An answer still to be awaited - a coroutine from a check that is not
 sync - raises <code>ImproperlyConfigured</code> rather than being read as a pass.</p>
+<p>For an <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+every check's <code>has_permission</code> must pass for every link, asked one link at a
+time from the first, each with a copy of <code>call_context</code> of its own.</p>
 <p><code>arguments</code> is handed to each check's method that declares a keyword
 of that name, and to no other, so a check that declares none is asked
 without it. Dispatch passes the call's
@@ -21486,6 +21869,14 @@ checked as the spec it compiles to.</p>
 transport that already ran the target-level checks has claimed them.
 Dispatch honours it, as there, only for a service spec's target handed
 in as <code>target=</code>, so never on the list a selector spec reads.</p>
+<p>For an <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+every check's <code>has_scope_permission</code> must pass for every link, asked one link at a
+time from the first, each with a copy of <code>call_context</code> of its own.</p>
 <p><code>arguments</code> is handed to each check's method that declares a keyword
 of that name, and to no other, so a check that declares none is asked
 without it. Dispatch passes the call's
@@ -21786,6 +22177,14 @@ configuration error: <a class="autorefs autorefs-internal" title="authorize" hre
 already refused an undeclared spec before any target could be resolved, so
 this function is never reached with one - iterating an empty tuple in its
 place is simpler than asserting an invariant this module cannot enforce.</p>
+<p>For an <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+every check's <code>has_object_permission</code> must pass for every link, asked one link at a
+time from the first, each with a copy of <code>call_context</code> of its own.</p>
 <p><code>arguments</code> is handed to each check's method that declares a keyword
 of that name, and to no other, so a check that declares none is asked
 without it. Dispatch passes the call's
@@ -21893,6 +22292,325 @@ principal has no principal, not an anonymous one.</p>
 
 </div>
 
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.authorization.principal_resolvers.PrincipalResolvers" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">PrincipalResolvers</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>How each kind of principal is looked up from the identifier a queue carries.</p>
+<p>A chain crosses a queue as <code>(kind, id)</code> pairs, and a worker needs to know
+what each kind names. <code>"user"</code> is built in and always resolves through
+<a class="autorefs autorefs-internal" title="resolve_principal" href="#django_service_specs.authorization.resolve_principal.resolve_principal"><code>resolve_principal</code></a>;
+a host registers every other kind it has:</p>
+<div class="language-text highlight"><pre><span></span><code>resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(client=client_by_name)
+resolve_acting_for([("client", "billing"), ("user", 7)], principal_resolvers=resolvers)
+</code></pre></div>
+<p>A resolver is a sync callable taking the identifier by position and
+returning the principal, or raising <code>PrincipalUnavailable</code> for one that
+may no longer act, whatever that means for its kind.</p>
+<p>Immutable, as <a class="autorefs autorefs-internal" title="PoolSeeds
+
+
+  
+      dataclass
+  " href="#django_service_specs.pool.pool_seeds.PoolSeeds"><code>PoolSeeds</code></a>
+is: <code>extend</code> returns a new registry, and one is passed per call rather
+than installed process-wide.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolvers">resolvers</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tuple">tuple</span>[<span title="str">str</span>, <span title="collections.abc.Callable">Callable</span>[[<span title="typing.Any">Any</span>], <span title="typing.Any">Any</span>]], ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The registrations, <code>(kind, resolver)</code>, without <code>"user"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a kind is <code>"user"</code>, or is registered twice.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="django.core.exceptions.ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a resolver is not callable, or is async.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="django_service_specs.authorization.principal_resolvers.PrincipalResolvers.extend" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">extend</span>
+
+
+<a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.extend" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">extend</span><span class="p">(</span><span class="o">**</span><span class="n">resolvers</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">PrincipalResolvers</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A new registry with <code>resolvers</code> added, one per kind.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resolve</span>
+
+
+<a href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">resolve</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The principal of <code>kind</code> that <code>identifier</code> names, looked up now.</p>
+<p>For a principal acting for nobody, which is dispatched as itself;
+<code>resolve_acting_for</code> calls it for each link of a chain.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PrincipalUnavailable (django_service_specs.authorization.principal_unavailable.PrincipalUnavailable)" href="#django_service_specs.authorization.principal_unavailable.PrincipalUnavailable">PrincipalUnavailable</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the identifier names no one who may act.
+That is the resolver raising it, returning <code>None</code>, or raising
+<code>ObjectDoesNotExist</code>, <code>ValueError</code>, <code>TypeError</code> or
+<code>ValidationError</code>, as a lookup by a missing or malformed key
+does, and then the cause is chained: a <code>TypeError</code> from a
+resolver that takes the wrong parameters is read the same way,
+so it shows only there; or the
+principal it returned being deactivated, so a resolver that
+forgets the rule does not let one through. Terminal: never a
+retry, and never a fallback to another principal.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="django.core.exceptions.ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>no resolver is registered for <code>kind</code>, or it
+answered with an awaitable. The registry is at fault rather
+than the principal, and the call is refused all the same.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="django_service_specs.authorization.principal_resolvers.DEFAULT_PRINCIPAL_RESOLVERS" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">DEFAULT_PRINCIPAL_RESOLVERS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#django_service_specs.authorization.principal_resolvers.DEFAULT_PRINCIPAL_RESOLVERS" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_PRINCIPAL_RESOLVERS</span><span class="p">:</span> <span class="n">Final</span> <span class="o">=</span> <span class="n">PrincipalResolvers</span><span class="p">()</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The registry that knows <code>"user"</code> alone, for a host to <code>extend</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="django_service_specs.authorization.resolve_acting_for.resolve_acting_for" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resolve_acting_for</span>
+
+
+<a href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">resolve_acting_for</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">identifiers</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">principal_resolvers</span><span class="p">:</span> <span class="n">PrincipalResolvers</span> <span class="o">=</span> <span class="n">DEFAULT_PRINCIPAL_RESOLVERS</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ActingFor</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The chain <code>identifiers</code> name, every link looked up again, in their order.</p>
+<p>What a worker calls with the <code>(kind, id)</code> pairs its payload carried, the
+actor first and whom the call is for last. The pairs may come back from JSON as
+lists. A task runs later than it was queued, so nothing about a link is
+trusted from then: each is resolved by its kind through
+<a class="autorefs autorefs-internal" title="resolve" href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve"><code>PrincipalResolvers.resolve</code></a>,
+and the <code>ActingFor</code> is dispatched like any other, checks and all.</p>
+<p>Whoever queues the call writes the pairs, as it writes a user's key for
+<code>principal_id</code>: only the host knows which kind a principal acts as, where
+its API clients or agents are user rows too.</p>
+<p><strong>One link that cannot act refuses the chain.</strong> Its
+<code>PrincipalUnavailable</code> is terminal: the call never runs for the links that
+remain, and is not retried.</p>
+<p>Resolving queries, so an async caller hops once with <code>sync_to_async</code> and
+hands <code>adispatch</code> the result as <code>principal=</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PrincipalUnavailable (django_service_specs.authorization.principal_unavailable.PrincipalUnavailable)" href="#django_service_specs.authorization.principal_unavailable.PrincipalUnavailable">PrincipalUnavailable</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a link names no one who may act.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>no resolver is registered for a link's kind.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>fewer than two pairs, or an entry that is not a list or
+tuple of two, which names its index and is refused before any link
+is looked up.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
 <div class="doc doc-object doc-function">
 
 
@@ -21926,6 +22644,15 @@ django-spec-html's entry points do with <code>request.user</code> before the
 request is read.
 It imports nothing that imports dispatch, so each reader can read it
 without a cycle.</p>
+<p><strong>An</strong> <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
+<strong>is deactivated when any of its links is</strong>, first, last or between, so a
+reader that asks this about a chain refuses it as it would the link
+(test_a_chain_is_deactivated_when_any_link_is).</p>
 <p>Both attributes are read with <code>getattr</code> rather than assumed, because a
 principal is whatever a transport hands over:</p>
 <ul>
@@ -22100,6 +22827,16 @@ caller to act on and treat the other two as final. The kernel always sets
 it; <code>None</code> is a denial built by hand without one, which a transport
 treats as the stricter case. A check that raises <code>NotPermitted</code> itself is
 not this class and carries no stage.</p>
+<p><code>principal</code> is whom the check was asked about: the call's principal, or,
+for an <a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>,
+the one link refused, so a transport can say whose permission is missing. A
+denial built by hand without one carries <code>None</code>. A check that raises its
+own denial names no link: only the denials the kernel raises do.</p>
 
 
 
@@ -23340,13 +24077,16 @@ for the transports that read it. Dispatch refuses a spec parameter of either
 name on every mount all the same (test_a_parameter_named_either_is_refused),
 and a <code>kwargs</code> provider's or an <code>extra_kwargs</code> key of either name
 (test_a_provider_returning_request_is_refused,
-test_an_overlay_key_named_either_is_refused). Two are not refused. A read
-reflected off a selector's signature is filled with the call's value, as one
-named like a registered seed is filled with the seed's
-(test_a_reflected_read_named_either_is_the_call_s). A top-level Validator
-field of either name is the caller's: it validates into <code>data</code> and never
-reaches the service under the name, as a field named like a registered seed
-(test_a_validator_field_named_request_takes_the_seat). A value of either name
+test_an_overlay_key_named_either_is_refused). A top-level Validator field of
+either name is refused when the spec's parameters are assembled, so where a
+transport registers the spec and at a call alike, whether or not the mount
+registers a seed of the name (test_a_validator_field_named_either_is_refused);
+a <code>many</code> spec's row is no top level, so its field may have either name
+(test_a_many_row_s_field_named_either_stays_in_its_row). One is not refused: a
+read reflected off a selector's signature is filled with the call's value, as
+one named like a registered seed is filled with the seed's
+(test_a_reflected_read_named_either_is_the_call_s,
+test_a_reflected_read_named_either_is_accepted). A value of either name
 that a Validator returns without declaring it, or binds for the call, is
 refused, as a provider's is, since it would outrank the context's
 (test_a_validator_returning_either_is_refused,
