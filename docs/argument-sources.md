@@ -26,10 +26,27 @@ the server fills, and a context argument named like one.
 
 **P2. Reserved names are never caller names.** Dispatcher seeds, the call's
 own names (`request`, `view`, `action`, `transport`) and a mount's own options
-are refused as parameters, context arguments and fields. A spec refuses the
-first two kinds when it is built: a `ContextArguments` naming `transport` is
-refused as one naming `action` is. `check_sources(reserved=...)` refuses the
-third, which only the mount knows.
+are not a caller's to send, and each is refused where it is known:
+
+- The spec refuses the names every mount shares. When it is built it refuses a
+  context argument named like any of them, `action` and `transport` included,
+  and a service spec's read or shape named like one of the dispatcher's own
+  seeds, `request` or `view`. A Validator's top-level field of such a name is
+  refused when the spec's parameters are assembled, since a Validator may need
+  the app registry: by `check_sources` and `check_seeds` where a mount
+  registers the spec, and otherwise at a call.
+- `check_sources(reserved=...)` refuses a parameter or a field named like one of
+  the mount's own options, which only the mount knows. A read or a field named
+  `action` or `transport` is refused only where a mount passes the name there.
+
+A field named like a seed only the mount registers stays the caller's, as
+[a registered seed](dispatching.md#pool-seeds) says.
+A `reflected` read named `request` or `view` is accepted, since it is the
+server's and not the caller's: the call's value fills it, and
+[`server_owned_keys`][django_service_specs.specs.server_owned_keys.server_owned_keys]
+names it. `check_sources(reserved=...)` reads every parameter, that one
+included, so leave the call's own names out of `reserved`. A field of a `many`
+spec's row may have either name, since it is no top-level argument.
 
 **P3. The server outranks the caller, silently.** A server-owned value
 replaces a caller's value of the same name, and the caller is not told, since

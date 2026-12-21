@@ -112,8 +112,10 @@ class TestACheckSDenialIsMarked:
         assert denied.message == "Not this scope."
         assert denied.stage == "scope"
 
-    def test_a_denial_built_by_hand_without_a_stage_carries_none(self) -> None:
-        assert PermissionCheckDenied(check=_Denies(), spec=None).stage is None
+    def test_a_denial_built_by_hand_without_a_stage_or_a_principal_carries_none(self) -> None:
+        denied = PermissionCheckDenied(check=_Denies(), spec=None)
+        assert denied.stage is None
+        assert denied.principal is None
 
     def test_a_check_with_no_message_says_the_default_wording(self) -> None:
         denied = _denied(lambda: authorize(_spec([_Denies()]), object()))
@@ -224,3 +226,17 @@ class TestThroughDispatch:
         assert denied.spec is inner
         assert denied.spec is not outer
         assert denied.check is check
+
+
+class _SkipsInit(PermissionCheckDenied):
+    def __init__(self, message: str) -> None:
+        NotPermitted.__init__(self, message)
+
+
+class TestASubclassThatSkipsInit:
+    """A subclass building itself without the base's ``__init__`` still answers ``principal``."""
+
+    def test_its_principal_is_none(self) -> None:
+        denied = _SkipsInit("Members only.")
+        assert denied.principal is None
+        assert denied.message == "Members only."

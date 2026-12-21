@@ -12,6 +12,7 @@ from django_service_specs.authorization.utils import (
     CLASS_LEVEL,
     asked_with,
     check_seed_arguments,
+    each_link,
     offered_seeds,
     offered_to_checks,
     refuse_deactivated,
@@ -63,6 +64,10 @@ def authorize(
     one when it declares none.
     An answer still to be awaited - a coroutine from a check that is not
     sync - raises ``ImproperlyConfigured`` rather than being read as a pass.
+
+    For an [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+    every check's ``has_permission`` must pass for every link, asked one link at a
+    time from the first, each with a copy of ``call_context`` of its own.
 
     ``arguments`` is handed to each check's method that declares a keyword
     of that name, and to no other, so a check that declares none is asked
@@ -155,10 +160,11 @@ def authorize(
             call_context=call_context,
         ),
     )
-    for check in spec.permissions:
-        answer = check.has_permission(
-            principal, spec, **asked_with(check, "has_permission", arguments, offered=offered)
-        )
-        if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_permission"):
-            raise PermissionCheckDenied(check=check, spec=spec, stage="caller")
+    for link, handed in each_link(principal, offered):
+        for check in spec.permissions:
+            answer = check.has_permission(
+                link, spec, **asked_with(check, "has_permission", arguments, offered=handed)
+            )
+            if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_permission"):
+                raise PermissionCheckDenied(check=check, spec=spec, stage="caller", principal=link)
     return Grant(spec, principal)

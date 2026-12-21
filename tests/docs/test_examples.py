@@ -4,7 +4,7 @@ import importlib
 import json
 import pickle
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -20,6 +20,7 @@ import django_service_specs
 from django_service_specs import (
     RESERVED_POOL_SEEDS,
     UNSET,
+    ActingFor,
     ChildCollectionChange,
     DataclassValidator,
     DispatchError,
@@ -621,6 +622,37 @@ class TestDispatching:
                 AnonymousUser(), {"items": [{"title": "a"}]}, charge
             )
         assert len(charged) == 2
+
+    def test_an_import_is_refused_before_its_rows_are_read(self, ada: Any) -> None:
+        read: list[int] = []
+
+        def rows(*titles: str) -> Callable[[], list[dict[str, Any]]]:
+            def read_rows() -> list[dict[str, Any]]:
+                read.append(1)
+                return [{"title": title} for title in titles]
+
+            return read_rows
+
+        with pytest.raises(NotPermitted):
+            dispatching.import_notes(AnonymousUser(), rows("a"))
+        assert read == []
+        assert [note.title for note in dispatching.import_notes(ada, rows("a", "b"))] == ["a", "b"]
+        with pytest.raises(InvalidArguments):
+            dispatching.import_notes(ada, rows())
+        assert len(read) == 2
+
+    def test_a_chain_reads_the_notes_of_its_last_link(self, ada: Any, bob: Any) -> None:
+        mine = Note.objects.create(owner=ada, title="Mine")
+        Note.objects.create(owner=bob, title="Theirs")
+        assert list(dispatching.notes_of(user=ActingFor((bob, ada)))) == [mine]
+        assert list(dispatching.notes_of(user=ada)) == [mine]
+
+    def test_a_queued_chain_is_resolved_again_and_dispatched(self, ada: Any, bob: Any) -> None:
+        spec = ServiceSpec(service=lambda *, user: user, permissions=[Unrestricted()])
+        result = dispatching.run_queued(spec, [("client", "bob"), ("user", ada.pk)], {})
+        assert result.value == ActingFor((bob, ada))
+        with pytest.raises(PrincipalUnavailable):
+            dispatching.run_queued(spec, [("client", "nobody"), ("user", ada.pk)], {})
 
     def test_a_listing_leaves_out_the_specs_whose_checks_declare_arguments(self, ada: Any) -> None:
         specs = [dispatching.note_spec, dispatching.owned_note_spec]

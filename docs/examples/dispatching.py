@@ -6,12 +6,15 @@ from dataclasses import dataclass
 from typing import Any
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 
 from django_service_specs import (
     DEFAULT_POOL_SEEDS,
+    DEFAULT_PRINCIPAL_RESOLVERS,
     TRANSPORT_KEY,
+    ActingFor,
     AnyOf,
     DataclassPresenter,
     DataclassValidator,
@@ -44,6 +47,7 @@ from django_service_specs import (
     dispatch,
     form_keywords,
     present,
+    resolve_acting_for,
     resolve_seeds,
     resolve_target,
     seeded_pool,
@@ -257,6 +261,24 @@ def spend_a_call_on_the_admitted(
 
 
 # --8<-- [end:after_authorize]
+
+
+# --8<-- [start:rows_pending]
+def import_notes(user: Any, read_rows: Callable[[], list[dict[str, Any]]]) -> list[Any]:
+    call: dict[str, Any] = {"principal": user, "call_context": {}}
+    checked = check_call(add_notes_spec, arguments={}, rows_pending=True, **call)
+    arguments, grant = checked
+    result = dispatch(
+        add_notes_spec,
+        arguments={**arguments, "items": read_rows()},
+        grant=grant,
+        seeds=checked.seeds,
+        **call,
+    )
+    return result.value
+
+
+# --8<-- [end:rows_pending]
 
 
 # --8<-- [start:checks_read_arguments]
@@ -743,3 +765,28 @@ def heading_for_a_tool_call(
 
 
 # --8<-- [end:build_call_context]
+
+
+# --8<-- [start:chain_owner]
+def notes_of(*, user: Any) -> QuerySet[Note]:
+    owner = user.chain[-1] if isinstance(user, ActingFor) else user
+    return Note.objects.filter(owner=owner)
+
+
+# --8<-- [end:chain_owner]
+
+
+# --8<-- [start:chain_off_http]
+def client_by_name(name: str) -> Any:
+    return get_user_model().objects.get(username=name)
+
+
+resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(client=client_by_name)
+
+
+def run_queued(spec: Any, pairs: list[Any], arguments: dict[str, Any]) -> DispatchResult:
+    chain = resolve_acting_for(pairs, principal_resolvers=resolvers)
+    return dispatch(spec, principal=chain, arguments=arguments)
+
+
+# --8<-- [end:chain_off_http]

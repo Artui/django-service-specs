@@ -515,6 +515,87 @@ off-HTTP runner skips authorization with nothing warning. An operation that is
 genuinely open says so with `permissions=[Unrestricted()]`, which is also one
 search away when someone asks which operations are open.
 
+### Acting for someone
+
+Support staff acting for a customer, a service account or an API client making a
+call on a user's behalf, an agent working for a person: each such call has two
+principals. Checked against the one acting alone, it lets the other borrow that
+one's rights, the confused deputy.
+[`ActingFor`][django_service_specs.authorization.acting_for.ActingFor] is the
+principal for such a call: a chain of principals of any type, the one acting
+first and whom the call is for last, with any it was handed on through between
+them.
+
+```python
+dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
+```
+
+**This is delegation, not logging in as someone.** Every link must be allowed, so
+a chain grants the intersection of what its links may do. Seeing exactly what a
+user may see is a different thing: there the principal is that user alone, and
+the host authorizes the switch and records who is really acting itself. A chain
+does not give that view, since an ownership check, `obj.owner == principal`,
+refuses the staff link.
+
+**A chain comes from whoever calls `dispatch`.** An HTTP mount that dispatches
+`request.user` hands over that one user and makes no chain, so only a host or a
+transport that calls `dispatch` itself can hand one over.
+
+**Every link has to be allowed.** `dispatch` and `adispatch` refuse the call as
+`PrincipalUnavailable` when any link is deactivated, then ask the class-level
+checks of each link in turn, and the target-level checks the same way once the
+row or the set is known. The first refusal refuses the call, and a denial the
+kernel raises for a check names the link it refused as `principal`; a check that
+raises its own denial names none. The functions
+a transport runs ahead of dispatch ask their checks of each link too:
+`authorize` and the two beside it, `authorize_without_arguments`, `check_call`
+and `resolve_target`. The last two always refuse a deactivated link; the others
+do where they refuse a deactivated principal, handed `pool_seeds=` or a seeds
+carrier, and leave it to dispatch otherwise. A spec that is
+`Unrestricted` runs for a chain as for anyone.
+
+**A permission check never sees the chain.** It is asked about one link at a
+time, so a check that reads `principal` needs no change. A check that reads
+`request.user`, or any other identity the transport put in `call_context`,
+judges the same person for every link: `request` and `view` are the call's, not
+a link's, and `request.user` is whom the transport authenticated. A check that
+names `call_context` is handed a copy for each link and each question: what it
+keeps there about one link cannot answer for the next, and does not reach a
+later stage. Each copy starts from what the context holds already, though, so an
+answer a check cached there earlier answers for every link. The entries
+themselves are not copied, so a check must not keep an answer on the `request`
+it finds there. A seed a check names is resolved once, for the whole chain, so a
+check has to read whom it is judging off `principal` and never off a seed, a
+`request` or a `view`.
+
+**Everything else is handed the chain as `user`**: the service, every selector
+and provider, preconditions, affordance conditions, seed resolvers and what
+`context_arguments` hand `build`. The Validator's and the presenter's contexts
+hold it as `principal`. The host picks the link it means, because only it knows
+whose rows a call reads:
+
+```python
+--8<--
+docs/examples/dispatching.py:chain_owner
+--8<--
+```
+
+A callable that reads `user` and was not written for a chain fails on `user.pk`
+or in the query, rather than answering with rows only one link may see. One that
+reads `request.user` is not handed the chain, so it does not fail: a selector
+filtering on `request.user` returns the rows of whoever the transport
+authenticated, for every link.
+
+**A grant covers the chain or a link, never both.** One minted for a link does
+not cover the chain it is in, and dispatch refuses it. A transport that
+authorizes through its own machinery mints a grant for the `ActingFor` only
+after checking every link, since dispatch will not ask again.
+
+A chain has two links or more, none of them a chain or `None`; anything else is
+refused when it is built. The kernel puts no limit on its length: that belongs
+to whoever builds the chain. [Carrying one through a queue](#a-chain-off-http) takes a
+pair per link.
+
 ### Grants
 
 **Dispatch enforces the permission check by default.** A transport that has
@@ -741,6 +822,38 @@ permission classes of the HTTP frameworks pass a deactivated user, which is why
 the refusal does not wait for them: `resolve_principal` refuses one at lookup,
 and `dispatch` refuses one it is handed, by the same rule.
 
+#### A chain off HTTP
+
+An `ActingFor` cannot be pickled, as a grant cannot. A queue carries each link as
+a `(kind, id)` pair, written by whoever queues the call, and the worker resolves
+every link again:
+
+```python
+--8<--
+docs/examples/dispatching.py:chain_off_http
+--8<--
+```
+
+A worker calls `run_queued(spec, [("client", "billing"), ("user", 7)], arguments)`.
+
+[`PrincipalResolvers`][django_service_specs.authorization.principal_resolvers.PrincipalResolvers]
+holds one resolver per kind. `"user"` is built in and resolves through
+`resolve_principal`; a host registers every other kind, as a callable taking the
+identifier and returning the principal. A resolver that finds nobody, or returns
+a deactivated principal, refuses with `PrincipalUnavailable`, and one raises it
+itself for whatever else its kind means by unavailable. A `ValueError`,
+`ValidationError` or `TypeError` from the lookup reads as a malformed identifier
+and refuses the same way, so a bug raising one shows as the refusal's
+`__cause__`.
+
+**One link that is gone ends the call.**
+[`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for]
+lets that `PrincipalUnavailable` through: it is terminal, so a worker neither
+retries it nor runs the call for the links that remain. A kind with no resolver
+is `ImproperlyConfigured`, a fault in the worker's setup rather than in the
+chain. A principal acting for nobody is not a chain:
+`resolvers.resolve("client", "billing")` returns it, to be dispatched as itself.
+
 ## Binding without dispatching
 
 Some transports bind input themselves: an MCP server answering a malformed call
@@ -834,6 +947,26 @@ checks a second time.
 docs/examples/dispatching.py:after_authorize
 --8<--
 ```
+
+#### Before the rows are known
+
+A page of forms that share one scope needs the grant, and what `build` answered,
+before it can find or read its rows. On a `many` spec that declares
+`many_min_length`, an empty list is refused, and a copy of the spec without the
+minimum hands back seeds that belong to the copy. `rows_pending=True` checks the
+call on the spec itself with its rows left out:
+
+```python
+--8<--
+docs/examples/dispatching.py:rows_pending
+--8<--
+```
+
+Someone who may not add notes is refused before the file is read. Then `dispatch`
+takes the grant and the seeds with the rows added, so `build` and the class-level
+check are asked once for the two. It still refuses a list that is missing, short of
+`many_min_length` or holding a bad row. A list sent while the rows are pending is an
+argument nobody declares, and a spec that is not `many` is a `TypeError`.
 
 ### Seeds handed on from the prelude
 
@@ -1151,7 +1284,9 @@ docs/examples/async_dispatch.py:async
 carries an identifier, not a user, so a worker passes `principal_id`; it is
 resolved with `resolve_principal` inside the hop, since resolving it is a
 query, and a missing or deactivated user is refused with
-`PrincipalUnavailable`. A grant never covers a principal resolved there, because a grant is
+`PrincipalUnavailable`. It names one user: a worker carrying
+[a chain](#a-chain-off-http) calls `resolve_acting_for` in a `sync_to_async` hop
+of its own and passes `principal`. A grant never covers a principal resolved there, because a grant is
 bound to the principal object it was made for, and neither do
 [seeds handed on from a prelude](#seeds-handed-on-from-the-prelude), which
 `adispatch(seeds=)` takes as `dispatch` does on every route, refusing a
@@ -1239,8 +1374,12 @@ marked, since no seat fills a shape. The refusal when the spec is built ends
 with `'request' and 'view' are the call's own, read off its context.`, as
 dispatch's does on a mount registering no seed of either name; where one is
 registered, dispatch's refusal names the seed instead. A top-level Validator
-field of either name is the caller's: it takes a registered seed's seat, as
-below, validating into `data` while a service naming it reads the call's own. Neither name is in
+field of either name is refused when the spec's parameters are assembled, which
+is where a transport registers the spec (`check_seeds`, `check_sources` and the
+input schemas all assemble them) and otherwise at its first call: a Validator
+may need the app registry, so building the spec asks it nothing. It is refused
+on a mount registering a seed of the name too. A field of a `many` spec's row
+is no top-level argument, so it may have either name. Neither name is in
 `RESERVED_POOL_SEEDS` or `PoolSeeds.reserved`, so **a mount may still register
 either** through `PoolSeeds`, by the constructor or `extend()`, as transports
 released before dispatch supplied them do. Such a mount keeps its own: the
@@ -1267,8 +1406,8 @@ A top-level Validator field by a registered seed's name, on a service spec that
 is not `many`, stays the caller's argument. It is validated into `data` and
 never spread into the service's pool, so the service reads the caller's value
 on `data` and the seed's under its own name. A field named like one of the
-dispatcher's own names is still refused when the spec's parameters are
-assembled.
+dispatcher's own names, or named `request` or `view`, is still refused when the
+spec's parameters are assembled.
 
 ```python
 --8<--
@@ -1427,7 +1566,8 @@ docs/examples/dispatching.py:call_context
 --8<--
 ```
 
-The same object, never a copy, reaches every callable that names
+The same object, never a copy, with one exception, a permission check asked about
+[a chain](#acting-for-someone), reaches every callable that names
 `call_context`: a `kwargs` or `input_data` provider, a selector of any role
 and its `extend_queryset`, an affordance condition, a precondition, the service, the run's
 `progress_reporter`, `FormValidator`'s `form_kwargs`, a permission check's
@@ -1523,8 +1663,8 @@ other's scope.
   refusing with `ServiceNotFound` of its own. A `ServiceNotFound` that `build`
   raises itself passes as it is, as `NotPermitted` does. Returning `transport` or `action`, which the transport alone writes,
   is `ImproperlyConfigured`.
-- **`build` is asked once per call.** A transport that runs `check_call` or
-  `resolve_target` first hands its [`.seeds`](#seeds-handed-on-from-the-prelude)
+- **`build` is asked once per call.** A transport that runs `check_call`
+  ([its rows known or not](#before-the-rows-are-known)) or `resolve_target` first hands its [`.seeds`](#seeds-handed-on-from-the-prelude)
   to `dispatch`, and they carry the answer. They cover only a call sending the
   same context arguments, which `check_call` returns among its checked ones. A
   task worker has no carrier and asks again on purpose, since the caller's access

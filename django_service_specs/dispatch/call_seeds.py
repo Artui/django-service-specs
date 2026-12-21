@@ -54,7 +54,10 @@ class CallSeeds:
     answer added. Dispatch refuses a carrier whose values are not the call's
     own as ``NotPermitted``, since its context is another scope's
     (test_a_carrier_for_other_context_arguments_is_refused). Both are left
-    empty for any other spec.
+    empty for any other spec. A ``many`` spec's rows are not part of the
+    binding, so a carrier from ``check_call(rows_pending=True)`` covers the call
+    that then brings them
+    (test_a_call_is_checked_before_its_rows_and_its_seeds_dispatch_it).
 
     **Not serializable**, as a grant is not: pickling one raises ``TypeError``.
     """

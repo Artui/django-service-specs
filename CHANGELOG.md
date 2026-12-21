@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] — 2026-12-21
+
+### Added
+
+- **`ActingFor(chain)`, a principal acting for another.** A frozen chain of two or more principals
+  of any type, the actor first and whom the call is for last, handed to `dispatch` or `adispatch`
+  as `principal`: support staff acting for a customer, an API client on a user's behalf, an agent
+  for a person. It is delegation, where the call may do only what every link may, and not logging
+  in as someone, where the principal is that user alone. An HTTP mount that dispatches
+  `request.user` makes no chain; the caller of `dispatch` does. The deactivation rule is applied
+  to every link, and the class-level and target-level checks are asked of each link in turn; the
+  first refusal refuses the call. The functions a transport runs ahead of dispatch ask their
+  checks of each link too, and refuse a deactivated link wherever they refuse a deactivated
+  principal. `is_deactivated` is true of a chain with a deactivated link. A permission check is
+  handed one link, never the chain, so a check that reads `principal` needs no change. One that
+  reads `request.user`, or any other identity the transport put in `call_context`, judges the same
+  person for every link; it has to read `principal`. One naming `call_context` is handed a copy
+  for each link, made from what the call's context holds already, so what it keeps about one never
+  answers for another but an answer kept there earlier answers for every link.
+- **`user` is the whole `ActingFor` for everything but a permission check**: services,
+  selectors, providers, preconditions, affordance conditions and seed resolvers, and `principal`
+  on the Validator's and the presenter's contexts. The host picks the link it means. Code that
+  reads `user` and expects one principal fails on it rather than answering with rows only one
+  link may see; a selector filtering on `request.user` does not read `user`, and returns the
+  rows of whoever the transport authenticated.
+- **A `Grant` minted for one link does not cover the chain**, and one minted for the
+  `ActingFor` does. A transport mints that one only after checking every link.
+- **`PermissionCheckDenied.principal`**, whom the check refused: the call's principal, or the one
+  link of a chain.
+- **`resolve_acting_for(identifiers, *, principal_resolvers=DEFAULT_PRINCIPAL_RESOLVERS)`**
+  makes a chain from the `(kind, id)` pairs a queue carried, resolving every link again. A link
+  that is gone or deactivated raises `PrincipalUnavailable`, which is terminal; an entry that is
+  not a list or tuple of two is a `ValueError` naming its index, before any link is looked up.
+  Pickling an `ActingFor` is refused, as it is for a `Grant`.
+- **`PrincipalResolvers`**, the immutable registry of resolvers by kind. `"user"` is built in
+  and resolves through `resolve_principal`; a host adds its own kinds with `extend(client=...)`,
+  and `resolve(kind, identifier)` looks up one principal, reading a `TypeError` from the lookup
+  as `PrincipalUnavailable` with the cause chained.
+- **`check_call(..., rows_pending=True)` checks a `many` call before its rows are known.** The
+  list is left out of the check, so a spec with `many_min_length` is not refused for having no
+  rows yet. The grant and the seeds are the spec's own, so `dispatch` takes both once the rows
+  are there, and `build` and the class-level check are asked once for the two. `dispatch` still
+  enforces the minimum and checks each row. Before this, a transport had to check a copy of the
+  spec without the minimum, whose seeds `dispatch` refuses for the real one. It is a `TypeError`
+  for a spec that is not `many`.
+
+### Changed
+
+- **A top-level Validator field named `request` or `view` is refused**, as a read or a shape of
+  either name already is (P2 of *Where an argument comes from*): a reserved name is never a
+  caller's. It used to be taken from the caller into `data`, while the service's own `request`
+  was the call's. `ServiceSpec.parameters()` raises `ImproperlyConfigured`, so `check_seeds`,
+  `check_sources` and the input schemas refuse the spec where a mount registers it, and a call
+  refuses it otherwise. To migrate, rename the field on the form, dataclass or serializer the
+  Validator reads, and in what callers send. A Validator that wants the call's own request reads
+  it from its context's `call_context`. A field named `request` or `view` that a typed
+  `input_data` provider fills is refused as well: rename it, and the provider's key with it.
+  Unchanged: a `reflected` read of either name is filled with the call's value, a field of a
+  `many` spec's row may have either name, and a field named like any other seed the mount
+  registers is the caller's.
+
+### Fixed
+
+- **`resolve_target` on a `many` spec demands a required target read named like a row's field
+  before it asks the permission check**, as `dispatch` does. With an untyped `input_data`
+  provider, the read was taken for the row's field and only missed after the check had run.
+
 ## [0.48.0] — 2026-12-18
 
 ### Added
@@ -3393,7 +3460,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/Artui/django-service-specs/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/django-service-specs/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/Artui/django-service-specs/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/django-service-specs/compare/v0.45.0...v0.46.0

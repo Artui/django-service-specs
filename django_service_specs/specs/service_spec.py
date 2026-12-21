@@ -438,9 +438,12 @@ class ServiceSpec(AffordanceDeclarer):
         Assembled on every call rather than at construction, because a
         Validator reading a model-backed declaration may need the app registry,
         and specs are commonly built at import time. A name two sources declare
-        is refused here, as is one dispatch seeds itself; the three that need no
-        Validator, the target's reads, the spec's and its shapes, were refused
-        at construction already.
+        is refused here, as are one dispatch seeds itself and a top-level
+        Validator field named ``request`` or ``view``, the call's own; the three
+        that need no Validator, the target's reads, the spec's and its shapes,
+        were refused at construction already. So a mount asking for these where
+        it registers the spec, as ``check_seeds`` and ``check_sources`` do,
+        refuses there what a call would.
 
         ``call_context`` is the call's dict when a call asks, and ``None``
         when a reader outside one does, unless a transport describing the spec
@@ -456,6 +459,8 @@ class ServiceSpec(AffordanceDeclarer):
         _check_reach(self, _read_seats(self))
         if self.many:
             own = Parameters.of(_the_list(self, items=own))
+        else:
+            check_call_seeds(own, label="ServiceSpec.validator", reflected_seated=False)
         assembled = _beside_the_target(self) + self.shapes + own
         if self.context_arguments is not None:
             assembled = self.context_arguments.parameters + assembled

@@ -9,6 +9,7 @@ from django_service_specs.authorization.utils import (
     OBJECT_LEVEL,
     asked_with,
     check_seed_arguments,
+    each_link,
     offered_seeds,
     offered_to_checks,
     refuse_deactivated,
@@ -58,6 +59,10 @@ def authorize_target(
     already refused an undeclared spec before any target could be resolved, so
     this function is never reached with one - iterating an empty tuple in its
     place is simpler than asserting an invariant this module cannot enforce.
+
+    For an [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+    every check's ``has_object_permission`` must pass for every link, asked one link at a
+    time from the first, each with a copy of ``call_context`` of its own.
 
     ``arguments`` is handed to each check's method that declares a keyword
     of that name, and to no other, so a check that declares none is asked
@@ -138,12 +143,15 @@ def authorize_target(
             call_context=call_context,
         ),
     )
-    for check in spec.permissions or ():
-        answer = check.has_object_permission(
-            principal,
-            spec,
-            target,
-            **asked_with(check, "has_object_permission", arguments, positional=3, offered=offered),
-        )
-        if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_object_permission"):
-            raise PermissionCheckDenied(check=check, spec=spec, stage="target")
+    for link, handed in each_link(principal, offered):
+        for check in spec.permissions or ():
+            answer = check.has_object_permission(
+                link,
+                spec,
+                target,
+                **asked_with(
+                    check, "has_object_permission", arguments, positional=3, offered=handed
+                ),
+            )
+            if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_object_permission"):
+                raise PermissionCheckDenied(check=check, spec=spec, stage="target", principal=link)

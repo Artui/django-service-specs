@@ -104,6 +104,13 @@ async def adispatch(
     ``dispatch``'s own check, which reads the same rule, so the two cannot
     disagree about who may act.
 
+    ``principal`` may be an
+    [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor], as in
+    ``dispatch``. ``principal_id`` names one user and never a chain: a worker
+    resolves the pairs it carried with
+    [`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for],
+    in a hop of its own, and passes the result as ``principal``.
+
     ``progress`` reaches the run as it does under ``dispatch``, including an
     ``async def`` one awaited on the loop, so a reporter must be safe to call
     from either: the executor thread for a sync run, and an event loop for an
@@ -152,7 +159,7 @@ async def adispatch(
             ``target_checked`` grant with ``target`` and no ``seeds`` on a spec
             declaring ``context_arguments``, or ``seeds`` with ``principal_id``.
         PrincipalUnavailable: ``principal_id`` names no principal who may act,
-            or ``principal`` is deactivated.
+            or ``principal``, or a link of its chain, is deactivated.
         InvalidArguments, NotPermitted, ImproperlyConfigured: as ``dispatch``.
         ActionUnavailable, ServiceNotFound: as ``dispatch``, from its affordances.
     """

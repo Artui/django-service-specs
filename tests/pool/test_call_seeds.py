@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 from asgiref.sync import async_to_sync
@@ -13,12 +13,15 @@ from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.authorize import authorize
 from django_service_specs.dispatch.authorize_scope import authorize_scope
 from django_service_specs.dispatch.authorize_target import authorize_target
+from django_service_specs.dispatch.check_seeds import check_seeds
 from django_service_specs.dispatch.check_server_arguments import check_server_arguments
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.dispatch.resolve_target import resolve_target
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.pool.reserved_pool_seeds import RESERVED_POOL_SEEDS
+from django_service_specs.schema.spec_input_schema import spec_input_schema
+from django_service_specs.sources.check_sources import check_sources
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.server_owned_keys import server_owned_keys
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -514,6 +517,10 @@ class _Fielded(Validator):
         return dict(arguments)
 
 
+def _field_refusal(name: str) -> str:
+    return rf"^ServiceSpec\.validator declares the parameter\(s\) \['{name}'\].*the call's own"
+
+
 class TestAnArgumentNamedEither:
     """No argument may meet the call's value in one pool, so a spec naming one is refused."""
 
@@ -594,12 +601,49 @@ class TestAnArgumentNamedEither:
         entry(spec, principal=make_user("ada"), arguments={}, call_context={name: marker})
         assert seen == [marker]
 
+    @pytest.mark.parametrize("seeds", ["no-seed-of-the-name", "a-seed-of-the-name"])
     @pytest.mark.parametrize("name", ["request", "view"])
     @_ENTRIES
-    def test_a_validator_field_named_request_takes_the_seat(
+    def test_a_validator_field_named_either_is_refused(
+        self, entry: Callable[..., Any], name: str, seeds: str
+    ) -> None:
+        """Refused on a mount registering a seed of the name too: the spec cannot see one."""
+        registered = {name: lambda: "seeded"} if seeds == "a-seed-of-the-name" else {}
+        with pytest.raises(ImproperlyConfigured, match=_field_refusal(name)):
+            entry(
+                ServiceSpec(service=lambda **_: "ran", permissions=OPEN, validator=_Fielded(name)),
+                principal=make_user("ada"),
+                arguments={name: "sent"},
+                call_context={"request": _Marker("request"), "view": _Marker("view")},
+                pool_seeds=DEFAULT_POOL_SEEDS.extend(**registered),
+            )
+
+    @pytest.mark.parametrize("name", ["request", "view"])
+    @_ENTRIES
+    def test_a_validator_field_named_either_is_refused_though_the_server_fills_it(
         self, entry: Callable[..., Any], name: str
     ) -> None:
-        """Into ``data``, and never the pool: the service naming it reads the call's own."""
+        filled = TypedDict("filled", {name: str})
+
+        def provide() -> Any:
+            return {name: "server"}
+
+        provide.__annotations__["return"] = filled
+        spec = ServiceSpec(
+            service=lambda *, data: data,
+            permissions=OPEN,
+            validator=_Fielded(name),
+            input_data=provide,
+        )
+        with pytest.raises(ImproperlyConfigured, match=_field_refusal(name)):
+            entry(spec, principal=make_user("ada"), arguments={})
+
+    @pytest.mark.parametrize("name", ["request", "view"])
+    @_ENTRIES
+    def test_a_many_row_s_field_named_either_stays_in_its_row(
+        self, entry: Callable[..., Any], name: str
+    ) -> None:
+        """A row's field is no top-level argument, so the service still reads the call's own."""
         seen: dict[str, Any] = {}
 
         def service(*, data: Any, request: Any, view: Any) -> None:
@@ -607,12 +651,12 @@ class TestAnArgumentNamedEither:
 
         call_context = {"request": _Marker("request"), "view": _Marker("view")}
         entry(
-            ServiceSpec(service=service, permissions=OPEN, validator=_Fielded(name)),
+            ServiceSpec(service=service, permissions=OPEN, validator=_Fielded(name), many=True),
             principal=make_user("ada"),
-            arguments={name: "sent"},
+            arguments={"items": [{name: "sent"}]},
             call_context=call_context,
         )
-        assert seen["data"] == {name: "sent"}
+        assert seen["data"] == [{name: "sent"}]
         assert seen[name] is call_context[name]
 
     @pytest.mark.parametrize("name", ["request", "view"])
@@ -696,25 +740,6 @@ class TestAnArgumentNamedEither:
     ) -> None:
         with pytest.raises(ImproperlyConfigured, match=rf"returned the key\(s\) \['{name}'\]"):
             entry(spec(), principal=make_user("ada"), arguments={}, extra_kwargs={name: "x"})
-
-    @_ENTRIES
-    def test_a_validator_field_named_like_a_registered_one_validates_into_data(
-        self, entry: Callable[..., Any]
-    ) -> None:
-        """On a mount registering the name, the field takes a registered seed's seat."""
-        request = _Marker("registered-request")
-        seen: dict[str, Any] = {}
-
-        def service(*, data: Any, request: Any) -> None:
-            seen.update(data=data, request=request)
-
-        entry(
-            ServiceSpec(service=service, permissions=OPEN, validator=_Fielded("request")),
-            principal=make_user("ada"),
-            arguments={"request": "sent"},
-            pool_seeds=DEFAULT_POOL_SEEDS.extend(request=lambda: request),
-        )
-        assert seen == {"data": {"request": "sent"}, "request": request}
 
 
 class TestEverySeedPool:
@@ -801,6 +826,50 @@ def _reading(name: str, *, reflected: bool) -> SelectorSpec:
         permissions=OPEN,
         reads=Parameters.of(Parameter(name, "string", reflected=reflected, required=False)),
     )
+
+
+def _check_seeds(spec: Any) -> None:
+    check_seeds(spec, pool_seeds=DEFAULT_POOL_SEEDS.extend(tenant=lambda: "seeded"))
+
+
+_REGISTRARS = [
+    pytest.param(_check_seeds, id="check_seeds"),
+    pytest.param(check_sources, id="check_sources"),
+    pytest.param(spec_input_schema, id="spec_input_schema"),
+]
+
+
+class TestWhereASpecIsRegistered:
+    """What a transport asks once, before any call, answers either name as dispatch does."""
+
+    @pytest.mark.parametrize("name", ["request", "view"])
+    @pytest.mark.parametrize("check", _REGISTRARS)
+    def test_a_validator_field_named_either_is_refused(
+        self, check: Callable[[Any], Any], name: str
+    ) -> None:
+        spec = ServiceSpec(service=lambda **_: None, permissions=OPEN, validator=_Fielded(name))
+        with pytest.raises(ImproperlyConfigured, match=_field_refusal(name)):
+            check(spec)
+
+    @pytest.mark.parametrize("name", ["request", "view"])
+    @pytest.mark.parametrize("check", _REGISTRARS)
+    def test_a_reflected_read_named_either_is_accepted(
+        self, check: Callable[[Any], Any], name: str
+    ) -> None:
+        """On a selector spec, a service spec and its target selector alike."""
+        selector = _reading(name, reflected=True)
+        check(selector)
+        check(ServiceSpec(service=lambda **_: None, permissions=OPEN, reads=selector.reads))
+        target = selector.derive(permissions=None)
+        check(
+            ServiceSpec(service=lambda **_: None, permissions=OPEN, collection_selector_spec=target)
+        )
+
+    @pytest.mark.parametrize("check", _REGISTRARS)
+    def test_a_field_named_like_a_registered_seed_is_still_accepted(
+        self, check: Callable[[Any], Any]
+    ) -> None:
+        check(ServiceSpec(service=lambda **_: None, permissions=OPEN, validator=_Fielded("tenant")))
 
 
 class TestTheTransportFacingAnswers:

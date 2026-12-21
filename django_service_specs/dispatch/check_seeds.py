@@ -272,7 +272,8 @@ def check_seeds(
     service beside a Validator is left to dispatch
     (test_a_validator_field_is_the_caller_s_and_fills_the_service_s_keyword).
     Assembling ``spec.parameters()`` still refuses a seat dispatch seeds
-    itself, a name two sources declare and a field a typed ``kwargs`` fills.
+    itself, a Validator field named ``request`` or ``view``, a name two
+    sources declare and a field a typed ``kwargs`` fills.
     So a field declared only to one transport with such a shape is not refused
     here, and raises at the first ask under that stamp, a schema's as well as
     dispatch's

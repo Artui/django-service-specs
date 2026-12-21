@@ -9,6 +9,7 @@ from django_service_specs.authorization.utils import (
     SCOPE_LEVEL,
     asked_with,
     check_seed_arguments,
+    each_link,
     offered_seeds,
     offered_to_checks,
     refuse_deactivated,
@@ -52,6 +53,10 @@ def authorize_scope(
     transport that already ran the target-level checks has claimed them.
     Dispatch honours it, as there, only for a service spec's target handed
     in as ``target=``, so never on the list a selector spec reads.
+
+    For an [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+    every check's ``has_scope_permission`` must pass for every link, asked one link at a
+    time from the first, each with a copy of ``call_context`` of its own.
 
     ``arguments`` is handed to each check's method that declares a keyword
     of that name, and to no other, so a check that declares none is asked
@@ -132,12 +137,15 @@ def authorize_scope(
             call_context=call_context,
         ),
     )
-    for check in spec.permissions or ():
-        answer = check.has_scope_permission(
-            principal,
-            spec,
-            scope,
-            **asked_with(check, "has_scope_permission", arguments, positional=3, offered=offered),
-        )
-        if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_scope_permission"):
-            raise PermissionCheckDenied(check=check, spec=spec, stage="scope")
+    for link, handed in each_link(principal, offered):
+        for check in spec.permissions or ():
+            answer = check.has_scope_permission(
+                link,
+                spec,
+                scope,
+                **asked_with(
+                    check, "has_scope_permission", arguments, positional=3, offered=handed
+                ),
+            )
+            if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_scope_permission"):
+                raise PermissionCheckDenied(check=check, spec=spec, stage="scope", principal=link)

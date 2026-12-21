@@ -56,6 +56,20 @@ class PermissionCheck(abc.ABC):
     ``arguments`` is never handed this way: ``arguments`` is always the
     call's arguments.
 
+    **A principal acting for another** is an
+    [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor], and
+    no method is ever handed one: each question is asked once per link, with
+    that link as ``principal``. What a method opts into is the call's, not the
+    link's: a seed is resolved once, for the whole chain, so a check reads who
+    it is judging off ``principal`` and never off a seed, nor off ``request``,
+    ``view`` or anything else the transport put in ``call_context``:
+    ``request.user`` is whom the transport authenticated, not the link asked.
+    ``call_context`` is a copy for each link and each question, so an answer a
+    check keeps there about one link is never read as another's
+    (test_what_a_check_keeps_about_one_link_never_answers_for_another); but
+    each copy starts from what the context holds already, so an answer kept
+    there earlier answers for every link.
+
     ``message`` is what
     [`NotPermitted`][django_service_specs.authorization.not_permitted.NotPermitted]
     says when this check refuses; ``None`` keeps the generic wording.
