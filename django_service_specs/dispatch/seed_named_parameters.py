@@ -30,8 +30,10 @@ def seed_named_parameters(
       ``request`` or ``view`` is refused when the spec is built, so of those
       two names only a selector spec's own read or shape, or a ``many``
       spec's list, ever reaches this set;
-    - a top-level Validator field is the caller's, validated into ``data``,
-      and in neither set.
+    - a top-level Validator field named like a registered seed is the
+      caller's, validated into ``data``, and in neither set. One named
+      ``request`` or ``view`` is refused as the parameters are assembled, so
+      this raises ``ImproperlyConfigured`` for it.
 
     The same reader dispatch answers by
     (test_it_is_the_answer_dispatch_gives), so the two cannot drift.

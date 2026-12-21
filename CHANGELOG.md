@@ -41,6 +41,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spec without the minimum, whose seeds `dispatch` refuses for the real one. It is a `TypeError`
   for a spec that is not `many`.
 
+### Changed
+
+- **A top-level Validator field named `request` or `view` is refused**, as a read or a shape of
+  either name already is (P2 of *Where an argument comes from*): a reserved name is never a
+  caller's. It used to be taken from the caller into `data`, while the service's own `request`
+  was the call's. `ServiceSpec.parameters()` raises `ImproperlyConfigured`, so `check_seeds`,
+  `check_sources` and the input schemas refuse the spec where a mount registers it, and a call
+  refuses it otherwise. To migrate, rename the field on the form, dataclass or serializer the
+  Validator reads, and in what callers send. A Validator that wants the call's own request reads
+  it from its context's `call_context`. Unchanged: a `reflected` read of either name is filled
+  with the call's value, a field of a `many` spec's row may have either name, and a field named
+  like any other seed the mount registers is the caller's.
+
 ### Fixed
 
 - **`resolve_target` on a `many` spec demands a required target read named like a row's field

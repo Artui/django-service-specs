@@ -37,13 +37,16 @@ for the transports that read it. Dispatch refuses a spec parameter of either
 name on every mount all the same (test_a_parameter_named_either_is_refused),
 and a ``kwargs`` provider's or an ``extra_kwargs`` key of either name
 (test_a_provider_returning_request_is_refused,
-test_an_overlay_key_named_either_is_refused). Two are not refused. A read
-reflected off a selector's signature is filled with the call's value, as one
-named like a registered seed is filled with the seed's
-(test_a_reflected_read_named_either_is_the_call_s). A top-level Validator
-field of either name is the caller's: it validates into ``data`` and never
-reaches the service under the name, as a field named like a registered seed
-(test_a_validator_field_named_request_takes_the_seat). A value of either name
+test_an_overlay_key_named_either_is_refused). A top-level Validator field of
+either name is refused when the spec's parameters are assembled, so where a
+transport registers the spec and at a call alike, whether or not the mount
+registers a seed of the name (test_a_validator_field_named_either_is_refused);
+a ``many`` spec's row is no top level, so its field may have either name
+(test_a_many_row_s_field_named_either_stays_in_its_row). One is not refused: a
+read reflected off a selector's signature is filled with the call's value, as
+one named like a registered seed is filled with the seed's
+(test_a_reflected_read_named_either_is_the_call_s,
+test_a_reflected_read_named_either_is_accepted). A value of either name
 that a Validator returns without declaring it, or binds for the call, is
 refused, as a provider's is, since it would outrank the context's
 (test_a_validator_returning_either_is_refused,

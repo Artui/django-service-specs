@@ -43,8 +43,9 @@ def check_call(
     2. A parameter a registered seed in ``pool_seeds`` is named like, or
        one named ``request`` or ``view`` on any mount, is answered as
        dispatch answers it: a ``reflected`` read leaves the argument set, a
-       top-level Validator field stays in it, and anything else is refused
-       as ``ImproperlyConfigured``.
+       top-level Validator field named like a registered seed stays in it, and
+       anything else, a field named ``request`` or ``view`` included, is
+       refused as ``ImproperlyConfigured``.
     3. [`check_arguments`][django_service_specs.parameters.check_arguments.check_arguments]
        under ``unknown_arguments``, relaxed exactly as dispatch relaxes it: a
        parameter a provider fills or may fill - a typed provider's filled and

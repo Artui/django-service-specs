@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any, TypedDict
 
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 from pydantic import BaseModel, Field
 
 from django_service_specs import unreceived_fields as exported
@@ -195,20 +196,13 @@ class TestAFieldNamedLikeASeed:
         assert seen == ["acme"]
         assert unreceived_fields(spec, pool_seeds=_SEEDED) == {"tenant"}
 
-    def test_a_field_named_for_the_call_s_own_is_answered_on_any_mount(self) -> None:
-        """``request`` and ``view`` are seeded on every mount, so no registration is needed."""
-        seen: list[Any] = []
-        marker = object()
-        spec = _service(
-            lambda *, request: seen.append(request), validator=DataclassValidator(_Asked)
-        )
-        dispatch(
-            spec,
-            principal=make_user("ada"),
-            arguments={"request": "sent"},
-            call_context={"request": marker},
-        )
-        assert seen == [marker]
+    def test_a_field_named_for_the_call_s_own_is_answered_though_every_call_refuses_it(
+        self,
+    ) -> None:
+        """This reads the Validator's fields alone, where dispatch assembles the spec's."""
+        spec = _service(lambda *, request: request, validator=DataclassValidator(_Asked))
+        with pytest.raises(ImproperlyConfigured, match=r"ServiceSpec\.validator .*\['request'\]"):
+            dispatch(spec, principal=make_user("ada"), arguments={"request": "sent"})
         assert unreceived_fields(spec) == {"request"}
 
     @pytest.mark.parametrize(

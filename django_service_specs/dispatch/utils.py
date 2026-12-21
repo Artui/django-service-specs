@@ -402,12 +402,8 @@ def split_seed_named(
     seated = shared & frozenset(
         param.name for _, reads in read_seats(spec) for param in reads if param.reflected
     )
-    return (
-        seated,
-        shared
-        - seated
-        - seed_named_fields(spec, pool_seeds.names | CALL_SEEDS, call_context=call_context),
-    )
+    fields = seed_named_fields(spec, pool_seeds.names, call_context=call_context)
+    return seated, shared - seated - fields
 
 
 def seed_named_fields(
@@ -1182,7 +1178,7 @@ def prepare_service(
         resolved=resolved,
     )
     values = validated.values
-    fields = seed_named_fields(spec, pool_seeds.names | CALL_SEEDS, call_context=call_context)
+    fields = seed_named_fields(spec, pool_seeds.names, call_context=call_context)
     spread = {name: value for name, value in values.items() if name not in fields}
     seeded = sorted(spread.keys() & provided)
     if seeded:
