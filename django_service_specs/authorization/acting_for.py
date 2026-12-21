@@ -6,19 +6,27 @@ from typing import Any, NoReturn
 
 @dataclass(frozen=True)
 class ActingFor:
-    """A principal acting for another: a chain of two or more, the actor first, the human last.
+    """A principal acting for another: a chain of two or more, the actor first.
+
+    Support staff acting for a customer, an API client on a user's behalf, an
+    agent for a person: the first link acts, the last is whom the call is for,
+    and any it was handed on through stand between them.
 
     Handed to ``dispatch`` or ``adispatch`` as ``principal``, it lets a call run
     only where every link may run it. The deactivation rule is applied to every
     link, then the class-level checks are asked of each link in turn, and the
     target-level checks too; the first refusal refuses the call:
 
-        dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
+        dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
+
+    That is delegation: the call may do only what every link may. It is not
+    logging in as someone, where the principal is that user alone.
 
     **A permission check never sees one.** It is asked about one link at a time,
-    so a check that reads ``principal`` needs no change to judge an agent acting
-    for one. A check that reads ``request.user``, or any identity the transport
-    put in ``call_context``, judges that one person for every link.
+    so a check that reads ``principal`` needs no change to judge one principal
+    acting for another. A check that reads ``request.user``, or any identity
+    the transport put in ``call_context``, judges that one person for every
+    link.
 
     **Everything else sees the whole chain.** ``user`` in the pool of a service,
     a selector, a provider, a precondition, an affordance condition and a seed's
@@ -30,7 +38,8 @@ class ActingFor:
     ``request.user`` does not read it, and answers for the transport's person.
 
     The links are principals of any type, compared by nothing here. The kernel
-    puts no cap on how many there are: that limit is the agent runtime's.
+    puts no cap on how many there are: that limit is for whoever
+    builds the chain.
 
     **Not serializable**, as a ``Grant`` is not: pickling one raises
     ``TypeError``. A queue carries ``(kind, id)`` pairs and the worker resolves

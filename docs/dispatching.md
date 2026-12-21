@@ -517,15 +517,29 @@ search away when someone asks which operations are open.
 
 ### Acting for someone
 
-An agent that runs a call for a person is two principals, and a call checked
-against the agent alone lets the person borrow its rights, the confused
-deputy. [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor] is the
-principal for such a call: the chain, the one acting first and the human last,
-with any agent it was handed on through between them.
+Support staff acting for a customer, a service account or an API client making a
+call on a user's behalf, an agent working for a person: each such call has two
+principals. Checked against the one acting alone, it lets the other borrow that
+one's rights, the confused deputy.
+[`ActingFor`][django_service_specs.authorization.acting_for.ActingFor] is the
+principal for such a call: a chain of principals of any type, the one acting
+first and whom the call is for last, with any it was handed on through between
+them.
 
 ```python
-dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
+dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
 ```
+
+**This is delegation, not logging in as someone.** Every link must be allowed, so
+a chain grants the intersection of what its links may do. Seeing exactly what a
+user may see is a different thing: there the principal is that user alone, and
+the host authorizes the switch and records who is really acting itself. A chain
+does not give that view, since an ownership check, `obj.owner == principal`,
+refuses the staff link.
+
+**A chain comes from whoever calls `dispatch`.** An HTTP mount that dispatches
+`request.user` hands over that one user and makes no chain, so only a host or a
+transport that calls `dispatch` itself can hand one over.
 
 **Every link has to be allowed.** `dispatch` and `adispatch` refuse the call as
 `PrincipalUnavailable` when any link is deactivated, then ask the class-level
@@ -546,7 +560,7 @@ time, so a check that reads `principal` needs no change. A check that reads
 judges the same person for every link: `request` and `view` are the call's, not
 a link's, and `request.user` is whom the transport authenticated. A check that
 names `call_context` is handed a copy for each link and each question: what it
-keeps there about the agent cannot answer for the person, and does not reach a
+keeps there about one link cannot answer for the next, and does not reach a
 later stage. Each copy starts from what the context holds already, though, so an
 answer a check cached there earlier answers for every link. The entries
 themselves are not copied, so a check must not keep an answer on the `request`
@@ -579,7 +593,7 @@ after checking every link, since dispatch will not ask again.
 
 A chain has two links or more, none of them a chain or `None`; anything else is
 refused when it is built. The kernel puts no limit on its length: that belongs
-to the agent runtime. [Carrying one through a queue](#a-chain-off-http) takes a
+to whoever builds the chain. [Carrying one through a queue](#a-chain-off-http) takes a
 pair per link.
 
 ### Grants
@@ -820,7 +834,7 @@ docs/examples/dispatching.py:chain_off_http
 --8<--
 ```
 
-A worker calls `run_queued(spec, [("agent", "triage"), ("user", 7)], arguments)`.
+A worker calls `run_queued(spec, [("client", "billing"), ("user", 7)], arguments)`.
 
 [`PrincipalResolvers`][django_service_specs.authorization.principal_resolvers.PrincipalResolvers]
 holds one resolver per kind. `"user"` is built in and resolves through
@@ -837,8 +851,8 @@ and refuses the same way, so a bug raising one shows as the refusal's
 lets that `PrincipalUnavailable` through: it is terminal, so a worker neither
 retries it nor runs the call for the links that remain. A kind with no resolver
 is `ImproperlyConfigured`, a fault in the worker's setup rather than in the
-chain. An agent acting for nobody is not a chain:
-`resolvers.resolve("agent", "triage")` returns it, to be dispatched as itself.
+chain. A principal acting for nobody is not a chain:
+`resolvers.resolve("client", "billing")` returns it, to be dispatched as itself.
 
 ## Binding without dispatching
 

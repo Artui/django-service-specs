@@ -18,7 +18,7 @@ def resolve_acting_for(
     """The chain ``identifiers`` name, every link looked up again, in their order.
 
     What a worker calls with the ``(kind, id)`` pairs its payload carried, the
-    actor first and the human last. The pairs may come back from JSON as
+    actor first and whom the call is for last. The pairs may come back from JSON as
     lists. A task runs later than it was queued, so nothing about a link is
     trusted from then: each is resolved by its kind through
     [`PrincipalResolvers.resolve`][django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve],
@@ -26,7 +26,7 @@ def resolve_acting_for(
 
     Whoever queues the call writes the pairs, as it writes a user's key for
     ``principal_id``: only the host knows which kind a principal acts as, where
-    its agents are user rows too.
+    its API clients or agents are user rows too.
 
     **One link that cannot act refuses the chain.** Its
     ``PrincipalUnavailable`` is terminal: the call never runs for the links that

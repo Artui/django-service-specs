@@ -24,8 +24,8 @@ class PrincipalResolvers:
     [`resolve_principal`][django_service_specs.authorization.resolve_principal.resolve_principal];
     a host registers every other kind it has:
 
-        resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=agent_by_handle)
-        resolve_acting_for([("agent", "triage"), ("user", 7)], principal_resolvers=resolvers)
+        resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(client=client_by_name)
+        resolve_acting_for([("client", "billing"), ("user", 7)], principal_resolvers=resolvers)
 
     A resolver is a sync callable taking the identifier by position and
     returning the principal, or raising ``PrincipalUnavailable`` for one that

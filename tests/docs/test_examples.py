@@ -649,10 +649,10 @@ class TestDispatching:
 
     def test_a_queued_chain_is_resolved_again_and_dispatched(self, ada: Any, bob: Any) -> None:
         spec = ServiceSpec(service=lambda *, user: user, permissions=[Unrestricted()])
-        result = dispatching.run_queued(spec, [("agent", "bob"), ("user", ada.pk)], {})
+        result = dispatching.run_queued(spec, [("client", "bob"), ("user", ada.pk)], {})
         assert result.value == ActingFor((bob, ada))
         with pytest.raises(PrincipalUnavailable):
-            dispatching.run_queued(spec, [("agent", "nobody"), ("user", ada.pk)], {})
+            dispatching.run_queued(spec, [("client", "nobody"), ("user", ada.pk)], {})
 
     def test_a_listing_leaves_out_the_specs_whose_checks_declare_arguments(self, ada: Any) -> None:
         specs = [dispatching.note_spec, dispatching.owned_note_spec]

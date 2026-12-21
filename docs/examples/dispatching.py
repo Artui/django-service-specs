@@ -777,11 +777,11 @@ def notes_of(*, user: Any) -> QuerySet[Note]:
 
 
 # --8<-- [start:chain_off_http]
-def agent_by_handle(handle: str) -> Any:
-    return get_user_model().objects.get(username=handle)
+def client_by_name(name: str) -> Any:
+    return get_user_model().objects.get(username=name)
 
 
-resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=agent_by_handle)
+resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(client=client_by_name)
 
 
 def run_queued(spec: Any, pairs: list[Any], arguments: dict[str, Any]) -> DispatchResult:

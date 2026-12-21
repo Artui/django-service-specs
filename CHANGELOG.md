@@ -11,18 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`ActingFor(chain)`, a principal acting for another.** A frozen chain of two or more
-  principals, the actor first and the human last, handed to `dispatch` or `adispatch` as
-  `principal`. The deactivation rule is applied to every link, and the class-level and
-  target-level checks are asked of each link in turn; the first refusal refuses the call. The
-  functions a transport runs ahead of dispatch ask their checks of each link too, and refuse a
-  deactivated link wherever they refuse a deactivated principal. `is_deactivated` is true of a
-  chain with a deactivated link. A permission check is handed one link, never the chain, so
-  a check that reads `principal` needs no change. One that reads `request.user`, or any other
-  identity the transport put in `call_context`, judges the same person for every link; it
-  has to read `principal`. One naming `call_context` is handed a copy for each link, made from
-  what the call's context holds already, so what it keeps about one never answers for another
-  but an answer kept there earlier answers for every link.
+- **`ActingFor(chain)`, a principal acting for another.** A frozen chain of two or more principals
+  of any type, the actor first and whom the call is for last, handed to `dispatch` or `adispatch`
+  as `principal`: support staff acting for a customer, an API client on a user's behalf, an agent
+  for a person. It is delegation, where the call may do only what every link may, and not logging
+  in as someone, where the principal is that user alone. An HTTP mount that dispatches
+  `request.user` makes no chain; the caller of `dispatch` does. The deactivation rule is applied
+  to every link, and the class-level and target-level checks are asked of each link in turn; the
+  first refusal refuses the call. The functions a transport runs ahead of dispatch ask their
+  checks of each link too, and refuse a deactivated link wherever they refuse a deactivated
+  principal. `is_deactivated` is true of a chain with a deactivated link. A permission check is
+  handed one link, never the chain, so a check that reads `principal` needs no change. One that
+  reads `request.user`, or any other identity the transport put in `call_context`, judges the same
+  person for every link; it has to read `principal`. One naming `call_context` is handed a copy
+  for each link, made from what the call's context holds already, so what it keeps about one never
+  answers for another but an answer kept there earlier answers for every link.
 - **`user` is the whole `ActingFor` for everything but a permission check**: services,
   selectors, providers, preconditions, affordance conditions and seed resolvers, and `principal`
   on the Validator's and the presenter's contexts. The host picks the link it means. Code that
@@ -39,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not a list or tuple of two is a `ValueError` naming its index, before any link is looked up.
   Pickling an `ActingFor` is refused, as it is for a `Grant`.
 - **`PrincipalResolvers`**, the immutable registry of resolvers by kind. `"user"` is built in
-  and resolves through `resolve_principal`; a host adds its own kinds with `extend(agent=...)`,
+  and resolves through `resolve_principal`; a host adds its own kinds with `extend(client=...)`,
   and `resolve(kind, identifier)` looks up one principal, reading a `TypeError` from the lookup
   as `PrincipalUnavailable` with the cause chained.
 - **`check_call(..., rows_pending=True)` checks a `many` call before its rows are known.** The

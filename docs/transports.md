@@ -48,8 +48,9 @@ behaviour.
   [`UntypedProviderOverwriteWarning`][django_service_specs.specs.untyped_provider_overwrite_warning.UntypedProviderOverwriteWarning]
   of an optional read or filter whose sent value its answer may replace and
   that it does not take by name.
-- **A principal acting for another.** A chain reaches every transport through
-  `dispatch`, which checks each link. A transport that authorizes first with
+- **A principal acting for another.** `dispatch` checks each link of a chain
+  it is handed, and a transport that dispatches `request.user` hands it none. A
+  transport that authorizes first with
   checks of its own asks them of each link too, before it mints a grant for the
   [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
   ([acting for someone](dispatching.md#acting-for-someone)). A transport that
