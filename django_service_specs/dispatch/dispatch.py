@@ -59,6 +59,15 @@ def dispatch(
     a transport's own entry points, so a principal is refused alike whichever
     way it reached dispatch.
 
+    ``principal`` may be an
+    [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor], a
+    chain of principals acting one for another. The deactivation rule is then
+    applied to every link, and steps two and four ask their checks of each link
+    in turn, the actor first; the first refusal refuses the call. A check is
+    handed one link, never the chain, with a copy of ``call_context`` for that
+    link. Everything else the call runs is handed the chain as ``user``, and
+    picks the link it means.
+
     Then the same seven steps for both kinds of spec, and for ``adispatch``:
 
     1. [`check_arguments`][django_service_specs.parameters.check_arguments.check_arguments]
@@ -291,7 +300,8 @@ def dispatch(
     transport that hands the object to a template never pays for rendering it.
 
     Raises:
-        PrincipalUnavailable: a deactivated principal, before step one.
+        PrincipalUnavailable: a deactivated principal, or a chain with a
+            deactivated link, before step one.
         InvalidArguments: step one, or the Validator, or a parameter of a
             selector, its ``extend_queryset`` or the service that has no
             default, that a caller could have filled and that nothing in the

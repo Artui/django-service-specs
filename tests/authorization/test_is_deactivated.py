@@ -7,6 +7,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 
+from django_service_specs.authorization.acting_for import ActingFor
 from django_service_specs.authorization.is_deactivated import is_deactivated
 
 
@@ -44,3 +45,13 @@ def test_a_principal_missing_either_attribute_reads_by_its_default(
     principal: Any, expected: bool
 ) -> None:
     assert is_deactivated(principal) is expected
+
+
+@pytest.mark.parametrize("position", [0, 1, 2])
+def test_a_chain_is_deactivated_when_any_link_is(position: int) -> None:
+    links = [_user(is_active=True) for _ in range(3)]
+    assert is_deactivated(ActingFor(tuple(links))) is False
+
+    links[position].is_active = False
+
+    assert is_deactivated(ActingFor(tuple(links))) is True

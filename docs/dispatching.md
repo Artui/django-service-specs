@@ -515,6 +515,60 @@ off-HTTP runner skips authorization with nothing warning. An operation that is
 genuinely open says so with `permissions=[Unrestricted()]`, which is also one
 search away when someone asks which operations are open.
 
+### Acting for someone
+
+An agent that runs a call for a person is two principals, and a call checked
+against the agent alone lets the person borrow its rights, the confused
+deputy. [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor] is the
+principal for such a call: the chain, the one acting first and the human last,
+with any agent it was handed on through between them.
+
+```python
+dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
+```
+
+**Every link has to be allowed.** `dispatch` and `adispatch` refuse the call as
+`PrincipalUnavailable` when any link is deactivated, then ask the class-level
+checks of each link in turn, and the target-level checks the same way once the
+row or the set is known. The first refusal refuses the call. So do the functions
+a transport runs ahead of dispatch: `authorize` and the two beside it,
+`check_call`, `resolve_target` and `authorize_without_arguments`. A spec that is
+`Unrestricted` runs for a chain as for anyone.
+
+**A permission check never sees the chain.** It is asked about one link at a
+time, so a check written for a user needs no change. A check that names
+`call_context` is handed a copy for each link and each question: what it keeps
+there about the agent cannot answer for the person, and does not reach a later
+stage. The entries themselves are not copied, so a check must not keep an
+answer on the `request` it finds there. A seed a check names is resolved once,
+for the whole chain, so a check has to read whom it is judging off `principal`
+and never off a seed.
+
+**Everything else is handed the chain as `user`**: the service, every selector
+and provider, preconditions, affordance conditions, seed resolvers and what
+`context_arguments` hand `build`. The Validator's and the presenter's contexts
+hold it as `principal`. The host picks the link it means, because only it knows
+whose rows a call reads:
+
+```python
+def notes_of(*, user):
+    owner = user.chain[-1] if isinstance(user, ActingFor) else user
+    return Note.objects.filter(owner=owner)
+```
+
+A callable written for a user and not for a chain fails on `user.pk` or in the
+query, rather than answering with rows only one link may see.
+
+**A grant covers the chain or a link, never both.** One minted for a link does
+not cover the chain it is in, and dispatch refuses it. A transport that
+authorizes through its own machinery mints a grant for the `ActingFor` only
+after checking every link, since dispatch will not ask again.
+
+A chain has two links or more, none of them a chain or `None`; anything else is
+refused when it is built. The kernel puts no limit on its length: that belongs
+to the agent runtime. [Carrying one through a queue](#a-chain-off-http) takes a
+pair per link.
+
 ### Grants
 
 **Dispatch enforces the permission check by default.** A transport that has
@@ -740,6 +794,34 @@ resolvable principal has no principal, not an anonymous one. The stock
 permission classes of the HTTP frameworks pass a deactivated user, which is why
 the refusal does not wait for them: `resolve_principal` refuses one at lookup,
 and `dispatch` refuses one it is handed, by the same rule.
+
+#### A chain off HTTP
+
+An `ActingFor` cannot be pickled, as a grant cannot. A queue carries each link as
+a `(kind, id)` pair, written by whoever queues the call, and the worker resolves
+every link again:
+
+```python
+resolvers = DEFAULT_PRINCIPAL_RESOLVERS.extend(agent=agent_by_handle)
+
+chain = resolve_acting_for([("agent", "triage"), ("user", 7)], principal_resolvers=resolvers)
+dispatch(spec, principal=chain, arguments=arguments)
+```
+
+[`PrincipalResolvers`][django_service_specs.authorization.principal_resolvers.PrincipalResolvers]
+holds one resolver per kind. `"user"` is built in and resolves through
+`resolve_principal`; a host registers every other kind, as a callable taking the
+identifier and returning the principal. A resolver that finds nobody, or returns
+a deactivated principal, refuses with `PrincipalUnavailable`, and one raises it
+itself for whatever else its kind means by unavailable.
+
+**One link that is gone ends the call.**
+[`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for]
+lets that `PrincipalUnavailable` through: it is terminal, so a worker neither
+retries it nor runs the call for the links that remain. A kind with no resolver
+is `ImproperlyConfigured`, a fault in the worker's setup rather than in the
+chain. An agent acting for nobody is not a chain:
+`resolvers.resolve("agent", "triage")` returns it, to be dispatched as itself.
 
 ## Binding without dispatching
 
@@ -1171,7 +1253,9 @@ docs/examples/async_dispatch.py:async
 carries an identifier, not a user, so a worker passes `principal_id`; it is
 resolved with `resolve_principal` inside the hop, since resolving it is a
 query, and a missing or deactivated user is refused with
-`PrincipalUnavailable`. A grant never covers a principal resolved there, because a grant is
+`PrincipalUnavailable`. It names one user: a worker carrying
+[a chain](#a-chain-off-http) calls `resolve_acting_for` in a `sync_to_async` hop
+of its own and passes `principal`. A grant never covers a principal resolved there, because a grant is
 bound to the principal object it was made for, and neither do
 [seeds handed on from a prelude](#seeds-handed-on-from-the-prelude), which
 `adispatch(seeds=)` takes as `dispatch` does on every route, refusing a
@@ -1447,7 +1531,8 @@ docs/examples/dispatching.py:call_context
 --8<--
 ```
 
-The same object, never a copy, reaches every callable that names
+The same object, never a copy, with one exception, a permission check asked about
+[a chain](#acting-for-someone), reaches every callable that names
 `call_context`: a `kwargs` or `input_data` provider, a selector of any role
 and its `extend_queryset`, an affordance condition, a precondition, the service, the run's
 `progress_reporter`, `FormValidator`'s `form_kwargs`, a permission check's

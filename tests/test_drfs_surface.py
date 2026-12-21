@@ -553,6 +553,13 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # Whether a spec's checks need the call's arguments to answer, which a
         # transport's filtered listing reads; drfs serves no such listing.
         "checks_read_arguments",
+        # A principal acting for another, and how a worker resolves each link of
+        # the chain again: an agent runtime and a task queue read these from
+        # here; djangorestframework-services serves one user per request.
+        "ActingFor",
+        "DEFAULT_PRINCIPAL_RESOLVERS",
+        "PrincipalResolvers",
+        "resolve_acting_for",
         # The checks asked as a call with no arguments asks them, which a
         # transport's filtered listing or OPTIONS answer asks; drfs serves
         # neither.

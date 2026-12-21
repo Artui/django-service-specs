@@ -180,6 +180,7 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.authorization.all_of.AllOf
 ::: django_service_specs.authorization.any_of.AnyOf
 ::: django_service_specs.authorization.none_of.NoneOf
+::: django_service_specs.authorization.acting_for.ActingFor
 ::: django_service_specs.dispatch.grant.Grant
 ::: django_service_specs.dispatch.call_seeds.CallSeeds
 ::: django_service_specs.dispatch.authorize.authorize
@@ -188,6 +189,9 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.dispatch.authorize_without_arguments.authorize_without_arguments
 ::: django_service_specs.dispatch.authorize_target.authorize_target
 ::: django_service_specs.authorization.resolve_principal.resolve_principal
+::: django_service_specs.authorization.principal_resolvers.PrincipalResolvers
+::: django_service_specs.authorization.principal_resolvers.DEFAULT_PRINCIPAL_RESOLVERS
+::: django_service_specs.authorization.resolve_acting_for.resolve_acting_for
 ::: django_service_specs.authorization.is_deactivated.is_deactivated
 ::: django_service_specs.authorization.sync_answer.sync_answer
 ::: django_service_specs.authorization.not_permitted.NotPermitted

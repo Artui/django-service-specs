@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, NoReturn
+
+
+@dataclass(frozen=True)
+class ActingFor:
+    """A principal acting for another: a chain of two or more, the actor first, the human last.
+
+    Handed to ``dispatch`` or ``adispatch`` as ``principal``, it lets a call run
+    only where every link may run it. The deactivation rule is applied to every
+    link, then the class-level checks are asked of each link in turn, and the
+    target-level checks too; the first refusal refuses the call:
+
+        dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
+
+    **A permission check never sees one.** It is asked about one link at a time,
+    so a check written for a user needs no change to judge an agent acting for
+    one.
+
+    **Everything else sees the whole chain.** ``user`` in the pool of a service,
+    a selector, a provider, a precondition, an affordance condition and a seed's
+    resolver, what a spec's ``context_arguments`` hand ``build``, and the
+    ``principal`` of the Validator's and the presenter's contexts, are this
+    value, and the host picks the link it means: ``user.chain[-1]`` is whom the
+    call is for. Code that expects a user and was not written for a chain fails
+    on it, rather than answering with the rows only one link may see.
+
+    The links are principals of any type, compared by nothing here. The kernel
+    puts no cap on how many there are: that limit is the agent runtime's.
+
+    **Not serializable**, as a ``Grant`` is not: pickling one raises
+    ``TypeError``. A queue carries ``(kind, id)`` pairs and the worker resolves
+    every link again with
+    [`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for].
+
+    Attributes:
+        chain: The links, as a tuple; a list is copied into one.
+
+    Raises:
+        TypeError: ``chain`` is neither a tuple nor a list, or a link is
+            ``None`` or itself an ``ActingFor``: whoever the inner chain names
+            belongs in this one, link by link.
+        ValueError: ``chain`` has fewer than two links. A principal acting for
+            nobody is handed to dispatch as itself.
+    """
+
+    chain: tuple[Any, ...]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.chain, (tuple, list)):
+            raise TypeError(
+                f"ActingFor.chain is a tuple of principals; got {type(self.chain).__name__}."
+            )
+        object.__setattr__(self, "chain", tuple(self.chain))
+        for index, link in enumerate(self.chain):
+            if link is None or isinstance(link, ActingFor):
+                raise TypeError(
+                    f"ActingFor.chain[{index}] is {type(link).__name__}, which is no principal. "
+                    "Pass each principal as a link of its own."
+                )
+        if len(self.chain) < 2:
+            raise ValueError(
+                f"ActingFor.chain has {len(self.chain)} link(s) and takes two or more: the one "
+                "acting, first, and whom it acts for. Hand a principal acting for nobody to "
+                "dispatch as itself."
+            )
+
+    def __reduce__(self) -> NoReturn:
+        raise TypeError(
+            "An ActingFor holds live principals and cannot be serialized. Carry each link as a "
+            "(kind, id) pair, and resolve every one again with resolve_acting_for()."
+        )

@@ -14,6 +14,7 @@ from django_service_specs.affordances.row_affordance_answers import row_affordan
 from django_service_specs.affordances.unmet_operation_affordance import (
     unmet_operation_affordance,
 )
+from django_service_specs.authorization.acting_for import ActingFor
 from django_service_specs.authorization.all_of import AllOf
 from django_service_specs.authorization.any_of import AnyOf
 from django_service_specs.authorization.is_deactivated import is_deactivated
@@ -21,7 +22,12 @@ from django_service_specs.authorization.none_of import NoneOf
 from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.authorization.permission_check_denied import PermissionCheckDenied
+from django_service_specs.authorization.principal_resolvers import (
+    DEFAULT_PRINCIPAL_RESOLVERS,
+    PrincipalResolvers,
+)
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
+from django_service_specs.authorization.resolve_acting_for import resolve_acting_for
 from django_service_specs.authorization.resolve_principal import resolve_principal
 from django_service_specs.authorization.sync_answer import sync_answer
 from django_service_specs.authorization.unrestricted import Unrestricted
@@ -222,6 +228,7 @@ __all__ = [
     "CALL_SEEDS",
     "DEFAULT_PAGE_SIZE",
     "DEFAULT_POOL_SEEDS",
+    "DEFAULT_PRINCIPAL_RESOLVERS",
     "NON_FIELD_ERRORS",
     "NON_FIELD_KEYS",
     "PAGING_ARGUMENTS",
@@ -232,6 +239,7 @@ __all__ = [
     "SOURCE_CASES",
     "TRANSPORT_KEY",
     "UNSET",
+    "ActingFor",
     "ActionUnavailable",
     "AdditionalInputRequired",
     "Affordance",
@@ -282,6 +290,7 @@ __all__ = [
     "PoolSeeds",
     "PresentationContext",
     "Presenter",
+    "PrincipalResolvers",
     "PrincipalUnavailable",
     "ProgressReporter",
     "ProviderKeys",
@@ -402,6 +411,7 @@ __all__ = [
     "register_row_error",
     "registered_fragment",
     "relax_partial",
+    "resolve_acting_for",
     "resolve_callable_kwargs",
     "resolve_principal",
     "resolve_seeds",

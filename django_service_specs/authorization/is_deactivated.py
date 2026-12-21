@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django_service_specs.authorization.acting_for import ActingFor
+
 
 def is_deactivated(principal: Any) -> bool:
     """True for an authenticated principal whose ``is_active`` is false.
@@ -27,6 +29,11 @@ def is_deactivated(principal: Any) -> bool:
     It imports nothing that imports dispatch, so each reader can read it
     without a cycle.
 
+    **An** [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
+    **is deactivated when any of its links is**, first, last or between, so a
+    reader that asks this about a chain refuses it as it would the link
+    (test_a_chain_is_deactivated_when_any_link_is).
+
     Both attributes are read with ``getattr`` rather than assumed, because a
     principal is whatever a transport hands over:
 
@@ -43,6 +50,8 @@ def is_deactivated(principal: Any) -> bool:
     ``test_anonymous_is_not_deactivated`` fails without the first and
     ``test_an_active_user_is_not_deactivated`` without the second.
     """
+    if isinstance(principal, ActingFor):
+        return any(is_deactivated(link) for link in principal.chain)
     return bool(getattr(principal, "is_authenticated", True)) and not getattr(
         principal, "is_active", True
     )

@@ -198,6 +198,7 @@ SHARED_WITH_THE_KERNEL = {
     # principal an identifier names refuse the same principals, and a
     # transport's own entry points call it to refuse them too.
     "is_deactivated": (
+        "django_service_specs.authorization.principal_resolvers",
         "django_service_specs.authorization.resolve_principal",
         "django_service_specs.authorization.utils",
     ),
