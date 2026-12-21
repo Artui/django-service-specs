@@ -166,5 +166,5 @@ def authorize(
                 link, spec, **asked_with(check, "has_permission", arguments, offered=handed)
             )
             if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_permission"):
-                raise PermissionCheckDenied(check=check, spec=spec, stage="caller")
+                raise PermissionCheckDenied(check=check, spec=spec, stage="caller", principal=link)
     return Grant(spec, principal)

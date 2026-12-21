@@ -148,4 +148,4 @@ def authorize_scope(
                 ),
             )
             if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_scope_permission"):
-                raise PermissionCheckDenied(check=check, spec=spec, stage="scope")
+                raise PermissionCheckDenied(check=check, spec=spec, stage="scope", principal=link)

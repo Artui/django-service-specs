@@ -530,7 +530,8 @@ dispatch(spec, principal=ActingFor((agent, user)), arguments=arguments)
 **Every link has to be allowed.** `dispatch` and `adispatch` refuse the call as
 `PrincipalUnavailable` when any link is deactivated, then ask the class-level
 checks of each link in turn, and the target-level checks the same way once the
-row or the set is known. The first refusal refuses the call. The functions
+row or the set is known. The first refusal refuses the call, and a check's
+denial names the link it refused as `principal`. The functions
 a transport runs ahead of dispatch ask their checks of each link too:
 `authorize` and the two beside it, `authorize_without_arguments`, `check_call`
 and `resolve_target`. The last two always refuse a deactivated link; the others

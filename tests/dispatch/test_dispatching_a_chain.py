@@ -188,6 +188,7 @@ def test_one_link_refused_at_class_level_refuses_the_call(
         run(build(check, ran), principal=chain, arguments={})
 
     assert denied.value.stage == "caller"
+    assert denied.value.principal is chain.chain[position]
     assert check.asked == [("class", link) for link in chain.chain[: position + 1]]
     assert ran == []
 
@@ -205,6 +206,7 @@ def test_one_link_refused_at_target_level_refuses_the_call(
         run(spec, principal=chain, arguments={})
 
     assert denied.value.stage == stage
+    assert denied.value.principal is chain.chain[position]
     assert check.about("class") == list(chain.chain)
     assert check.about(stage) == list(chain.chain[: position + 1])
     # A selector is its own run, so it has read by the time its row is checked.

@@ -19,11 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no existing check changes; one naming `call_context` is handed a copy for each link, so
   what it keeps about one never answers for another.
 - **`user` is the whole `ActingFor` for everything but a permission check**: services,
-  selectors, providers, preconditions, affordance conditions and seed resolvers, and `principal` on the
-  Validator's and the presenter's contexts. The host picks the link it means. Code not written
-  for a chain fails on it rather than answering with rows only one link may see.
+  selectors, providers, preconditions, affordance conditions and seed resolvers, and `principal`
+  on the Validator's and the presenter's contexts. The host picks the link it means. Code not
+  written for a chain fails on it rather than answering with rows only one link may see.
 - **A `Grant` minted for one link does not cover the chain**, and one minted for the
   `ActingFor` does. A transport mints that one only after checking every link.
+- **`PermissionCheckDenied.principal`**, whom the check refused: the call's principal, or the one
+  link of a chain.
 - **`resolve_acting_for(identifiers, *, principal_resolvers=DEFAULT_PRINCIPAL_RESOLVERS)`**
   makes a chain from the `(kind, id)` pairs a queue carried, resolving every link again. A link
   that is gone or deactivated raises `PrincipalUnavailable`, which is terminal. Pickling an

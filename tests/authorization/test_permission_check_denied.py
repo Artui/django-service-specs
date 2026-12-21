@@ -112,8 +112,10 @@ class TestACheckSDenialIsMarked:
         assert denied.message == "Not this scope."
         assert denied.stage == "scope"
 
-    def test_a_denial_built_by_hand_without_a_stage_carries_none(self) -> None:
-        assert PermissionCheckDenied(check=_Denies(), spec=None).stage is None
+    def test_a_denial_built_by_hand_without_a_stage_or_a_principal_carries_none(self) -> None:
+        denied = PermissionCheckDenied(check=_Denies(), spec=None)
+        assert denied.stage is None
+        assert denied.principal is None
 
     def test_a_check_with_no_message_says_the_default_wording(self) -> None:
         denied = _denied(lambda: authorize(_spec([_Denies()]), object()))
