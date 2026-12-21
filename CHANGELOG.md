@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] — 2026-12-21
+
 ### Added
 
 - **`ActingFor(chain)`, a principal acting for another.** A frozen chain of two or more
@@ -3455,7 +3457,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/Artui/django-service-specs/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/django-service-specs/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/Artui/django-service-specs/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/Artui/django-service-specs/compare/v0.45.0...v0.46.0
