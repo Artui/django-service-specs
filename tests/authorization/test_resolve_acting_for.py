@@ -65,6 +65,12 @@ def test_a_link_gone_since_it_was_queued_refuses_the_chain(gone: str, position: 
         resolve_acting_for(pairs, principal_resolvers=RESOLVERS)
 
 
+def test_pairs_read_once_make_the_chain() -> None:
+    chain = ActingFor((make_user("triage"), make_user("ada")))
+    pairs = (pair for pair in queued(chain))
+    assert resolve_acting_for(pairs, principal_resolvers=RESOLVERS) == chain
+
+
 def test_two_user_links_need_no_registry() -> None:
     support, ada = make_user("support"), make_user("ada")
 

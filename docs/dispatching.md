@@ -827,7 +827,10 @@ holds one resolver per kind. `"user"` is built in and resolves through
 `resolve_principal`; a host registers every other kind, as a callable taking the
 identifier and returning the principal. A resolver that finds nobody, or returns
 a deactivated principal, refuses with `PrincipalUnavailable`, and one raises it
-itself for whatever else its kind means by unavailable.
+itself for whatever else its kind means by unavailable. A `ValueError`,
+`ValidationError` or `TypeError` from the lookup reads as a malformed identifier
+and refuses the same way, so a bug raising one shows as the refusal's
+`__cause__`.
 
 **One link that is gone ends the call.**
 [`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for]
