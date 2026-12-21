@@ -12,7 +12,7 @@ from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
-from tests.specs.utils import Bare, Named
+from tests.specs.utils import Bare, Named, Titled
 
 OPEN = (Unrestricted(),)
 
@@ -185,6 +185,16 @@ def _seat(where: str, name: str, *, reflected: bool = False) -> Any:
     return ServiceSpec(service=_service, collection_selector_spec=target)
 
 
+class _Field(Titled):
+    """A Validator declaring the one field ``name``."""
+
+    def __init__(self, name: str, *, reflected: bool = False) -> None:
+        self.declared = Parameters.of(Parameter(name, "string", reflected=reflected))
+
+    def parameters(self) -> Parameters:
+        return self.declared
+
+
 # Where the refusal says it is, label first.
 _LABELS = {
     "service-read": "ServiceSpec.reads",
@@ -239,3 +249,22 @@ class TestAParameterNamedForTheCallsOwnSeat:
             ServiceSpec(service=_service, instance_selector_spec=target)
         assert "declares shapes, which a nested selector's call never carries" in str(refused.value)
         assert "which dispatch hands" not in str(refused.value)
+
+    @pytest.mark.parametrize("reflected", [False, True])
+    @pytest.mark.parametrize("name", ["request", "view"])
+    def test_a_validator_s_field_is_refused_when_the_parameters_are_assembled(
+        self, name: str, reflected: bool
+    ) -> None:
+        """No seat fills a field, so ``reflected`` does not free one and is not advised."""
+        spec = ServiceSpec(service=_service, validator=_Field(name, reflected=reflected))
+        with pytest.raises(ImproperlyConfigured) as refused:
+            spec.parameters()
+        message = str(refused.value)
+        assert message.startswith(f"ServiceSpec.validator declares the parameter(s) ['{name}']")
+        assert message.endswith("'request' and 'view' are the call's own, read off its context.")
+        assert "reflected=True" not in message
+
+    @pytest.mark.parametrize("name", ["request", "view"])
+    def test_a_many_spec_s_row_field_is_no_top_level_parameter(self, name: str) -> None:
+        spec = ServiceSpec(service=_service, validator=_Field(name), many=True)
+        assert spec.parameters().names() == {"items"}

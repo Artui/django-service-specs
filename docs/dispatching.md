@@ -1239,8 +1239,12 @@ marked, since no seat fills a shape. The refusal when the spec is built ends
 with `'request' and 'view' are the call's own, read off its context.`, as
 dispatch's does on a mount registering no seed of either name; where one is
 registered, dispatch's refusal names the seed instead. A top-level Validator
-field of either name is the caller's: it takes a registered seed's seat, as
-below, validating into `data` while a service naming it reads the call's own. Neither name is in
+field of either name is refused when the spec's parameters are assembled, which
+is where a transport registers the spec (`check_seeds`, `check_sources` and the
+input schemas all assemble them) and otherwise at its first call: a Validator
+may need the app registry, so building the spec asks it nothing. It is refused
+on a mount registering a seed of the name too. A field of a `many` spec's row
+is no top-level argument, so it may have either name. Neither name is in
 `RESERVED_POOL_SEEDS` or `PoolSeeds.reserved`, so **a mount may still register
 either** through `PoolSeeds`, by the constructor or `extend()`, as transports
 released before dispatch supplied them do. Such a mount keeps its own: the
@@ -1267,8 +1271,8 @@ A top-level Validator field by a registered seed's name, on a service spec that
 is not `many`, stays the caller's argument. It is validated into `data` and
 never spread into the service's pool, so the service reads the caller's value
 on `data` and the seed's under its own name. A field named like one of the
-dispatcher's own names is still refused when the spec's parameters are
-assembled.
+dispatcher's own names, or named `request` or `view`, is still refused when the
+spec's parameters are assembled.
 
 ```python
 --8<--

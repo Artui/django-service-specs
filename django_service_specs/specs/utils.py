@@ -133,7 +133,7 @@ def check_call_seeds(parameters: Parameters, *, label: str, reflected_seated: bo
         )
         raise ImproperlyConfigured(
             f"{label} declares the parameter(s) {taken}, which dispatch hands every callable "
-            "on every mount. An argument must never meet the call's value in one pool; "
+            "on every mount. A reserved name is never a caller's argument; "
             f"rename the parameter.{hint}{CALL_SEEDS_NOTE}"
         )
 
