@@ -835,6 +835,26 @@ docs/examples/dispatching.py:after_authorize
 --8<--
 ```
 
+#### Before the rows are known
+
+A page of forms that share one scope needs the grant, and what `build` answered,
+before it can find or read its rows. On a `many` spec that declares
+`many_min_length`, an empty list is refused, and a copy of the spec without the
+minimum hands back seeds that belong to the copy. `rows_pending=True` checks the
+call on the spec itself with its rows left out:
+
+```python
+--8<--
+docs/examples/dispatching.py:rows_pending
+--8<--
+```
+
+Someone who may not add notes is refused before the file is read. Then `dispatch`
+takes the grant and the seeds with the rows added, so `build` and the class-level
+check are asked once for the two. It still refuses a list that is missing, short of
+`many_min_length` or holding a bad row. A list sent while the rows are pending is an
+argument nobody declares, and a spec that is not `many` is a `TypeError`.
+
 ### Seeds handed on from the prelude
 
 A registered seed a permission check names is resolved before the class-level
@@ -1523,8 +1543,8 @@ other's scope.
   refusing with `ServiceNotFound` of its own. A `ServiceNotFound` that `build`
   raises itself passes as it is, as `NotPermitted` does. Returning `transport` or `action`, which the transport alone writes,
   is `ImproperlyConfigured`.
-- **`build` is asked once per call.** A transport that runs `check_call` or
-  `resolve_target` first hands its [`.seeds`](#seeds-handed-on-from-the-prelude)
+- **`build` is asked once per call.** A transport that runs `check_call`
+  ([its rows known or not](#before-the-rows-are-known)) or `resolve_target` first hands its [`.seeds`](#seeds-handed-on-from-the-prelude)
   to `dispatch`, and they carry the answer. They cover only a call sending the
   same context arguments, which `check_call` returns among its checked ones. A
   task worker has no carrier and asks again on purpose, since the caller's access

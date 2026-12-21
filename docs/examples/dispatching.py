@@ -259,6 +259,24 @@ def spend_a_call_on_the_admitted(
 # --8<-- [end:after_authorize]
 
 
+# --8<-- [start:rows_pending]
+def import_notes(user: Any, read_rows: Callable[[], list[dict[str, Any]]]) -> list[Any]:
+    call: dict[str, Any] = {"principal": user, "call_context": {}}
+    checked = check_call(add_notes_spec, arguments={}, rows_pending=True, **call)
+    arguments, grant = checked
+    result = dispatch(
+        add_notes_spec,
+        arguments={**arguments, "items": read_rows()},
+        grant=grant,
+        seeds=checked.seeds,
+        **call,
+    )
+    return result.value
+
+
+# --8<-- [end:rows_pending]
+
+
 # --8<-- [start:checks_read_arguments]
 class OwnsTheNamedNote(PermissionCheck):
     def has_permission(self, principal: Any, spec: Any, *, arguments: Any) -> bool:

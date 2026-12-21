@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -10,6 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
+from django_service_specs.dispatch.authorize_scope import authorize_scope
 from django_service_specs.dispatch.bind_arguments import bind_arguments
 from django_service_specs.dispatch.check_call import check_call
 from django_service_specs.dispatch.dispatch import dispatch
@@ -21,6 +23,7 @@ from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from tests.dispatch.utils import (
+    CONTEXT_ARGUMENTS,
     OPEN,
     PK,
     TENANT_SEEDS,
@@ -30,6 +33,8 @@ from tests.dispatch.utils import (
     Refuse,
     Scoped,
     Titled,
+    a_view,
+    building,
     every_ask_case,
     make_user,
 )
@@ -81,14 +86,17 @@ def _rows(*checks: PermissionCheck) -> ServiceSpec:
 
 
 def test_its_keywords_are_dispatch_s_up_to_what_only_a_run_needs() -> None:
+    """And ``rows_pending``, which a run, whose rows are always known, never takes."""
+
     def keywords(function: Callable[..., Any]) -> dict[str, Any]:
         return {
             name: (param.kind, param.default)
             for name, param in inspect.signature(function).parameters.items()
         }
 
-    ran = keywords(dispatch)
-    assert keywords(check_call) == {
+    ran, taken = keywords(dispatch), keywords(check_call)
+    assert taken.pop("rows_pending") == (inspect.Parameter.KEYWORD_ONLY, False)
+    assert taken == {
         name: ran[name]
         for name in (
             "spec",
@@ -349,3 +357,131 @@ def test_check_call_hands_every_ask_its_dict(ada: Any, passed: bool) -> None:
     assert context is passed_context if passed else isinstance(context, dict)
     assert validator.asked
     assert [asked for asked in validator.asked if asked is not context] == []
+
+
+# --- a call checked before its rows are known ----------------------------------------------
+
+
+def _fill_title() -> dict[str, Any]:
+    return {"title": "the server's"}
+
+
+class _Bulk:
+    """A ``many`` spec of two rows or more under one scope, counting ``build`` and its check."""
+
+    def __init__(self) -> None:
+        self.built: list[dict[str, Any]] = []
+        self.check = _Asked()
+        self.ran: list[Any] = []
+        self.spec = ServiceSpec(
+            service=self.run,
+            permissions=(self.check,),
+            many=True,
+            many_min_length=2,
+            validator=Titled(),
+            context_arguments=building(self.build),
+        )
+
+    def build(self, *, arguments: Any) -> dict[str, Any]:
+        self.built.append(dict(arguments))
+        return {"view": a_view(**arguments)}
+
+    def run(self, *, data: Any, view: Any) -> None:
+        self.ran.append((data, view.kwargs))
+
+
+def test_a_call_is_checked_before_its_rows_and_its_seeds_dispatch_it(ada: Any) -> None:
+    bulk, call = _Bulk(), {"principal": ada, "call_context": {}}
+    checked = check_call(bulk.spec, arguments=CONTEXT_ARGUMENTS, rows_pending=True, **call)
+    arguments, grant = checked
+    assert arguments == CONTEXT_ARGUMENTS
+    rows = [{"title": "One"}, {"title": "Two"}]
+    carried = {"grant": grant, "seeds": checked.seeds, **call}
+    dispatch(bulk.spec, arguments={**arguments, "items": rows}, **carried)
+    assert bulk.ran == [(rows, CONTEXT_ARGUMENTS)]
+    assert bulk.built == [CONTEXT_ARGUMENTS]
+    assert bulk.check.asked == [bulk.spec]
+
+
+@pytest.mark.parametrize("sent", [{}, {"items": []}, {"items": [{"title": "One"}]}])
+def test_the_row_minimum_is_dispatch_s_after_a_check_with_no_rows(ada: Any, sent: Any) -> None:
+    bulk, call = _Bulk(), {"principal": ada, "call_context": {}}
+    checked = check_call(bulk.spec, arguments=CONTEXT_ARGUMENTS, rows_pending=True, **call)
+    with pytest.raises(InvalidArguments) as refused:
+        dispatch(
+            bulk.spec,
+            arguments={**checked[0], **sent},
+            grant=checked[1],
+            seeds=checked.seeds,
+            **call,
+        )
+    assert list(refused.value.detail) == ["items"]
+    assert bulk.ran == []
+    assert len(bulk.built) == len(bulk.check.asked) == 1
+
+
+def test_seeds_from_a_copy_without_the_minimum_do_not_cover_the_spec(ada: Any) -> None:
+    """Why ``rows_pending`` exists: the workaround's seeds are another spec's."""
+    bulk, call = _Bulk(), {"principal": ada, "call_context": {}}
+    sent = {**CONTEXT_ARGUMENTS, "items": []}
+    checked = check_call(replace(bulk.spec, many_min_length=None), arguments=sent, **call)
+    with pytest.raises(NotPermitted, match="do not cover this spec"):
+        dispatch(
+            bulk.spec,
+            arguments={**sent, "items": [{}, {}]},
+            grant=checked[1],
+            seeds=checked.seeds,
+            **call,
+        )
+
+
+def test_the_scope_is_checked_with_what_a_check_with_no_rows_hands_on(ada: Any) -> None:
+    bulk, call = _Bulk(), {"call_context": {}}
+    checked = check_call(
+        bulk.spec, principal=ada, arguments=CONTEXT_ARGUMENTS, rows_pending=True, **call
+    )
+    authorize_scope(
+        bulk.spec, ada, None, grant=checked[1], arguments={}, seeds=checked.seeds, **call
+    )
+    assert len(bulk.built) == len(bulk.check.asked) == 1
+
+
+def test_a_call_checked_before_its_rows_still_refuses_the_rest(ada: Any) -> None:
+    bulk = _Bulk()
+    with pytest.raises(InvalidArguments) as refused:
+        check_call(bulk.spec, principal=ada, arguments={"group": 7}, rows_pending=True)
+    assert list(refused.value.detail) == ["id"]
+    assert bulk.built == bulk.check.asked == []
+    denied = _rows(_Asked(admit=False))
+    with pytest.raises(NotPermitted):
+        check_call(denied, principal=ada, arguments={}, rows_pending=True)
+
+
+def test_rows_sent_while_they_are_pending_are_an_argument_nobody_declares(ada: Any) -> None:
+    call = {"principal": ada, "arguments": {"items": [{"title": "One"}]}, "rows_pending": True}
+    with pytest.raises(InvalidArguments) as refused:
+        check_call(_rows(), **call)
+    assert list(refused.value.detail) == ["items"]
+    assert check_call(_rows(), unknown_arguments=UnknownArguments.IGNORE, **call)[0] == {}
+
+
+def test_a_read_named_like_a_row_s_field_is_the_caller_s_while_the_rows_are_pending(
+    ada: Any,
+) -> None:
+    """An untyped ``input_data`` may fill each row's ``title``, so only a row's is relaxed."""
+    spec = replace(
+        _rows(),
+        reads=Parameters.of(Parameter("title", "string", required=True)),
+        input_data=_fill_title,
+    )
+    call = {"principal": ada, "rows_pending": True}
+    assert check_call(spec, arguments={"title": "asked"}, **call)[0] == {"title": "asked"}
+    with pytest.raises(InvalidArguments) as refused:
+        check_call(spec, arguments={}, **call)
+    assert list(refused.value.detail) == ["title"]
+
+
+@pytest.mark.parametrize("spec", [_searching(), ServiceSpec(service=print, permissions=OPEN)])
+def test_a_spec_taking_no_rows_has_none_pending(ada: Any, spec: Any) -> None:
+    with pytest.raises(TypeError, match="takes no rows"):
+        check_call(spec, principal=ada, arguments={}, rows_pending=True)

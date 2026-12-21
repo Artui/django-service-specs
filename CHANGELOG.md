@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`check_call(..., rows_pending=True)` checks a `many` call before its rows are known.** The
+  list is left out of the check, so a spec with `many_min_length` is not refused for having no
+  rows yet. The grant and the seeds are the spec's own, so `dispatch` takes both once the rows
+  are there, and `build` and the class-level check are asked once for the two. `dispatch` still
+  enforces the minimum and checks each row. Before this, a transport had to check a copy of the
+  spec without the minimum, whose seeds `dispatch` refuses for the real one. It is a `TypeError`
+  for a spec that is not `many`.
+
+### Fixed
+
+- **`resolve_target` on a `many` spec demands a required target read named like a row's field
+  before it asks the permission check**, as `dispatch` does. With an untyped `input_data`
+  provider, the read was taken for the row's field and only missed after the check had run.
+
 ## [0.48.0] — 2026-12-18
 
 ### Added

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, cast
 
 import pytest
@@ -890,3 +891,36 @@ def test_resolve_target_names_a_missing_context_argument_first(ada: Any) -> None
     created = resolve_target(spec, principal=ada, arguments=CONTEXT_ARGUMENTS)
     assert isinstance(created, ResolvedTarget)
     assert check.asked[-1] == ("has_scope_permission", CONTEXT_ARGUMENTS, {})
+
+
+def _fill_title() -> dict[str, Any]:
+    return {"title": "the server's"}
+
+
+def test_a_collection_s_read_named_like_a_row_s_field_is_the_caller_s(ada: Any) -> None:
+    """An untyped ``input_data`` may fill each row's ``title``, so only a row's is relaxed."""
+
+    asked: list[str] = []
+
+    def titled(*, title: str) -> Any:
+        asked.append(title)
+        return Note.objects.filter(title=title)
+
+    spec = ServiceSpec(
+        service=Record(),
+        permissions=OPEN,
+        many=True,
+        validator=Titled(),
+        input_data=_fill_title,
+        collection_selector_spec=SelectorSpec(
+            kind=SelectorKind.LIST,
+            selector=titled,
+            reads=Parameters.of(Parameter("title", "string", required=True)),
+        ),
+    )
+    ahead = resolve_target(spec, principal=ada, arguments={"title": "asked"})
+    assert isinstance(ahead, ResolvedTarget)
+    assert asked == ["asked"]
+    with pytest.raises(InvalidArguments) as refused:
+        resolve_target(replace(spec, permissions=(Refuse(),)), principal=ada, arguments={})
+    assert refused.value.detail == {"title": REQUIRED}

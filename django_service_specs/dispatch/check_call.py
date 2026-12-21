@@ -24,6 +24,7 @@ def check_call(
     pool_seeds: PoolSeeds = DEFAULT_POOL_SEEDS,
     unknown_arguments: UnknownArguments = UnknownArguments.REJECT,
     call_context: dict[str, Any] | None = None,
+    rows_pending: bool = False,
 ) -> CheckedCall:
     """``dispatch``'s prelude, run alone: the checked arguments and the grant, or its refusal.
 
@@ -95,6 +96,22 @@ def check_call(
     call is admitted and only its rows are wrong, from a refused call, which
     was not admitted. The checks are not asked again to find out.
 
+    ``rows_pending=True`` **checks a** ``many`` **call before its rows are
+    known**, for a transport that needs the grant and the scope to find or read
+    them, such as a page of forms with one scope for all its rows. Everything
+    above runs on the spec itself except its rows: ``many_argument`` is left
+    out of the check, so neither its presence nor its
+    ``many_min_length`` is asked for, and the arguments returned hold no rows.
+    The grant and ``.seeds`` are the spec's own, so ``dispatch`` takes both
+    with the rows added, and ``build`` and the class-level check are asked once
+    for the two
+    (test_a_call_is_checked_before_its_rows_and_its_seeds_dispatch_it). The
+    list, its bounds and each row are ``dispatch``'s to refuse
+    (test_the_row_minimum_is_dispatch_s_after_a_check_with_no_rows). A list
+    sent all the same is an argument nobody declares, answered as
+    ``unknown_arguments`` says
+    (test_rows_sent_while_they_are_pending_are_an_argument_nobody_declares).
+
     It is the complement of
     [`bind_arguments`][django_service_specs.dispatch.bind_arguments.bind_arguments]:
     this authorizes and does not validate, and ``bind_arguments`` validates
@@ -119,6 +136,7 @@ def check_call(
         NotPermitted: step four, or ``build``'s own refusal.
         ContextRowNotFound: ``build`` found no row: what ``dispatch`` answers as
             ``kind="not_found"``.
+        TypeError: ``rows_pending=True`` for a spec that is not ``many``.
         ValueError: ``unknown_arguments`` is no policy, ``PASSTHROUGH``
             included.
     """
@@ -132,6 +150,7 @@ def check_call(
             pool_seeds=pool_seeds,
             unknown_arguments=unknown_arguments,
             settle_rows=True,
+            rows_pending=rows_pending,
             keywords=keywords,
             carried=None,
         )

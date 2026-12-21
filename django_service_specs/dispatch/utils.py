@@ -307,6 +307,7 @@ def open_call(
     unknown_arguments: UnknownArguments,
     parameters: Parameters | None = None,
     settle_rows: bool = False,
+    rows_pending: bool = False,
     overlay: Overlay = NO_OVERLAY,
     keywords: CheckKeywords,
     carried: CallSeeds | None,
@@ -322,6 +323,8 @@ def open_call(
         call_context=keywords.call_context,
     )
     refuse_overlaid_parameters(spec, declared, overlay)
+    if rows_pending:
+        parameters = without_rows(spec, parameters)
     checked = shape_check(
         spec,
         parameters,
@@ -346,6 +349,16 @@ def open_call(
                     )
                 checked[name] = [value.rows[index] for index in sorted(value.rows)]
     return checked, granted
+
+
+def without_rows(spec: ServiceSpec | SelectorSpec, parameters: Parameters) -> Parameters:
+    """``parameters`` less the list a ``many`` spec's rows come under; ``TypeError`` for another."""
+    if isinstance(spec, SelectorSpec) or not spec.many:
+        raise TypeError(
+            f"rows_pending=True checks a many ServiceSpec before its rows are known, and this "
+            f"{type(spec).__name__} takes no rows. Leave it out."
+        )
+    return Parameters.of(*(param for param in parameters if param.name != spec.many_argument))
 
 
 def seat_seed_named(
@@ -443,7 +456,10 @@ def shape_check(
         fields, fields_reached = reach(
             spec.input_data, validator_parameters(spec.validator, call_context=call_context)
         )
-        if spec.many and spec.many_argument in parameters.names():
+        if not spec.many:
+            owned |= fields
+            reached |= fields_reached
+        elif spec.many_argument in parameters.names():
             return _check_bulk(
                 _relaxed(parameters, reached),
                 arguments,
@@ -453,8 +469,6 @@ def shape_check(
                 owned_in_rows=fields,
                 reached_in_rows=fields_reached,
             )
-        owned |= fields
-        reached |= fields_reached
     return _without(
         check_arguments(
             _relaxed(parameters, reached), arguments, unknown_arguments=unknown_arguments

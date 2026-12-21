@@ -4,7 +4,7 @@ import importlib
 import json
 import pickle
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -621,6 +621,24 @@ class TestDispatching:
                 AnonymousUser(), {"items": [{"title": "a"}]}, charge
             )
         assert len(charged) == 2
+
+    def test_an_import_is_refused_before_its_rows_are_read(self, ada: Any) -> None:
+        read: list[int] = []
+
+        def rows(*titles: str) -> Callable[[], list[dict[str, Any]]]:
+            def read_rows() -> list[dict[str, Any]]:
+                read.append(1)
+                return [{"title": title} for title in titles]
+
+            return read_rows
+
+        with pytest.raises(NotPermitted):
+            dispatching.import_notes(AnonymousUser(), rows("a"))
+        assert read == []
+        assert [note.title for note in dispatching.import_notes(ada, rows("a", "b"))] == ["a", "b"]
+        with pytest.raises(InvalidArguments):
+            dispatching.import_notes(ada, rows())
+        assert len(read) == 2
 
     def test_a_listing_leaves_out_the_specs_whose_checks_declare_arguments(self, ada: Any) -> None:
         specs = [dispatching.note_spec, dispatching.owned_note_spec]

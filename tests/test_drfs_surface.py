@@ -114,7 +114,8 @@ SURFACE: dict[str, Pin] = {
     ),
     "check_call": _fn(
         "dispatch.check_call",
-        "spec, *, principal, arguments, grant=, pool_seeds=, unknown_arguments=, call_context=",
+        "spec, *, principal, arguments, grant=, pool_seeds=, unknown_arguments=, call_context=, "
+        "rows_pending=",
     ),
     "check_requested_input": _fn(
         "dispatch.check_requested_input", "spec, schema, *, pool_seeds=, call_context="
