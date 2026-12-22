@@ -5,7 +5,7 @@ import inspect
 import re
 import typing
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Optional, TypedDict, TypeVar, Union
 
 import django_filters
@@ -1333,6 +1333,21 @@ class TestAnOptionalReadTheCallableRequires:
         refused = _refusal(_retrieve(_read_without_a_default, reads=Parameters.of(_NUMBER, limit)))
         assert f"SelectorSpec.selector requires the keyword(s) ['limit'], {_OPTIONAL}" in refused
         assert _NOTHING_FILLS not in refused
+
+    @pytest.mark.parametrize("declared", [{}, {"default": 10}, {"required": True, "default": 10}])
+    def test_the_message_says_how_to_declare_it(self, declared: dict[str, Any]) -> None:
+        """A read ``required=True`` with a default is still optional, so the advice names both."""
+        limit = Parameter("limit", "integer", **declared)
+        refused = _refusal(_retrieve(_read_without_a_default, reads=Parameters.of(_NUMBER, limit)))
+        assert refused.endswith(
+            "Declare the read required and drop any default it declares, or give the keyword a "
+            "default."
+        )
+        followed = replace(limit, required=True, default=UNSET)
+        check_seeds(_retrieve(_read_without_a_default, reads=Parameters.of(_NUMBER, followed)))
+        check_seeds(
+            _retrieve(lambda *, number, limit=10: number, reads=Parameters.of(_NUMBER, limit))
+        )
 
     def test_on_a_service_with_no_validator_too(self) -> None:
         spec = _service(lambda *, limit: limit, reads=Parameters.of(Parameter("limit", "integer")))
