@@ -54,7 +54,7 @@ class Affordance:
       other spec callable and returns a ``bool``. It is sync-only, declared
       with ``def``: it is never awaited, so an ``async def`` one is refused
       when the affordance is declared. It sees the pool's seeds
-      only: ``user``, ``progress`` and any registered pool seed, an HTTP
+      only: ``user``, ``impersonator``, ``progress`` and any registered pool seed, an HTTP
       adapter's ``request`` among them. Never the call's target or input, and
       never a client argument - the caller does not get to decide whether the
       operation is available.

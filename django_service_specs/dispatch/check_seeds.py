@@ -159,8 +159,8 @@ def check_seeds(
          ``collection`` (a LIST) or the row as ``instance`` (a RETRIEVE);
        - each callable ``Affordance`` condition, the spec's own and those
          a selector's ``affordances`` map to, handed only the call's seeds:
-         ``user``, ``progress``, ``call_context``, ``request``, ``view``
-         and a seed ``pool_seeds`` registers, never an argument
+         ``user``, ``impersonator``, ``progress``, ``call_context``,
+         ``request``, ``view`` and a seed ``pool_seeds`` registers, never an argument
          (``ambient_pool``); a condition on the row binds nothing;
        - the output selector, handed the service's return as ``instance``
          and ``result`` and what every pool carries, never an argument nor

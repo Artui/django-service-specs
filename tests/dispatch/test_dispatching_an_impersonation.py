@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from asgiref.sync import async_to_sync
 from django import forms
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 from django_filters import CharFilter, FilterSet
@@ -323,6 +324,24 @@ def test_a_policy_answering_with_an_awaitable_fails_closed(run: Callable[..., An
     with pytest.raises(ImproperlyConfigured, match="awaitable"):
         run(_create(Ledger(), ran), principal=staff_as_ada(), arguments={})
     assert ran == []
+
+
+@ROUTES
+def test_a_policy_may_query_on_every_route(
+    run: Callable[..., Any], build: Build, stage: str
+) -> None:
+    make_user("ada")
+    ran: list[Any] = []
+    spec = build(Ledger(), ran)
+
+    POLICY.answer = lambda: get_user_model().objects.filter(username="ada").exists()
+    run(spec, principal=staff_as_ada(), arguments={})
+    assert len(ran) == 1
+
+    POLICY.answer = lambda: get_user_model().objects.filter(username="nobody").exists()
+    with pytest.raises(NotPermitted):
+        run(spec, principal=staff_as_ada(), arguments={})
+    assert len(ran) == 1
 
 
 @pytest.mark.parametrize(
@@ -755,6 +774,19 @@ def test_a_target_s_grant_for_the_subject_alone_does_not_cover_it(
     with pytest.raises(NotPermitted, match="does not cover"):
         ask(spec, call, ROW, grant=Grant(spec, call.subject, target_checked=target_checked))
     assert check.asked == []
+
+
+@pytest.mark.parametrize("ask", [authorize_target, authorize_scope])
+def test_another_s_target_grant_is_matched_by_dispatch_alone_for_anyone_else(
+    ask: Callable[..., Any],
+) -> None:
+    check, ada = Ledger(), person("ada")
+    spec = _create(check, [])
+
+    ask(spec, ada, ROW, grant=Grant(spec, person("bob"), target_checked=True))
+    assert check.asked == []
+    ask(spec, ada, ROW, grant=Grant(spec, person("bob")))
+    assert [asked for _, asked, _ in check.asked] == [ada]
 
 
 @BOTH

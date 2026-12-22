@@ -61,7 +61,7 @@ def form_keywords(
 
     An
     [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
-    is refused as dispatch refuses one, before anything else: either person
+    is refused as dispatch refuses one, before any seed resolves: either person
     deactivated, the project's policy, then the spec's ``allow_impersonation``.
 
     A deactivated principal resolves no seed, as on dispatch, which refuses one

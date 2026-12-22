@@ -135,9 +135,10 @@ def bind_arguments(
     demanded of the caller
     (test_bind_arguments_still_demands_a_required_reflected_read), no seed is
     resolved, and the Validator's ``ambient`` is empty
-    (test_the_validator_s_ambient_is_dispatch_s_with_any_registry). No
-    principal is refused for being deactivated, unless the spec declares
-    ``context_arguments`` and a Validator: ``build`` is then not asked for one
+    (test_the_validator_s_ambient_is_dispatch_s_with_any_registry), but for the
+    ``impersonator`` of an ``Impersonating``: read it with ``.get()``. No
+    principal but an ``Impersonating`` is refused for being deactivated, unless
+    the spec declares ``context_arguments`` and a Validator: ``build`` is then not asked for one
     (test_bind_arguments_refuses_a_deactivated_principal_before_it_asks_build).
 
     **A spec's** ``context_arguments`` are checked with the rest and returned
