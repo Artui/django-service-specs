@@ -4,7 +4,7 @@ from typing import Any
 
 from django_service_specs.authorization.utils import (
     QUESTIONS,
-    refuse_deactivated,
+    admit,
     seeds_for_checks,
 )
 from django_service_specs.dispatch.call_seeds import CallSeeds
@@ -50,6 +50,11 @@ def resolve_seeds(
     ``PrincipalUnavailable`` for one - ends the call here. A spec declaring
     no permissions resolves nothing, and ``authorize`` refuses it next.
 
+    An
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+    is refused as dispatch refuses one, before anything else: either person
+    deactivated, the project's policy, then the spec's ``allow_impersonation``.
+
     A deactivated ``principal`` is refused first, as ``PrincipalUnavailable``,
     before any seed resolves, as dispatch refuses one
     (test_a_deactivated_principal_resolves_no_seed).
@@ -78,8 +83,8 @@ def resolve_seeds(
             ``check_call`` and ``resolve_target`` do, and hand back a carrier
             (test_resolve_seeds_refuses_a_spec_whose_context_it_cannot_build).
     """
-    refuse_deactivated(principal)
     compiled = kernel_spec(spec)
+    admit(compiled, principal)
     if compiled.context_arguments is not None:
         raise TypeError(
             f"resolve_seeds() was handed a {type(compiled).__name__} declaring context_arguments, "

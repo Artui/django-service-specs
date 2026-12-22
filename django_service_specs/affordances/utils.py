@@ -18,6 +18,7 @@ from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.utils import (
     BY_NAME_ONLY_POOL_NAMES,
     CALL_CONTEXT,
+    IMPERSONATOR,
     PER_CALL_POOL_NAMES,
     affordance_alias,
     is_row_condition,
@@ -27,7 +28,7 @@ _REASON: Final = "reason"
 
 _MISSING: Final = object()
 
-_ASKED_ANYWAY: Final = frozenset({"user", "progress"})
+_ASKED_ANYWAY: Final = frozenset({"user", "progress", IMPERSONATOR})
 
 
 def ambient_pool(pool: Mapping[str, Any], *, reserved: frozenset[str]) -> dict[str, Any]:
@@ -91,7 +92,7 @@ def answer_operation_condition(
 def answerable_before_a_call(
     spec: ServiceSpec | SelectorSpec, affordance: Affordance, *, reserved: frozenset[str]
 ) -> bool:
-    """Whether ``affordance`` reads only ``user`` or ``progress``; ``**kwargs`` reads every seed."""
+    """Whether ``affordance`` reads only what a principal fills; ``**kwargs`` reads every seed."""
     if spec.context_arguments is None:
         return True
     named = named_by(affordance.when)

@@ -10,6 +10,7 @@ from typing import Any, Final
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.dateparse import parse_duration
 
+from django_service_specs.types.impersonating import Impersonating
 from django_service_specs.types.is_async import is_async
 
 
@@ -61,8 +62,9 @@ suffix a parameter's refusal adds.
 #
 # Written out rather than derived from ``RESERVED_POOL_SEEDS``, because ``types/``
 # imports nothing outside ``types/``. The rest of the reserved names - ``user``,
-# ``progress`` and ``call_context`` - are ambient, and ``tests/types/test_utils.py``
-# holds the partition, so a name reserved later has to be placed on one side of it.
+# ``progress``, ``impersonator`` and ``call_context`` - are ambient, and
+# ``tests/types/test_utils.py`` holds the partition, so a name reserved later has
+# to be placed on one side of it.
 #
 # ``serializer`` is djangorestframework-services' per-call name for the bound
 # input serializer, which this kernel never seeds. It stays here because that
@@ -77,6 +79,9 @@ PER_CALL_POOL_NAMES: Final = frozenset(
 CALL_CONTEXT: Final = "call_context"
 """The pool name the call's context travels under."""
 
+IMPERSONATOR: Final = "impersonator"
+"""The pool name an impersonated call's actor travels under."""
+
 # The pool names a callable is handed only by naming them: one taking
 # ``**kwargs`` for the rest of the pool never receives them. Read by
 # ``resolve_callable_kwargs``, the one binder every pool-resolved callable goes
@@ -88,8 +93,19 @@ CALL_CONTEXT: Final = "call_context"
 # call's context is handed it, as a provider naming it is. ``shapes`` for the
 # same reason: a selector forwarding its ``**kwargs`` into ``filter()`` would
 # otherwise be handed a key no model has
-# (test_a_catch_all_is_never_handed_the_shapes).
-BY_NAME_ONLY_POOL_NAMES: Final = frozenset({CALL_CONTEXT, SHAPES})
+# (test_a_catch_all_is_never_handed_the_shapes), and ``impersonator`` for
+# both reasons.
+BY_NAME_ONLY_POOL_NAMES: Final = frozenset({CALL_CONTEXT, SHAPES, IMPERSONATOR})
+
+
+def seen_as(principal: Any) -> Any:
+    """Whom a call's stages and checks see as its principal: an impersonation's subject."""
+    return principal.subject if isinstance(principal, Impersonating) else principal
+
+
+def impersonator_of(principal: Any) -> Any:
+    """The actor behind an impersonation, or ``None`` for any other principal."""
+    return principal.actor if isinstance(principal, Impersonating) else None
 
 
 def is_row_condition(when: Any) -> bool:

@@ -54,10 +54,10 @@ class Affordance:
       other spec callable and returns a ``bool``. It is sync-only, declared
       with ``def``: it is never awaited, so an ``async def`` one is refused
       when the affordance is declared. It sees the pool's seeds
-      only: ``user``, ``progress`` and any registered pool seed, an HTTP
-      adapter's ``request`` among them. Never the call's target or input, and
-      never a client argument - the caller does not get to decide whether the
-      operation is available.
+      only: ``user``, ``impersonator``, ``progress``, ``call_context`` and any
+      registered pool seed, an HTTP adapter's ``request`` among them.
+      Never the call's target or input, and never a client argument - the
+      caller does not get to decide whether the operation is available.
 
     **A Python callable over the row is refused, and that refusal is the design.**
     A predicate the ORM cannot read has to run once per row, which turns every

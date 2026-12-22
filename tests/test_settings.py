@@ -7,7 +7,12 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 
-from django_service_specs.settings import field_schema_registry, max_array_length
+from django_service_specs.settings import (
+    field_schema_registry,
+    impersonation_policy,
+    max_array_length,
+)
+from tests.dispatch.impersonation import POLICY
 from tests.schema.utils import PROJECT_RULES
 
 
@@ -64,3 +69,34 @@ def test_a_field_schema_registry_setting_that_names_none_is_refused(
         pytest.raises(ImproperlyConfigured, match=re.escape(message)),
     ):
         field_schema_registry()
+
+
+def test_no_impersonation_policy_is_named_by_default() -> None:
+    assert impersonation_policy() is None
+
+
+def test_the_impersonation_policy_is_what_the_path_names() -> None:
+    with override_settings(
+        SERVICE_SPECS_IMPERSONATION_POLICY="tests.dispatch.impersonation.POLICY"
+    ):
+        assert impersonation_policy() is POLICY
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        (POLICY, "must be the dotted path to a function taking (actor, subject); got "),
+        ("tests.dispatch.impersonation.MISSING", "names 'tests.dispatch.impersonation.MISSING'"),
+        ("tests.dispatch.impersonation.ANSWER", "must be callable; got bool"),
+        # An instance of either is truthy, so calling one would let everyone in.
+        ("tests.dispatch.impersonation.Policy", "names the class Policy"),
+        ("tests.dispatch.impersonation.awaited", "awaited, an async callable"),
+    ],
+    ids=["object", "unimportable", "a value", "a class", "async"],
+)
+def test_an_impersonation_policy_that_cannot_answer_is_refused(value: Any, message: str) -> None:
+    with (
+        override_settings(SERVICE_SPECS_IMPERSONATION_POLICY=value),
+        pytest.raises(ImproperlyConfigured, match=re.escape(message)),
+    ):
+        impersonation_policy()

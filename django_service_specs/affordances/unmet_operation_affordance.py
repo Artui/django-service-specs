@@ -44,8 +44,9 @@ def unmet_operation_affordance(
     ``no``.
 
     **On a spec declaring** ``context_arguments`` a condition naming anything
-    but ``user`` or ``progress``, or taking ``**kwargs`` where ``reserved`` holds a
-    seed beyond those, which it may read, is skipped too, as one on the row is: it may read
+    but ``user``, ``progress`` or ``impersonator``, or taking ``**kwargs`` where
+    ``reserved`` holds a seed beyond those, which it may read, is skipped
+    too, as one on the row is: it may read
     ``view``, ``request`` or ``call_context``, or a registered seed whose resolver
     does, and that context is built from arguments nobody has sent yet, so
     ``build`` is never asked here. A condition should name the values it reads: one
@@ -54,7 +55,7 @@ def unmet_operation_affordance(
     call's arguments build
     (test_dispatch_enforces_a_condition_the_listing_skipped), so such an
     operation may be offered and then refused. A condition naming only
-    ``user`` or ``progress`` is asked as on any spec
+    ``user``, ``progress`` or ``impersonator`` is asked as on any spec
     (test_one_reading_only_the_principal_is_still_asked_beside_context_arguments), and
     one naming a seed is skipped
     (test_a_condition_naming_a_seed_is_skipped_at_listing_and_enforced_at_dispatch).

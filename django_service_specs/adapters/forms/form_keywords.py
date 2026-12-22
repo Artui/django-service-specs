@@ -6,7 +6,11 @@ from typing import Any
 
 from django_service_specs.adapters.forms.form_validator import FormValidator
 from django_service_specs.adapters.forms.utils import extra_keywords
-from django_service_specs.authorization.utils import refuse_deactivated, resolved_seeds
+from django_service_specs.authorization.utils import (
+    admit_impersonation,
+    refuse_deactivated,
+    resolved_seeds,
+)
 from django_service_specs.dispatch.utils import target_entry
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.pool.resolve_callable_kwargs import resolve_callable_kwargs
@@ -14,6 +18,7 @@ from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.specs.spec_source import SpecSource
+from django_service_specs.types.utils import IMPERSONATOR, impersonator_of, seen_as
 from django_service_specs.validation.validation_context import ValidationContext
 
 
@@ -39,7 +44,7 @@ def form_keywords(
 
     The pool holds:
 
-    - ``user``, the principal;
+    - ``user``, the principal, and ``impersonator``, the actor behind it or ``None``;
     - ``progress``, the no-op reporter, since no call is running;
     - the registered seeds of ``pool_seeds`` that ``form_kwargs`` would be
       handed, resolved once for the principal, and no other: the seeds it
@@ -53,6 +58,11 @@ def form_keywords(
     - ``target`` under the name dispatch hands it by: ``instance`` for a spec
       with an instance selector, ``collection`` for one with a collection
       selector, and nothing for a create.
+
+    An
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+    is refused as dispatch refuses one, before any seed resolves: either person
+    deactivated, the project's policy, then the spec's ``allow_impersonation``.
 
     A deactivated principal resolves no seed, as on dispatch, which refuses one
     before any resolver runs: where a seed would be resolved for one, this raises
@@ -82,6 +92,7 @@ def form_keywords(
             f"this {type(spec).__name__} has {has}."
         )
     validator = spec.validator
+    admit_impersonation(spec, principal)
     if validator.form_kwargs is None:
         return {}
     registry = DEFAULT_POOL_SEEDS if pool_seeds is None else pool_seeds
@@ -89,10 +100,13 @@ def form_keywords(
     if named:
         refuse_deactivated(principal)
     context = ValidationContext(
-        principal,
+        seen_as(principal),
         target,
         ambient=MappingProxyType(
-            resolved_seeds(registry, named, user=principal, call_context=call_context)
+            {
+                IMPERSONATOR: impersonator_of(principal),
+                **resolved_seeds(registry, named, user=principal, call_context=call_context),
+            }
         ),
         resolved=MappingProxyType(target_entry(spec, target)),
         call_context={} if call_context is None else call_context,

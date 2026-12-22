@@ -25,7 +25,12 @@ def test_a_resolver_reads_the_context_s_request_and_view() -> None:
     pool = seeded_pool(user="u", seeds=seeds, call_context={"request": request})
     assert pool["tenant"] == (request, None)
     # Named, each is handed over; neither is a pool entry unless registered.
-    assert pool == {"user": "u", "progress": null_progress, "tenant": (request, None)}
+    assert pool == {
+        "user": "u",
+        "impersonator": None,
+        "progress": null_progress,
+        "tenant": (request, None),
+    }
 
 
 def test_the_pool_is_base_pool_s_with_no_seeds_registered() -> None:

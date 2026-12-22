@@ -12,6 +12,7 @@ from django_service_specs.authorization.principal_resolvers import (
 )
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
 from django_service_specs.authorization.resolve_acting_for import resolve_acting_for
+from django_service_specs.authorization.resolve_impersonating import resolve_impersonating
 from django_service_specs.authorization.resolve_principal import resolve_principal
 from django_service_specs.authorization.sync_answer import sync_answer
 from django_service_specs.authorization.unrestricted import Unrestricted
@@ -30,6 +31,7 @@ __all__ = [
     "Unrestricted",
     "is_deactivated",
     "resolve_acting_for",
+    "resolve_impersonating",
     "resolve_principal",
     "sync_answer",
 ]

@@ -19,13 +19,14 @@ from django_service_specs.affordances.utils import (
 )
 from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.utils import (
+    CLASS_LEVEL,
+    OBJECT_LEVEL,
     QUESTIONS,
-    refuse_deactivated,
+    SCOPE_LEVEL,
+    admit,
     seeds_for_checks,
 )
-from django_service_specs.dispatch.authorize import authorize
-from django_service_specs.dispatch.authorize_scope import authorize_scope
-from django_service_specs.dispatch.authorize_target import authorize_target
+from django_service_specs.dispatch.ask_checks import ask_checks
 from django_service_specs.dispatch.call_seeds import CallSeeds
 from django_service_specs.dispatch.dispatch_result import DispatchResult
 from django_service_specs.dispatch.grant import Grant
@@ -62,7 +63,15 @@ from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.transport_key import TRANSPORT_KEY
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.types.unset import UNSET
-from django_service_specs.types.utils import CALL_CONTEXT, CALL_SEEDS_NOTE, SHAPES, callable_name
+from django_service_specs.types.utils import (
+    CALL_CONTEXT,
+    CALL_SEEDS_NOTE,
+    IMPERSONATOR,
+    SHAPES,
+    callable_name,
+    impersonator_of,
+    seen_as,
+)
 from django_service_specs.validation.validated import Validated
 from django_service_specs.validation.validation_context import ValidationContext
 from django_service_specs.validation.validator import Validator
@@ -128,10 +137,10 @@ INSTANCE_SOURCE = "ServiceSpec.instance_selector_spec.selector"
 COLLECTION_SOURCE = "ServiceSpec.collection_selector_spec.selector"
 OUTPUT_SOURCE = "ServiceSpec.output_selector_spec.selector"
 
-EVERY_POOL: Final = frozenset({"user", "progress", CALL_CONTEXT, SHAPES}) | CALL_SEEDS
+EVERY_POOL: Final = frozenset({"user", IMPERSONATOR, "progress", CALL_CONTEXT, SHAPES}) | CALL_SEEDS
 """What every pool dispatch builds carries, whatever the mount registers.
 
-``base_pool``'s ``user`` and ``progress``, the call's context and the
+``base_pool``'s ``user``, ``impersonator`` and ``progress``, the call's context and the
 ``shapes`` dispatch adds beside them, and the call's ``request`` and ``view``,
 handed to a callable naming either. The keywords ``check_seeds`` and
 ``unreceived_fields`` count as filled on every mount
@@ -233,7 +242,12 @@ def build_context(
     call_context: dict[str, Any],
 ) -> dict[str, Any]:
     """The call's own context: ``call_context``, untouched, with ``build``'s answer over a copy."""
-    handed = (principal, MappingProxyType(dict(taken)), MappingProxyType(call_context))
+    handed = (
+        seen_as(principal),
+        MappingProxyType(dict(taken)),
+        MappingProxyType(call_context),
+        impersonator_of(principal),
+    )
     pool = dict(zip(HANDED_TO_BUILD, handed, strict=True))
     label = f"ContextArguments.build ({callable_name(declared.build)})"
     try:
@@ -313,7 +327,7 @@ def open_call(
     carried: CallSeeds | None,
 ) -> tuple[dict[str, Any], Grant]:
     """Steps one and two: the checked arguments, and the grant the call runs under."""
-    refuse_deactivated(principal)
+    admit(spec, principal)
     declared = spec.parameters(call_context=keywords.call_context)
     parameters = seat_seed_named(
         spec,
@@ -333,9 +347,10 @@ def open_call(
         call_context=keywords.call_context,
     )
     settle_context(spec, principal, checked, pool_seeds, keywords=keywords, carried=carried)
-    granted = authorize(
+    granted = ask_checks(
         spec,
         principal,
+        CLASS_LEVEL,
         grant=grant,
         arguments=checks_arguments(checked),
         **keywords.offered(),
@@ -845,7 +860,7 @@ def conclude_selector(
     handed = checks_arguments(checked)
     fillable = spec.reads.names()
     context = PresentationContext(
-        principal,
+        seen_as(principal),
         ambient=MappingProxyType(
             {
                 name: entry
@@ -857,12 +872,20 @@ def conclude_selector(
         shapes=pool[SHAPES],
     )
     if spec.kind is SelectorKind.LIST:
-        authorize_scope(spec, principal, value, grant=grant, arguments=handed, **keywords.offered())
+        ask_checks(
+            spec, principal, SCOPE_LEVEL, value, grant=grant, arguments=handed, **keywords.offered()
+        )
         run_preconditions(spec, {**pool, "collection": value}, fillable=fillable)
         return DispatchResult(kind="list", value=value, context=context)
     if value is not None:
-        authorize_target(
-            spec, principal, value, grant=grant, arguments=handed, **keywords.offered()
+        ask_checks(
+            spec,
+            principal,
+            OBJECT_LEVEL,
+            value,
+            grant=grant,
+            arguments=handed,
+            **keywords.offered(),
         )
         run_preconditions(spec, {**pool, "instance": value}, fillable=fillable)
     elif not spec.allow_none:
@@ -920,11 +943,13 @@ def walk_target(
                 served=served,
             )
         if target is not None:
-            authorize_target(spec, principal, target, grant=grant, arguments=handed, **offered)
+            ask_checks(
+                spec, principal, OBJECT_LEVEL, target, grant=grant, arguments=handed, **offered
+            )
         elif not instance_spec.allow_none:
             return NOT_FOUND
         else:
-            authorize_scope(spec, principal, None, grant=grant, arguments=handed, **offered)
+            ask_checks(spec, principal, SCOPE_LEVEL, None, grant=grant, arguments=handed, **offered)
         return target_entry(spec, target)
     if collection_spec is not None:
         if target is UNSET:
@@ -946,14 +971,14 @@ def walk_target(
                 )
             except ListNotFound:
                 return NOT_FOUND
-        authorize_scope(spec, principal, target, grant=grant, arguments=handed, **offered)
+        ask_checks(spec, principal, SCOPE_LEVEL, target, grant=grant, arguments=handed, **offered)
         return target_entry(spec, target)
     if target is not UNSET and target is not None:
         raise TypeError(
             "dispatch() was handed a target= for a ServiceSpec that declares no target "
             "selector. A create acts on no existing row; pass target=None or nothing."
         )
-    authorize_scope(spec, principal, None, grant=grant, arguments=handed, **offered)
+    ask_checks(spec, principal, SCOPE_LEVEL, None, grant=grant, arguments=handed, **offered)
     return target_entry(spec, None)
 
 
@@ -1030,7 +1055,7 @@ def validate_arguments(
         return Validated(values={}, data={})
     declared = validator_parameters(validator, call_context=call_context).names()
     context = ValidationContext(
-        principal,
+        seen_as(principal),
         target,
         partial=spec.partial,
         ambient=ambient,
@@ -1284,7 +1309,7 @@ def finish_service(
         instance=prepared.target,
         data=prepared.data,
         context=PresentationContext(
-            prepared.principal,
+            seen_as(prepared.principal),
             prepared.target,
             prepared.ambient,
             call_context=prepared.call_context,

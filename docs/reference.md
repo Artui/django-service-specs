@@ -30,6 +30,14 @@ output format is `SPEC_CLI_OUTPUT`, read by
   import, or one naming anything but a registry is refused as
   `ImproperlyConfigured` where it is read. See
   [field schema rules](schema.md#field-schema-rules).
+- **`SERVICE_SPECS_IMPERSONATION_POLICY`**: the dotted path to a sync function
+  handed `(actor, subject)`, true when the first may be logged in as the second.
+  Unset, nobody may. It is asked on every call an
+  [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+  makes. A value that is no string, a path that does not import, or one naming a
+  class, an `async def` or anything else that cannot be called is refused as
+  `ImproperlyConfigured` where it is read. See
+  [logged in as someone](dispatching.md#logged-in-as-someone).
 
 ## Specs
 
@@ -181,6 +189,7 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.authorization.any_of.AnyOf
 ::: django_service_specs.authorization.none_of.NoneOf
 ::: django_service_specs.authorization.acting_for.ActingFor
+::: django_service_specs.types.impersonating.Impersonating
 ::: django_service_specs.dispatch.grant.Grant
 ::: django_service_specs.dispatch.call_seeds.CallSeeds
 ::: django_service_specs.dispatch.authorize.authorize
@@ -192,6 +201,7 @@ Installed with the `pydantic` extra and imported from
 ::: django_service_specs.authorization.principal_resolvers.PrincipalResolvers
 ::: django_service_specs.authorization.principal_resolvers.DEFAULT_PRINCIPAL_RESOLVERS
 ::: django_service_specs.authorization.resolve_acting_for.resolve_acting_for
+::: django_service_specs.authorization.resolve_impersonating.resolve_impersonating
 ::: django_service_specs.authorization.is_deactivated.is_deactivated
 ::: django_service_specs.authorization.sync_answer.sync_answer
 ::: django_service_specs.authorization.not_permitted.NotPermitted

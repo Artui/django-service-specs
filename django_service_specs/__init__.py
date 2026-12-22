@@ -28,6 +28,7 @@ from django_service_specs.authorization.principal_resolvers import (
 )
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
 from django_service_specs.authorization.resolve_acting_for import resolve_acting_for
+from django_service_specs.authorization.resolve_impersonating import resolve_impersonating
 from django_service_specs.authorization.resolve_principal import resolve_principal
 from django_service_specs.authorization.sync_answer import sync_answer
 from django_service_specs.authorization.unrestricted import Unrestricted
@@ -192,6 +193,7 @@ from django_service_specs.types.dispatch_error import DispatchError
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.file_result import FileResult
 from django_service_specs.types.file_too_large import FileTooLarge
+from django_service_specs.types.impersonating import Impersonating
 from django_service_specs.types.is_async import is_async
 from django_service_specs.types.is_supplied import is_supplied
 from django_service_specs.types.json_schema_registry import JsonSchemaRegistry
@@ -274,6 +276,7 @@ __all__ = [
     "ForwardRelationSpec",
     "GenericRelationSpec",
     "Grant",
+    "Impersonating",
     "InvalidArguments",
     "ListSelector",
     "ManyToManySpec",
@@ -413,6 +416,7 @@ __all__ = [
     "relax_partial",
     "resolve_acting_for",
     "resolve_callable_kwargs",
+    "resolve_impersonating",
     "resolve_principal",
     "resolve_seeds",
     "resolve_target",

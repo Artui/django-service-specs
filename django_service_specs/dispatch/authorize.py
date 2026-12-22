@@ -3,24 +3,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from django.core.exceptions import ImproperlyConfigured
-
-from django_service_specs.authorization.not_permitted import NotPermitted
-from django_service_specs.authorization.permission_check_denied import PermissionCheckDenied
-from django_service_specs.authorization.sync_answer import sync_answer
-from django_service_specs.authorization.utils import (
-    CLASS_LEVEL,
-    asked_with,
-    check_seed_arguments,
-    each_link,
-    offered_seeds,
-    offered_to_checks,
-    refuse_deactivated,
-    refuse_unbuilt_context,
-)
+from django_service_specs.authorization.utils import CLASS_LEVEL, admit_impersonation
+from django_service_specs.dispatch.ask_checks import ask_checks
 from django_service_specs.dispatch.call_seeds import CallSeeds
 from django_service_specs.dispatch.grant import Grant
-from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
+from django_service_specs.pool.pool_seeds import PoolSeeds
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -68,6 +55,12 @@ def authorize(
     For an [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
     every check's ``has_permission`` must pass for every link, asked one link at a
     time from the first, each with a copy of ``call_context`` of its own.
+
+    For an
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+    both people's deactivation, the project's policy and the spec's
+    ``allow_impersonation`` are asked first, grant or none, and each check is then
+    asked about the subject.
 
     ``arguments`` is handed to each check's method that declares a keyword
     of that name, and to no other, so a check that declares none is asked
@@ -129,42 +122,14 @@ def authorize(
         The grant that was honoured, or a freshly minted one covering this
         spec and principal.
     """
-    carried = isinstance(seeds, CallSeeds)
-    if isinstance(seeds, CallSeeds):
-        refuse_deactivated(principal)
-        registry = DEFAULT_POOL_SEEDS if pool_seeds is None else pool_seeds
-        values = seeds.values_for(spec, principal, call_context, registry)
-        call_context, seeds, pool_seeds = seeds.stage_context, values, None
-    check_seed_arguments(principal, seeds=seeds, pool_seeds=pool_seeds, asked="authorize")
-    spec = kernel_spec(spec)
-    if grant is not None:
-        if grant.covers(spec, principal):
-            return grant
-        raise NotPermitted("The grant does not cover this spec and principal.")
-    if spec.permissions is None:
-        run = getattr(spec, "service", None) or getattr(spec, "selector", None)
-        raise ImproperlyConfigured(
-            f"The {type(spec).__name__} for {getattr(run, '__qualname__', run)!s} declares "
-            "no permissions. Pass permissions=[Unrestricted()] to mean that anyone may run it."
-        )
-    if not carried:
-        refuse_unbuilt_context(spec, CLASS_LEVEL, asked="authorize")
-    offered = offered_to_checks(
-        call_context,
-        offered_seeds(
-            spec,
-            principal,
-            seeds=seeds,
-            pool_seeds=pool_seeds,
-            question=CLASS_LEVEL,
-            call_context=call_context,
-        ),
+    admit_impersonation(kernel_spec(spec), principal)
+    return ask_checks(
+        spec,
+        principal,
+        CLASS_LEVEL,
+        grant=grant,
+        arguments=arguments,
+        call_context=call_context,
+        seeds=seeds,
+        pool_seeds=pool_seeds,
     )
-    for link, handed in each_link(principal, offered):
-        for check in spec.permissions:
-            answer = check.has_permission(
-                link, spec, **asked_with(check, "has_permission", arguments, offered=handed)
-            )
-            if not sync_answer(answer, asked=f"{type(check).__qualname__}.has_permission"):
-                raise PermissionCheckDenied(check=check, spec=spec, stage="caller", principal=link)
-    return Grant(spec, principal)

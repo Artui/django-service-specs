@@ -18,6 +18,7 @@ from django_service_specs.pool.provider_keys import provider_keys
 from django_service_specs.specs.check_permissions import check_permissions
 from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.utils import (
+    check_allow_impersonation,
     check_changes,
     check_context_arguments,
     check_metadata,
@@ -198,6 +199,14 @@ class SelectorSpec:
             a check, a provider or the selector. ``None``, the default, leaves the
             call's context the transport's own dict. Refused on a
             nested selector, whose call is the enclosing service spec's.
+        allow_impersonation: Whether the spec may be run by someone logged in as
+            another, an
+            [`Impersonating`][django_service_specs.types.impersonating.Impersonating].
+            ``True``, the default, leaves it to the project's policy; ``False``
+            refuses the call as ``NotPermitted`` once the policy has allowed it,
+            for what only the person themselves may do: a password, a payment, a
+            consent. ``False`` is refused on a nested selector, whose
+            call is the enclosing service spec's.
     """
 
     kind: SelectorKind
@@ -219,6 +228,7 @@ class SelectorSpec:
     progress_reporter: Callable[..., Any] | None = None
     metadata: Mapping[str, Any] | None = None
     context_arguments: ContextArguments | None = None
+    allow_impersonation: bool = True
     _filter_reads: Parameters = field(default_factory=Parameters, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -270,6 +280,7 @@ class SelectorSpec:
             self, "preconditions", check_preconditions(self.preconditions, label=label)
         )
         check_metadata(self.metadata, label=label)
+        check_allow_impersonation(self.allow_impersonation, label=label)
         check_context_arguments(self.context_arguments, self.reads + self.shapes, label=label)
         warn_untyped_provider(self.selector, self.kwargs, self.reads, label=f"{label}.kwargs")
 

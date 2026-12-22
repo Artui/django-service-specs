@@ -318,6 +318,7 @@ SURFACE: dict[str, Pin] = {
                 "result",
                 "queryset",
                 "progress",
+                "impersonator",
                 "call_context",
                 "shapes",
             }
@@ -435,7 +436,8 @@ SURFACE: dict[str, Pin] = {
         "many_min_length=, many_max_length=, validator=, instance_selector_spec=, "
         "collection_selector_spec=, output_selector_spec=, presenter=, allow_none=, "
         "returns_many=, affordances=, atomic=, idempotent=, preconditions=, kwargs=, input_data=, "
-        "progress_reporter=, metadata=, context_arguments=",
+        "progress_reporter=, metadata=, context_arguments=, "
+        "allow_impersonation=",
         methods={
             "parameters": "(*, call_context=)",
             "output": "()",
@@ -448,7 +450,8 @@ SURFACE: dict[str, Pin] = {
         signature="*, kind, selector, permissions=, reads=, shapes=, presenter=, allow_none=, "
         "select_related=, prefetch_related=, annotations=, extend_queryset=, filter_set=, "
         "affordances=, row_object=, kwargs=, preconditions=, progress_reporter=, metadata=, "
-        "context_arguments=",
+        "context_arguments=, "
+        "allow_impersonation=",
         methods={"parameters": "(*, call_context=)", "output": "()"},
     ),
     "SpecSource": Pin("specs.spec_source", methods={"as_kernel_spec": "()"}),
@@ -557,9 +560,11 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         # the chain again: an agent runtime and a task queue read these from
         # here; djangorestframework-services serves one user per request.
         "ActingFor",
+        "Impersonating",
         "DEFAULT_PRINCIPAL_RESOLVERS",
         "PrincipalResolvers",
         "resolve_acting_for",
+        "resolve_impersonating",
         # The checks asked as a call with no arguments asks them, which a
         # transport's filtered listing or OPTIONS answer asks; drfs serves
         # neither.

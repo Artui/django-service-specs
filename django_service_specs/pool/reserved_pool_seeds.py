@@ -11,13 +11,17 @@ RESERVED_POOL_SEEDS: Final[frozenset[str]] = frozenset(
         "result",
         "queryset",
         "progress",
+        "impersonator",
         "call_context",
         "shapes",
     }
 )
 """The names dispatch seeds into a callable's keyword pool, which no argument may use.
 
-``user`` is the principal, ``progress`` the caller's progress reporter,
+``user`` is the principal, ``impersonator`` the person behind it where the call is an
+[`Impersonating`][django_service_specs.types.impersonating.Impersonating] and ``None``
+otherwise, handed by name and never through ``**kwargs``, ``progress`` the caller's
+progress reporter,
 ``data`` the validated values, ``instance`` and ``collection`` the resolved
 target, ``result`` the service's return (in an output selector's pool, where
 ``instance`` is that return too, as djangorestframework-services binds it) and
@@ -52,6 +56,7 @@ test_a_seed_resolver_naming_the_shapes_is_handed_none,
 test_a_filter_naming_the_shapes_is_handed_none; a helper's row services
 are handed its ``**kwargs``, which
 test_a_catch_all_is_never_handed_the_shapes keeps free of the seed). The seven besides those two
+and ``impersonator``
 are the names ``djangorestframework-services`` seeds for the same values, so a callable
 written for it runs under this kernel unchanged.
 

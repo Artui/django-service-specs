@@ -211,9 +211,8 @@ SHARED_WITH_THE_KERNEL = {
         "django_service_specs.specs.service_spec",
     ),
     "sync_answer": (
-        "django_service_specs.dispatch.authorize",
-        "django_service_specs.dispatch.authorize_scope",
-        "django_service_specs.dispatch.authorize_target",
+        "django_service_specs.authorization.utils",
+        "django_service_specs.dispatch.ask_checks",
     ),
 }
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from django_service_specs.authorization.acting_for import ActingFor
+from django_service_specs.types.impersonating import Impersonating
 
 
 def is_deactivated(principal: Any) -> bool:
@@ -21,8 +22,8 @@ def is_deactivated(principal: Any) -> bool:
     ``pool_seeds`` and ``form_keywords``, which refuse as dispatch does; and
     ``bind_arguments`` handed ``pool_seeds``, first, as dispatch. Those four
     read it through ``refuse_deactivated`` in ``authorization/utils.py``.
-    It is public
-    so that a transport in a distribution of its own refuses exactly the
+    For an ``Impersonating`` every one of them reads it, ahead of the policy.
+    It is public so that a transport in a distribution of its own refuses exactly the
     principals dispatch refuses, by calling this rather than restating it, as
     django-spec-html's entry points do with ``request.user`` before the
     request is read.
@@ -32,7 +33,9 @@ def is_deactivated(principal: Any) -> bool:
     **An** [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor]
     **is deactivated when any of its links is**, first, last or between, so a
     reader that asks this about a chain refuses it as it would the link
-    (test_a_chain_is_deactivated_when_any_link_is).
+    (test_a_chain_is_deactivated_when_any_link_is). An
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating] is when
+    either person is.
 
     Both attributes are read with ``getattr`` rather than assumed, because a
     principal is whatever a transport hands over:
@@ -52,6 +55,8 @@ def is_deactivated(principal: Any) -> bool:
     """
     if isinstance(principal, ActingFor):
         return any(is_deactivated(link) for link in principal.chain)
+    if isinstance(principal, Impersonating):
+        return is_deactivated(principal.actor) or is_deactivated(principal.subject)
     return bool(getattr(principal, "is_authenticated", True)) and not getattr(
         principal, "is_active", True
     )

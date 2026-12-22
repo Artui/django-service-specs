@@ -5,6 +5,7 @@ from django_service_specs.types.dispatch_error import DispatchError
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.file_result import FileResult
 from django_service_specs.types.file_too_large import FileTooLarge
+from django_service_specs.types.impersonating import Impersonating
 from django_service_specs.types.is_async import is_async
 from django_service_specs.types.is_supplied import is_supplied
 from django_service_specs.types.json_schema_registry import JsonSchemaRegistry
@@ -42,6 +43,7 @@ __all__ = [
     "FieldAudience",
     "FileResult",
     "FileTooLarge",
+    "Impersonating",
     "JsonSchemaRegistry",
     "NoInput",
     "OutputPage",

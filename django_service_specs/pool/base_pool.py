@@ -9,6 +9,7 @@ from django_service_specs.pool.null_progress import null_progress
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.pool.utils import pool_kwargs
 from django_service_specs.types.progress_reporter import ProgressReporter
+from django_service_specs.types.utils import IMPERSONATOR, impersonator_of, seen_as
 
 
 def base_pool(
@@ -48,6 +49,11 @@ def base_pool(
     until it answers. Nothing awaits a pool entry, and a coroutine is truthy,
     so a condition reading it would read an unmet condition as met.
 
+    ``user`` is the principal as the transport handed it to dispatch. For an
+    ``Impersonating`` the pool's ``user`` is its subject and ``impersonator`` its
+    actor, which is ``None`` for any other principal. No policy is asked here: this
+    builds a pool and decides nothing about who may act.
+
     ``progress`` is the caller's reporter, and defaults to ``null_progress``
     rather than to ``None``, so a declared reporter is always callable - see
     ``ProgressReporter``. Only ``None`` is replaced: a reporter that happens to
@@ -73,8 +79,14 @@ def base_pool(
     one pool. An ``**extra`` entry has no such protection. Spread an entry that
     is genuinely per-call; register one that is ambient.
     """
+    if IMPERSONATOR in extra:
+        raise TypeError(
+            "base_pool() got an entry named 'impersonator', which it fills from user=. Pass the "
+            "Impersonating itself as user=."
+        )
     pool: dict[str, Any] = {
-        "user": user,
+        "user": seen_as(user),
+        IMPERSONATOR: impersonator_of(user),
         "progress": null_progress if progress is None else progress,
         **extra,
     }

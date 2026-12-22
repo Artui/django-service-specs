@@ -532,9 +532,8 @@ dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
 
 **This is delegation, not logging in as someone.** Every link must be allowed, so
 a chain grants the intersection of what its links may do. Seeing exactly what a
-user may see is a different thing: there the principal is that user alone, and
-the host authorizes the switch and records who is really acting itself. A chain
-does not give that view, since an ownership check, `obj.owner == principal`,
+user may see is [an `Impersonating`](#logged-in-as-someone). A chain does not give
+that view, since an ownership check, `obj.owner == principal`,
 refuses the staff link.
 
 **A chain comes from whoever calls `dispatch`.** An HTTP mount that dispatches
@@ -595,6 +594,96 @@ A chain has two links or more, none of them a chain or `None`; anything else is
 refused when it is built. The kernel puts no limit on its length: that belongs
 to whoever builds the chain. [Carrying one through a queue](#a-chain-off-http) takes a
 pair per link.
+
+### Logged in as someone
+
+Support staff who need to see exactly what a customer sees are not acting for
+them but as them. [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+is the principal for such a call: the `actor` really making it and the `subject`
+it runs as.
+
+```python
+--8<--
+docs/examples/dispatching.py:impersonate
+--8<--
+```
+
+It is not an `ActingFor`, and neither can hold the other:
+
+| | [`ActingFor`](#acting-for-someone) | `Impersonating` |
+| --- | --- | --- |
+| Means | Acting for someone | Logged in as someone |
+| May do | What every link may | What the subject may |
+| The checks are asked about | Each link in turn | The subject |
+| `user` holds | The chain | The subject |
+| The one really acting | First in `user.chain` | `impersonator`, by name |
+| Allowed by | Every link's own permissions | The project's policy, then the spec |
+
+**Nobody may until the project says who.** `SERVICE_SPECS_IMPERSONATION_POLICY`
+is the dotted path to a function handed the actor and the subject. Unset, or
+answering false, it refuses the call as `NotPermitted`. The kernel compares
+nobody's rank, so the policy is the only thing between a support account and an
+administrator's rights. Refuse a superuser, another member of staff and the
+actor themselves in it:
+
+```python
+--8<--
+docs/examples/dispatching.py:may_impersonate
+--8<--
+```
+
+```python
+SERVICE_SPECS_IMPERSONATION_POLICY = "support.policy.may_impersonate"
+```
+
+It is sync, as a permission check is, and may query. It is asked on every call,
+a queued one and one with a grant included, so a permission taken away stops the
+next call rather than the next session.
+
+**The order is fixed.** Both people are checked for deactivation
+(`PrincipalUnavailable`), then the policy is asked, then the spec, then the
+subject's own checks. `dispatch`, `adispatch` and every function a transport
+runs ahead of them keep it, each asking the policy for itself: `authorize` and
+the three beside it, `check_call`, `resolve_seeds`, `resolve_target`,
+`bind_arguments` and `form_keywords`.
+
+**A spec can refuse it.** `allow_impersonation=False`, on a `ServiceSpec` or a
+`SelectorSpec`, refuses what only the person themselves may do or read,
+whatever the policy says:
+
+```python
+--8<--
+docs/examples/dispatching.py:not_impersonated
+--8<--
+```
+
+**Everything else sees the subject**, so a spec written for one user runs
+unchanged: `principal` in a check, a Validator and a presenter, and `user`
+everywhere else. A callable or a check that reads `request.user` reads whom the
+transport put there, which the kernel does not change.
+
+**The actor is handed by name.** `impersonator` holds the actor in a check, a
+condition, a provider, a selector, a service and a seed's resolver that declares
+it, and `None` on any other call. A callable taking `**kwargs` is not handed it.
+The name is [reserved](declaring.md#every-callable-declares-what-it-receives), so
+no caller can send it. A service that records who acted names both:
+
+```python
+--8<--
+docs/examples/dispatching.py:record_the_actor
+--8<--
+```
+
+A row in a table of the host's own is written the same way. A service that does
+not name the actor records the subject alone, so record the switch itself too,
+where the host makes it.
+
+**A grant covers the impersonation it was minted for**, that object and no
+other: not the subject alone, nor another `Impersonating` of the same two. The
+same holds for [seeds handed on](#seeds-handed-on-from-the-prelude).
+
+Starting and stopping, whom the session remembers and what is kept for an audit
+are the host's. A queue carries [a pair for each person](#an-impersonation-off-http).
 
 ### Grants
 
@@ -736,7 +825,7 @@ returns what that `form_kwargs` returns, off dispatch, so the page's GET
 builds the form as the POST's dispatch will: `ClubNoteForm(**extra)` in the
 page above, and the POST that fails validation shows it again, bound to what was
 posted, built the same way. It binds `form_kwargs` from the pool dispatch would - the
-principal as `user`, the no-op reporter as `progress`, the call's context
+principal as `user`, the actor of an impersonation as `impersonator`, the no-op reporter as `progress`, the call's context
 and the target under the name the service receives it by (`instance` or
 `collection`, nothing for a create) - and resolves only the seeds of
 `pool_seeds=` that `form_kwargs` would be handed: those it names, or every
@@ -853,6 +942,26 @@ retries it nor runs the call for the links that remain. A kind with no resolver
 is `ImproperlyConfigured`, a fault in the worker's setup rather than in the
 chain. A principal acting for nobody is not a chain:
 `resolvers.resolve("client", "billing")` returns it, to be dispatched as itself.
+
+#### An impersonation off HTTP
+
+An `Impersonating` cannot be pickled either. A queue carries a pair for each
+person under the name of their side, and
+[`resolve_impersonating`][django_service_specs.authorization.resolve_impersonating.resolve_impersonating]
+resolves both again:
+
+```python
+--8<--
+docs/examples/dispatching.py:impersonation_off_http
+--8<--
+```
+
+The names are what tells the two apart. `resolve_acting_for` refuses this
+mapping and `resolve_impersonating` refuses a list of pairs, each as a
+`ValueError` before anyone is looked up, so an impersonation is never run as a
+chain nor a chain as this. `principal_resolvers=` takes a host's own kinds, as
+for a chain. The worker's dispatch asks the policy again, so its process needs
+the setting too.
 
 ## Binding without dispatching
 
@@ -1036,7 +1145,7 @@ the spec and the mount's `pool_seeds` and refuses it, as one
   preconditions are handed the service's pool, and a selector spec's the
   selector's with the rows as `collection` or the row as `instance`; an
   affordance condition, the spec's own or one a selector's `affordances` maps
-  to, is handed only the call's seeds (`user`, `progress`, `call_context`,
+  to, is handed only the call's seeds (`user`, `impersonator`, `progress`, `call_context`,
   `request`, `view` and those the mount registers), so a rename whose
   condition reads `frozen` is refused on a mount registering no `frozen` seed;
   the output selector is handed the service's return as `instance` and
@@ -1285,7 +1394,9 @@ carries an identifier, not a user, so a worker passes `principal_id`; it is
 resolved with `resolve_principal` inside the hop, since resolving it is a
 query, and a missing or deactivated user is refused with
 `PrincipalUnavailable`. It names one user: a worker carrying
-[a chain](#a-chain-off-http) calls `resolve_acting_for` in a `sync_to_async` hop
+[a chain](#a-chain-off-http) or
+[an impersonation](#an-impersonation-off-http) calls `resolve_acting_for` or
+`resolve_impersonating` in a `sync_to_async` hop
 of its own and passes `principal`. A grant never covers a principal resolved there, because a grant is
 bound to the principal object it was made for, and neither do
 [seeds handed on from a prelude](#seeds-handed-on-from-the-prelude), which
@@ -1637,7 +1748,7 @@ it: the dict passed, else the one the pool carries, else a fresh one. Handed
 one dict as the parameter and a different one in the pool, they refuse with
 `ImproperlyConfigured` rather than choose. On a spec declaring
 `context_arguments`, `unmet_operation_affordance` and its twin skip a condition
-naming anything but `user` or `progress`, as they skip one on the row, and
+naming anything but `user`, `progress` or `impersonator`, as they skip one on the row, and
 dispatch enforces it at the call.
 
 ### Arguments that build the context

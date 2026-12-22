@@ -8,7 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from django_service_specs.pool.null_progress import null_progress
 from django_service_specs.pool.utils import pool_kwargs
-from django_service_specs.types.utils import CALL_CONTEXT
+from django_service_specs.types.utils import CALL_CONTEXT, IMPERSONATOR
 from django_service_specs.validation.validation_context import ValidationContext
 
 BOUND_KEYWORDS = frozenset({"data", "files", "instance"})
@@ -26,6 +26,7 @@ def extra_keywords(
     if form_kwargs is None:
         return {}
     pool = {
+        IMPERSONATOR: None,
         "progress": null_progress,
         **context.ambient,
         CALL_CONTEXT: context.call_context,

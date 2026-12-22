@@ -14,7 +14,7 @@ from django_service_specs.pool.resolve_callable_kwargs import resolve_callable_k
 from django_service_specs.types.transport_key import TRANSPORT_KEY
 from django_service_specs.types.utils import callable_name, check_callable
 
-HANDED_TO_BUILD: Final = ("user", "arguments", "call_context")
+HANDED_TO_BUILD: Final = ("user", "arguments", "call_context", "impersonator")
 """The keywords dispatch offers ``build``, which is handed those it declares."""
 
 
@@ -67,7 +67,7 @@ class ContextArguments:
             provider's key may share a name: the argument stays the caller's,
             and the provider's value goes to its own callable.
         build: A sync callable, handed by keyword those of ``user``,
-            ``arguments`` and ``call_context`` it declares, which returns a
+            ``arguments``, ``call_context`` and ``impersonator`` it declares, which returns a
             mapping of entries for this call's context, such as
             ``{"view": ...}``. ``arguments`` holds these parameters alone, as the
             shape check read them, one the caller left out absent;
@@ -119,5 +119,6 @@ class ContextArguments:
         except (ValueError, TypeError) as refused:
             raise ImproperlyConfigured(
                 f"{label} is {callable_name(self.build)}, which cannot be called with the "
-                f"keywords dispatch hands it, user, arguments and call_context: {refused}."
+                f"keywords dispatch hands it, user, arguments, call_context and "
+                f"impersonator: {refused}."
             ) from None

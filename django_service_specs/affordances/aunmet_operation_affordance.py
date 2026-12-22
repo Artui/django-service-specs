@@ -41,7 +41,7 @@ async def aunmet_operation_affordance(
     operation it lists, and most declare nothing. ``spec`` may be a
     [`SpecSource`][django_service_specs.specs.spec_source.SpecSource], read as
     the spec it compiles to. On a spec declaring ``context_arguments`` a
-    condition naming anything but ``user`` or ``progress``, or taking ``**kwargs``
+    condition naming anything but ``user``, ``progress`` or ``impersonator``, or taking ``**kwargs``
     where ``reserved`` holds a seed beyond those, is skipped here as there, and
     dispatch enforces it at the call
     (test_a_condition_on_a_context_no_arguments_built_is_skipped_here_too).

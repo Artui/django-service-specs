@@ -329,7 +329,7 @@ class FormValidator(Validator):
     It is a callable returning a mapping of extra constructor keywords, such
     as a queryset scoped by the caller's tenant, and it binds through the
     pool as a selector or a service does, naming what it wants: ``user``,
-    ``progress``, every registered seed, and the target under the name the
+    ``impersonator``, ``progress``, every registered seed, and the target under the name the
     service receives it by, from the context's ``resolved``: ``instance``
     for a spec with an instance selector, ``None`` when one that allows none
     finds no row, ``collection`` for one with a collection selector, and

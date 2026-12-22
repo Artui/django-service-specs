@@ -3,9 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, NoReturn
 
+from django_service_specs.types.composite_principal import CompositePrincipal
+
 
 @dataclass(frozen=True)
-class ActingFor:
+class ActingFor(CompositePrincipal):
     """A principal acting for another: a chain of two or more, the actor first.
 
     Support staff acting for a customer, an API client on a user's behalf, an
@@ -20,7 +22,8 @@ class ActingFor:
         dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
 
     That is delegation: the call may do only what every link may. It is not
-    logging in as someone, where the principal is that user alone.
+    logging in as someone, which is
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating].
 
     **A permission check never sees one.** It is asked about one link at a time,
     so a check that reads ``principal`` needs no change to judge one principal
@@ -51,8 +54,8 @@ class ActingFor:
 
     Raises:
         TypeError: ``chain`` is neither a tuple nor a list, or a link is
-            ``None`` or itself an ``ActingFor``: whoever the inner chain names
-            belongs in this one, link by link.
+            ``None``, an ``Impersonating`` or itself an ``ActingFor``: whoever an
+            inner chain names belongs in this one, link by link.
         ValueError: ``chain`` has fewer than two links. A principal acting for
             nobody is handed to dispatch as itself.
     """
@@ -66,7 +69,7 @@ class ActingFor:
             )
         object.__setattr__(self, "chain", tuple(self.chain))
         for index, link in enumerate(self.chain):
-            if link is None or isinstance(link, ActingFor):
+            if link is None or isinstance(link, CompositePrincipal):
                 raise TypeError(
                     f"ActingFor.chain[{index}] is {type(link).__name__}, which is no principal. "
                     "Pass each principal as a link of its own."

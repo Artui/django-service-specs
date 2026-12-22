@@ -5185,7 +5185,7 @@ class TestTheCallContext:
             served.context.ambient,
             read.context.ambient,
         ):
-            assert set(ambient) == {"user", "progress", "tenant"}
+            assert set(ambient) == {"user", "impersonator", "progress", "tenant"}
 
 
 @_ENTRIES

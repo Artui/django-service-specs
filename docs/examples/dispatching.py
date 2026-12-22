@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -21,6 +22,7 @@ from django_service_specs import (
     DispatchResult,
     FormValidator,
     Grant,
+    Impersonating,
     InvalidArguments,
     NoneOf,
     NotPermitted,
@@ -48,6 +50,7 @@ from django_service_specs import (
     form_keywords,
     present,
     resolve_acting_for,
+    resolve_impersonating,
     resolve_seeds,
     resolve_target,
     seeded_pool,
@@ -790,3 +793,68 @@ def run_queued(spec: Any, pairs: list[Any], arguments: dict[str, Any]) -> Dispat
 
 
 # --8<-- [end:chain_off_http]
+
+
+# --8<-- [start:may_impersonate]
+def may_impersonate(actor: Any, subject: Any) -> bool:
+    return (
+        actor.has_perm("support.impersonate")
+        and actor != subject
+        and not subject.is_superuser
+        and not subject.is_staff
+    )
+
+
+# --8<-- [end:may_impersonate]
+
+
+# --8<-- [start:impersonate]
+def titles_as(actor: Any, subject: Any) -> list[str]:
+    principal = Impersonating(actor=actor, subject=subject)
+    result = dispatch(list_notes_spec, principal=principal, arguments={})
+    return [note.title for note in result.value]
+
+
+# --8<-- [end:impersonate]
+
+
+# --8<-- [start:not_impersonated]
+def erase_account(*, user: Any) -> None:
+    user.delete()
+
+
+erase_account_spec = ServiceSpec(
+    service=erase_account, permissions=[IsSignedIn()], allow_impersonation=False
+)
+# --8<-- [end:not_impersonated]
+
+
+# --8<-- [start:record_the_actor]
+audit = logging.getLogger("support.audit")
+
+
+def retitle(*, user: Any, impersonator: Any, instance: Note, title: str) -> Note:
+    instance.title = title
+    instance.save(update_fields=["title"])
+    audit.info(
+        "Note %s retitled as %s by %s",
+        instance.pk,
+        user.get_username(),
+        (impersonator or user).get_username(),
+    )
+    return instance
+
+
+# --8<-- [end:record_the_actor]
+
+
+# --8<-- [start:impersonation_off_http]
+def pairs_of(call: Impersonating) -> dict[str, tuple[str, Any]]:
+    return {"actor": ("user", call.actor.pk), "subject": ("user", call.subject.pk)}
+
+
+def run_queued_as(spec: Any, pairs: dict[str, Any], arguments: dict[str, Any]) -> DispatchResult:
+    return dispatch(spec, principal=resolve_impersonating(pairs), arguments=arguments)
+
+
+# --8<-- [end:impersonation_off_http]

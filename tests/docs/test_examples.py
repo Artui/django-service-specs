@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import logging
 import pickle
 import re
 from collections.abc import Callable, Iterator
@@ -11,9 +12,11 @@ from typing import Any
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser, Group
+from django.contrib.auth.models import AnonymousUser, Group, Permission
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 
 import django_service_specs
@@ -26,6 +29,7 @@ from django_service_specs import (
     DispatchError,
     FieldAudience,
     Grant,
+    Impersonating,
     InvalidArguments,
     NotPermitted,
     Parameter,
@@ -85,6 +89,9 @@ def section(path: Path, name: str) -> str:
     text = path.read_text()
     start = text.index(f"# --8<-- [start:{name}]\n") + len(f"# --8<-- [start:{name}]\n")
     return text[start : text.index(f"# --8<-- [end:{name}]")]
+
+
+ANYONE = "tests.dispatch.impersonation.POLICY"
 
 
 @pytest.fixture
@@ -654,6 +661,62 @@ class TestDispatching:
         with pytest.raises(PrincipalUnavailable):
             dispatching.run_queued(spec, [("client", "nobody"), ("user", ada.pk)], {})
 
+    def test_the_policy_refuses_staff_superusers_and_the_actor_themselves(
+        self, ada: Any, bob: Any
+    ) -> None:
+        assert not dispatching.may_impersonate(bob, ada)
+        kind = ContentType.objects.get_for_model(Note)
+        # ``has_perm`` reads the app label off the content type.
+        ContentType.objects.filter(pk=kind.pk).update(app_label="support")
+        bob.user_permissions.add(
+            Permission.objects.create(content_type=kind, codename="impersonate", name="i")
+        )
+        bob = get_user_model().objects.get(pk=bob.pk)
+        assert dispatching.may_impersonate(bob, ada)
+        assert not dispatching.may_impersonate(bob, bob)
+        users = get_user_model().objects
+        assert not dispatching.may_impersonate(bob, users.create_user("c", is_staff=True))
+        assert not dispatching.may_impersonate(bob, users.create_user("d", is_superuser=True))
+
+    def test_an_impersonated_call_runs_as_its_subject_where_the_policy_allows(
+        self, ada: Any, bob: Any
+    ) -> None:
+        Note.objects.create(owner=ada, title="Mine")
+        Note.objects.create(owner=bob, title="Theirs")
+        with pytest.raises(NotPermitted):
+            dispatching.titles_as(bob, ada)
+        with override_settings(SERVICE_SPECS_IMPERSONATION_POLICY=ANYONE):
+            assert dispatching.titles_as(bob, ada) == ["Mine"]
+            with pytest.raises(NotPermitted):
+                dispatch(
+                    dispatching.erase_account_spec, principal=Impersonating(bob, ada), arguments={}
+                )
+            ada.refresh_from_db()
+            dispatch(dispatching.erase_account_spec, principal=ada, arguments={})
+        assert not get_user_model().objects.filter(username="ada").exists()
+
+    def test_a_service_records_the_actor_a_queued_call_carried(
+        self, ada: Any, bob: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        note = Note.objects.create(owner=ada, title="Old")
+        spec = ServiceSpec(
+            service=dispatching.retitle,
+            permissions=[Unrestricted()],
+            reads=Parameters.of(Parameter("title", "string", required=True)),
+            instance_selector_spec=SelectorSpec(kind=SelectorKind.RETRIEVE, selector=lambda: note),
+        )
+        pairs = json.loads(json.dumps(dispatching.pairs_of(Impersonating(bob, ada))))
+        with (
+            caplog.at_level(logging.INFO, logger="support.audit"),
+            override_settings(SERVICE_SPECS_IMPERSONATION_POLICY=ANYONE),
+        ):
+            dispatching.run_queued_as(spec, pairs, {"title": "New"})
+            dispatch(spec, principal=ada, arguments={"title": "Newer"})
+        assert caplog.messages == [
+            f"Note {note.pk} retitled as ada by bob",
+            f"Note {note.pk} retitled as ada by ada",
+        ]
+
     def test_a_listing_leaves_out_the_specs_whose_checks_declare_arguments(self, ada: Any) -> None:
         specs = [dispatching.note_spec, dispatching.owned_note_spec]
         assert dispatching.listed_before_any_call(specs) == [dispatching.note_spec]
@@ -816,7 +879,7 @@ class TestDispatching:
         assert pool["request"] == "10.0.0.7"
         assert pool["user"] is ada
         # The context the resolver read is no entry of the pool.
-        assert set(pool) == {"user", "progress", "request"}
+        assert set(pool) == {"user", "impersonator", "progress", "request"}
         with pytest.raises(TypeError, match="'request'"):
             base_pool(user=ada, seeds=dispatching.request_seeds, request=request)
 

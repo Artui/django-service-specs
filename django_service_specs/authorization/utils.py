@@ -11,6 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from django_service_specs.authorization.acting_for import ActingFor
 from django_service_specs.authorization.is_deactivated import is_deactivated
+from django_service_specs.authorization.not_permitted import NotPermitted
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.authorization.principal_unavailable import PrincipalUnavailable
 from django_service_specs.authorization.sync_answer import sync_answer
@@ -18,7 +19,15 @@ from django_service_specs.authorization.unrestricted import Unrestricted
 from django_service_specs.pool.pool_seeds import PoolSeeds
 from django_service_specs.pool.seeded_pool import seeded_pool
 from django_service_specs.pool.utils import call_entries, only_seeds
-from django_service_specs.types.utils import check_callable
+from django_service_specs.settings import impersonation_policy
+from django_service_specs.types.impersonating import Impersonating
+from django_service_specs.types.utils import (
+    IMPERSONATOR,
+    callable_name,
+    check_callable,
+    impersonator_of,
+    seen_as,
+)
 
 
 def asked_with(
@@ -47,8 +56,9 @@ def offered_to_checks(
 
 def each_link(principal: Any, offered: dict[str, Any]) -> Iterator[tuple[Any, dict[str, Any]]]:
     """Whom a check is asked about, with what it is offered: a chain's links share no context."""
+    offered = {**offered, IMPERSONATOR: impersonator_of(principal)}
     if not isinstance(principal, ActingFor):
-        yield principal, offered
+        yield seen_as(principal), offered
         return
     for link in principal.chain:
         yield link, {**offered, "call_context": dict(offered["call_context"])}
@@ -142,6 +152,27 @@ class _Combinator(PermissionCheck):
         return True
 
 
+def admit(spec: Any, principal: Any) -> None:
+    """Refuse a deactivated ``principal``, then an impersonation the policy or ``spec`` refuses."""
+    refuse_deactivated(principal)
+    if not isinstance(principal, Impersonating):
+        return
+    policy = impersonation_policy()
+    if policy is None:
+        raise NotPermitted()
+    answer = policy(principal.actor, principal.subject)
+    if not sync_answer(answer, asked=callable_name(policy)):
+        raise NotPermitted()
+    if not spec.allow_impersonation:
+        raise NotPermitted()
+
+
+def admit_impersonation(spec: Any, principal: Any) -> None:
+    """``admit`` for an impersonation alone, where another principal is left to dispatch."""
+    if isinstance(principal, Impersonating):
+        admit(spec, principal)
+
+
 def refuse_deactivated(principal: Any) -> None:
     """Raise ``PrincipalUnavailable`` for a ``principal`` deactivated, or with a link that is."""
     if is_deactivated(principal):
@@ -201,7 +232,7 @@ def reads_built_context(spec: Any, question: tuple[str, int]) -> bool:
     """Whether a check of ``spec`` is asked ``question`` with what ``context_arguments`` build."""
     method, positional = question
     return spec.context_arguments is not None and any(
-        declared_keywords(check, method, positional=positional) - {"arguments"}
+        declared_keywords(check, method, positional=positional) - {"arguments", IMPERSONATOR}
         for check in spec.permissions or ()
     )
 

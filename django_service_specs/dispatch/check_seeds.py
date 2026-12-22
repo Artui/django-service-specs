@@ -76,8 +76,8 @@ _UNDECLARED: Final = (
     "a default."
 )
 _UNSEEDED: Final = (
-    "a condition is handed only the call's seeds - user, progress, call_context, request, "
-    "view and those this mount registers - so every call reaching it would fail. Register "
+    "a condition is handed only the call's seeds - user, impersonator, progress, call_context, "
+    "request, view and those this mount registers - so every call reaching it would fail. Register "
     "the seed on the mount, or give it a default."
 )
 _UNRETURNED: Final = (
@@ -86,16 +86,16 @@ _UNRETURNED: Final = (
     "result, register the seed on the mount, or give it a default."
 )
 _UNPROVIDED: Final = (
-    "a provider is handed what every pool carries - user, progress, call_context, shapes, "
-    "request, view - the seeds this mount registers and its seat's reads, and for a service "
-    "the target as instance or collection; never data, a Validator's value, nor a read a "
+    "a provider is handed what every pool carries - user, impersonator, progress, call_context, "
+    "shapes, request, view - the seeds this mount registers and its seat's reads, and for a "
+    "service the target as instance or collection; never data, a Validator's value, nor a read a "
     "kwargs provider is typed to fill, so every call reaching it would fail. Register the "
     "seed on the mount, declare the read, or give it a default."
 )
 _UNREPORTED: Final = (
-    "a progress_reporter is handed only the call's seeds - user, progress, call_context, "
-    "shapes, request, view and those this mount registers - so every call reaching it would "
-    "fail. Register the seed on the mount, or give it a default."
+    "a progress_reporter is handed only the call's seeds - user, impersonator, progress, "
+    "call_context, shapes, request, view and those this mount registers - so every call reaching "
+    "it would fail. Register the seed on the mount, or give it a default."
 )
 # What a call leaving out an optional read a seat requires meets: the fourth
 # refusal's account of it. A provider is bound by ``pool_kwargs``, which never
@@ -142,7 +142,7 @@ def check_seeds(
        fills one, a read of its name included.
     3. **A keyword the callable requires that nothing fills**: by name, with
        no default, and in none of the places dispatch fills a keyword from
-       - what every pool carries (``user``, ``progress``, ``call_context``,
+       - what every pool carries (``user``, ``impersonator``, ``progress``, ``call_context``,
        ``shapes``, ``request``, ``view``), a seed ``pool_seeds`` registers,
        a read of the callable's own seat, a key the seat's typed ``kwargs``
        provider names, and for a service ``data``, and ``instance`` or
@@ -159,8 +159,8 @@ def check_seeds(
          ``collection`` (a LIST) or the row as ``instance`` (a RETRIEVE);
        - each callable ``Affordance`` condition, the spec's own and those
          a selector's ``affordances`` map to, handed only the call's seeds:
-         ``user``, ``progress``, ``call_context``, ``request``, ``view``
-         and a seed ``pool_seeds`` registers, never an argument
+         ``user``, ``impersonator``, ``progress``, ``call_context``,
+         ``request``, ``view`` and a seed ``pool_seeds`` registers, never an argument
          (``ambient_pool``); a condition on the row binds nothing;
        - the output selector, handed the service's return as ``instance``
          and ``result`` and what every pool carries, never an argument nor

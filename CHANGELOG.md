@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] — 2026-12-22
+
+### Added
+
+- **`Impersonating(actor, subject)`, a principal logged in as another.** Handed as `principal` to
+  `dispatch`, `adispatch` or any function a transport runs ahead of them, it runs the call as the
+  subject: the permission checks are asked about them, `user` is them, and a spec written for one
+  user runs unchanged. An `ActingFor` is the opposite, where every link must be allowed and `user`
+  is the chain; neither can hold the other. A `Grant` or a seeds carrier covers the
+  `Impersonating` it was minted for, never the subject alone, and pickling one is refused.
+- **`SERVICE_SPECS_IMPERSONATION_POLICY`**, the dotted path to a sync function handed
+  `(actor, subject)`, which says who may. Unset, or answering false, the call is `NotPermitted`. It
+  is asked on every call, one with a grant included, once both people are found active. The kernel
+  compares nobody's rank: refuse a superuser and other staff in the policy.
+- **`allow_impersonation=False` on `ServiceSpec` and `SelectorSpec`** refuses an impersonated call
+  whatever the policy says. The default is `True`. On a nested selector it is refused at
+  construction, since only the outer spec's is read.
+- **`impersonator`, the actor, by name**: a check, condition, provider, selector, service or seed
+  resolver declaring it is handed the person really making the call, and `None` on any other call.
+  A callable taking `**kwargs` is not handed it. `ambient` on the Validator's and the presenter's
+  contexts holds it too.
+- **`resolve_impersonating({"actor": pair, "subject": pair})`** makes one from the `(kind, id)`
+  pairs a queue carried, resolving both people again. It refuses a chain's list of pairs, and
+  `resolve_acting_for` refuses this mapping, so neither is read back as the other.
+
+### Changed
+
+- **Breaking: `impersonator` is a reserved name.** A parameter, a filter, a `ContextArguments`
+  parameter, a registered seed or an `extra_kwargs` key of that name is refused with the errors a
+  parameter named `user` meets. Rename it. A callable that declares `impersonator` with a default
+  is now handed the actor or `None`, never its default.
+- **`base_pool` and `seeded_pool` return an `impersonator` entry**, `None` unless `user=` is an
+  `Impersonating`. A test comparing the whole pool needs it; `base_pool(impersonator=...)` is a
+  `TypeError`.
+
 ## [0.49.0] — 2026-12-21
 
 ### Added
@@ -3460,7 +3495,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.49.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.50.0...HEAD
+[0.50.0]: https://github.com/Artui/django-service-specs/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Artui/django-service-specs/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/django-service-specs/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/Artui/django-service-specs/compare/v0.46.0...v0.47.0

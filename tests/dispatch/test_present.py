@@ -580,7 +580,7 @@ class TestTheCallsContext:
         assert first.ambient["tenant"] == "tenant-of-ada"
         assert first.ambient["user"] is ada
         # The seeds alone: never an argument, a provider's key or the rows.
-        assert set(first.ambient) == {"user", "progress", "tenant"}
+        assert set(first.ambient) == {"user", "impersonator", "progress", "tenant"}
         with pytest.raises(TypeError):
             first.ambient["tenant"] = "another"  # ty: ignore[invalid-assignment]
 
@@ -620,7 +620,7 @@ class TestTheCallsContext:
 
         assert present(spec, result) == {"title": "a"}
         [context] = presenter.contexts
-        assert set(context.ambient) == {"user", "progress", "tenant"}
+        assert set(context.ambient) == {"user", "impersonator", "progress", "tenant"}
 
     def test_a_service_spec_s_context_carries_its_resolved_target(self) -> None:
         ada = make_user("ada")
