@@ -1744,6 +1744,8 @@ returning those keywords:</p>
 what it wants:</p>
 <ul>
 <li><code>user</code>, the principal, on every path;</li>
+<li><code>impersonator</code>, <a href="../dispatching/#logged-in-as-someone">who is logged in as the principal</a>,
+  or <code>None</code>;</li>
 <li><code>progress</code>, the call's reporter, or
   <a class="autorefs autorefs-internal" title="null_progress" href="../reference/#django_service_specs.pool.null_progress.null_progress"><code>null_progress</code></a>
   where there is none;</li>
@@ -1784,8 +1786,8 @@ it as the post will. Handed none, or with a
       dataclass
   " href="../reference/#django_service_specs.validation.validation_context.ValidationContext"><code>ValidationContext</code></a>
 built by hand, there are no seeds, so a callable naming one gives it a
-default or fails with Python's own <code>TypeError</code>; <code>user</code> and <code>progress</code> are
-there still.
+default or fails with Python's own <code>TypeError</code>; <code>user</code>, <code>impersonator</code> and <code>progress</code>
+are there still.
 <a class="autorefs autorefs-internal" title="form_keywords" href="../reference/#django_service_specs.adapters.forms.form_keywords.form_keywords"><code>form_keywords</code></a>
 is the off-dispatch path for building the form itself: it resolves the seeds
 of the <code>pool_seeds=</code> it is handed that the callable would be handed. <code>bind_arguments</code> names the <code>target=</code> it is passed as dispatch

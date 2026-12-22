@@ -2992,6 +2992,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.types.impersonating.Impersonating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impersonating
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.dispatch.grant.Grant" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3190,6 +3201,17 @@
     <span class="md-ellipsis">
       
         resolve_acting_for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.resolve_impersonating.resolve_impersonating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_impersonating
       
     </span>
   </a>
@@ -7363,6 +7385,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#django_service_specs.types.impersonating.Impersonating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impersonating
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#django_service_specs.dispatch.grant.Grant" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7561,6 +7594,17 @@
     <span class="md-ellipsis">
       
         resolve_acting_for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django_service_specs.authorization.resolve_impersonating.resolve_impersonating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_impersonating
       
     </span>
   </a>
@@ -9573,6 +9617,19 @@ output format is <code>SPEC_CLI_OUTPUT</code>, read by
   import, or one naming anything but a registry is refused as
   <code>ImproperlyConfigured</code> where it is read. See
   <a href="../schema/#field-schema-rules">field schema rules</a>.</li>
+<li><strong><code>SERVICE_SPECS_IMPERSONATION_POLICY</code></strong>: the dotted path to a sync function
+  handed <code>(actor, subject)</code>, true when the first may be logged in as the second.
+  Unset, nobody may. It is asked on every call an
+  <a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+  makes. A value that is no string, a path that does not import, or one naming a
+  class, an <code>async def</code> or anything else that cannot be called is refused as
+  <code>ImproperlyConfigured</code> where it is read. See
+  <a href="../dispatching/#logged-in-as-someone">logged in as someone</a>.</li>
 </ul>
 <h2 id="specs">Specs<a class="headerlink" href="#specs" title="Permanent link">&para;</a></h2>
 
@@ -10111,6 +10168,29 @@ Part of <code>parameters()</code>, ahead of every other, and never handed to
 a check, a provider or the service. <code>None</code>, the default, leaves the
 call's context the transport's own dict. Declared
 here alone: a nested selector declaring its own is refused.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.specs.service_spec.ServiceSpec.allow_impersonation">allow_impersonation</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the spec may be run by someone logged in as
+another, an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>.
+<code>True</code>, the default, leaves it to the project's policy; <code>False</code>
+refuses the call as <code>NotPermitted</code> once the policy has allowed it,
+for what only the person themselves may do: a password, a payment, a
+consent. Declared here alone: <code>False</code> on a nested selector is
+refused.</p>
               </div>
             </td>
           </tr>
@@ -10774,6 +10854,29 @@ nested selector, whose call is the enclosing service spec's.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.specs.selector_spec.SelectorSpec.allow_impersonation">allow_impersonation</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the spec may be run by someone logged in as
+another, an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>.
+<code>True</code>, the default, leaves it to the project's policy; <code>False</code>
+refuses the call as <code>NotPermitted</code> once the policy has allowed it,
+for what only the person themselves may do: a password, a payment, a
+consent. <code>False</code> is refused on a nested selector, whose
+call is the enclosing service spec's.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -11058,7 +11161,7 @@ and the provider's value goes to its own callable.</p>
             <td>
               <div class="doc-md-description">
                 <p>A sync callable, handed by keyword those of <code>user</code>,
-<code>arguments</code> and <code>call_context</code> it declares, which returns a
+<code>arguments</code>, <code>call_context</code> and <code>impersonator</code> it declares, which returns a
 mapping of entries for this call's context, such as
 <code>{"view": ...}</code>. <code>arguments</code> holds these parameters alone, as the
 shape check read them, one the caller left out absent;
@@ -12985,7 +13088,7 @@ the caller sent, or refuses the call with <code>ImproperlyConfigured</code> if i
 cannot. It trails the other two with a default, so a context built from a
 principal and a target is a whole call.</p>
 <p><code>ambient</code> is the call's base pool as dispatch resolved it: <code>user</code>,
-<code>progress</code> and every registered seed - an HTTP adapter's <code>request</code>,
+<code>impersonator</code>, <code>progress</code> and every registered seed - an HTTP adapter's <code>request</code>,
 a view it registers, a tenant - read-only at its top level. Its values
 are the call's own live objects - the principal itself, for one - so a
 Validator must not mutate them
@@ -12995,7 +13098,8 @@ reads what its caller registered, as a serializer reads its context's
 <code>request</code>, finds it here rather than in an argument. It never holds an
 argument, a validated value or the target, which have seats of their
 own. Empty for a context built by hand, and in <code>bind_arguments</code> handed
-no <code>pool_seeds</code>; it trails the others, so neither changes.</p>
+no <code>pool_seeds</code>, but for the <code>impersonator</code> an <code>Impersonating</code> leaves
+there; it trails the others, so neither changes.</p>
 <p><code>resolved</code> is the target under the pool name dispatch hands it to the
 service as, read-only: <code>{"instance": row}</code> for a spec with an instance
 selector - <code>{"instance": None}</code> when one that allows none finds no row
@@ -13279,7 +13383,7 @@ read the call it is rendering for.</p>
 <li><code>target</code> is the row or the queryset a service spec resolved, <code>None</code>
   for a create and for a selector spec, whose rows are the value itself.</li>
 <li><code>ambient</code> is the call's base pool, read-only at its top level:
-  <code>user</code>, <code>progress</code> and every registered seed, such as an HTTP
+  <code>user</code>, <code>impersonator</code>, <code>progress</code> and every registered seed, such as an HTTP
   adapter's <code>request</code>. Its values are the call's own live objects, so a
   presenter must not mutate them
   (test_a_selector_spec_s_rows_are_each_presented_with_the_call_s_context
@@ -16371,7 +16475,7 @@ form that declares none is built from <code>data</code> and <code>files</code> a
 It is a callable returning a mapping of extra constructor keywords, such
 as a queryset scoped by the caller's tenant, and it binds through the
 pool as a selector or a service does, naming what it wants: <code>user</code>,
-<code>progress</code>, every registered seed, and the target under the name the
+<code>impersonator</code>, <code>progress</code>, every registered seed, and the target under the name the
 service receives it by, from the context's <code>resolved</code>: <code>instance</code>
 for a spec with an instance selector, <code>None</code> when one that allows none
 finds no row, <code>collection</code> for one with a collection selector, and
@@ -16601,7 +16705,7 @@ only the bind may set, is refused with <code>ImproperlyConfigured</code>. Spread
 beside those three: <code>form_class(data=..., **form_keywords(...))</code>.</p>
 <p>The pool holds:</p>
 <ul>
-<li><code>user</code>, the principal;</li>
+<li><code>user</code>, the principal, and <code>impersonator</code>, the actor behind it or <code>None</code>;</li>
 <li><code>progress</code>, the no-op reporter, since no call is running;</li>
 <li>the registered seeds of <code>pool_seeds</code> that <code>form_kwargs</code> would be
   handed, resolved once for the principal, and no other: the seeds it
@@ -16616,6 +16720,15 @@ beside those three: <code>form_class(data=..., **form_keywords(...))</code>.</p>
   with an instance selector, <code>collection</code> for one with a collection
   selector, and nothing for a create.</li>
 </ul>
+<p>An
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+is refused as dispatch refuses one, before any seed resolves: either person
+deactivated, the project's policy, then the spec's <code>allow_impersonation</code>.</p>
 <p>A deactivated principal resolves no seed, as on dispatch, which refuses one
 before any resolver runs: where a seed would be resolved for one, this raises
 <code>PrincipalUnavailable</code> first. A call that resolves none - no <code>pool_seeds</code>,
@@ -17145,6 +17258,17 @@ in turn, the actor first; the first refusal refuses the call. A check is
 handed one link, never the chain, with a copy of <code>call_context</code> for that
 link. Everything else the call runs is handed the chain as <code>user</code>, and
 picks the link it means.</p>
+<p>It may be an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>,
+one person logged in as another. Both are checked for deactivation, then the
+project's policy and the spec's <code>allow_impersonation</code> are asked, each
+refusing as <code>NotPermitted</code>, and every step after that reads the subject as the
+principal and hands the actor to whatever names <code>impersonator</code>.</p>
 <p>Then the same seven steps for both kinds of spec, and for <code>adispatch</code>:</p>
 <ol>
 <li><a class="autorefs autorefs-internal" title="check_arguments" href="#django_service_specs.parameters.check_arguments.check_arguments"><code>check_arguments</code></a>
@@ -17565,10 +17689,18 @@ disagree about who may act.</p>
 
   
       dataclass
-  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, as in
-<code>dispatch</code>. <code>principal_id</code> names one user and never a chain: a worker
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a> or an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>, as in
+<code>dispatch</code>. <code>principal_id</code> names one user and never either: a worker
 resolves the pairs it carried with
-<a class="autorefs autorefs-internal" title="resolve_acting_for" href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for"><code>resolve_acting_for</code></a>,
+<a class="autorefs autorefs-internal" title="resolve_acting_for" href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for"><code>resolve_acting_for</code></a>
+or
+<a class="autorefs autorefs-internal" title="resolve_impersonating" href="#django_service_specs.authorization.resolve_impersonating.resolve_impersonating"><code>resolve_impersonating</code></a>,
 in a hop of its own, and passes the result as <code>principal</code>.</p>
 <p><code>progress</code> reaches the run as it does under <code>dispatch</code>, including an
 <code>async def</code> one awaited on the loop, so a reporter must be safe to call
@@ -18405,6 +18537,15 @@ resolves in each of dispatch's pools as it always does
 with <code>principal</code> as <code>user</code> and no live reporter; a resolver raising -
 <code>PrincipalUnavailable</code> for one - ends the call here. A spec declaring
 no permissions resolves nothing, and <code>authorize</code> refuses it next.</p>
+<p>An
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+is refused as dispatch refuses one, before anything else: either person
+deactivated, the project's policy, then the spec's <code>allow_impersonation</code>.</p>
 <p>A deactivated <code>principal</code> is refused first, as <code>PrincipalUnavailable</code>,
 before any seed resolves, as dispatch refuses one
 (test_a_deactivated_principal_resolves_no_seed).</p>
@@ -18682,8 +18823,8 @@ dispatch refuses for sharing a seed's name is refused here too, with
 <code>ImproperlyConfigured</code>
 (test_an_unmarked_read_named_like_a_registered_seed_is_refused_only_with_the_seeds).
 The Validator's <code>ambient</code> is the pool dispatch hands it: <code>user</code>,
-<code>progress</code> as the no-op reporter, since no call is running, and every
-registered seed, each resolved once for the principal against
+<code>impersonator</code>, <code>progress</code> as the no-op reporter, since no call is
+running, and every registered seed, each resolved once for the principal against
 <code>call_context</code>, so a <code>FormValidator</code>'s <code>form_kwargs</code> naming a seed
 is handed it
 (test_a_form_kwargs_naming_a_registered_seed_is_handed_it). A Validator
@@ -18695,7 +18836,16 @@ dispatch, whether or not the Validator reads one, so a caller binding
 often, a page re-checking a form on each edit, pays each resolver per bind.
 A spec with no Validator resolves none, since nothing it binds reads one
 (test_a_service_spec_with_no_validator_resolves_no_seed).
-A deactivated principal is refused with <code>PrincipalUnavailable</code> first,
+An
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+is refused as dispatch refuses one, before anything else: either person
+deactivated, the project's policy, then the spec's <code>allow_impersonation</code>.</p>
+<p>A deactivated principal is refused with <code>PrincipalUnavailable</code> first,
 as dispatch refuses one: before the seat refusal and the shape check, for
 every kind of spec and any registry, so no seed resolves for it
 (test_given_seeds_a_deactivated_principal_is_refused_first_as_dispatch_refuses_it,
@@ -18711,9 +18861,10 @@ them: a <code>reflected</code> read is checked as declared, so a required one is
 demanded of the caller
 (test_bind_arguments_still_demands_a_required_reflected_read), no seed is
 resolved, and the Validator's <code>ambient</code> is empty
-(test_the_validator_s_ambient_is_dispatch_s_with_any_registry). No
-principal is refused for being deactivated, unless the spec declares
-<code>context_arguments</code> and a Validator: <code>build</code> is then not asked for one
+(test_the_validator_s_ambient_is_dispatch_s_with_any_registry), but for the
+<code>impersonator</code> of an <code>Impersonating</code>: read it with <code>.get()</code>. No
+principal but an <code>Impersonating</code> is refused for being deactivated, unless
+the spec declares <code>context_arguments</code> and a Validator: <code>build</code> is then not asked for one
 (test_bind_arguments_refuses_a_deactivated_principal_before_it_asks_build).</p>
 <p><strong>A spec's</strong> <code>context_arguments</code> are checked with the rest and returned
 by neither kind of spec, as dispatch hands them to nothing
@@ -19238,7 +19389,7 @@ offender in a sorted list such as <code>['tenant']</code>.</p>
 <li><strong>A keyword the callable requires that nothing fills</strong>: by name, with
    no default, and in none of the places dispatch fills a keyword from</li>
 <li>
-<p>what every pool carries (<code>user</code>, <code>progress</code>, <code>call_context</code>,
+<p>what every pool carries (<code>user</code>, <code>impersonator</code>, <code>progress</code>, <code>call_context</code>,
    <code>shapes</code>, <code>request</code>, <code>view</code>), a seed <code>pool_seeds</code> registers,
    a read of the callable's own seat, a key the seat's typed <code>kwargs</code>
    provider names, and for a service <code>data</code>, and <code>instance</code> or
@@ -19257,8 +19408,8 @@ offender in a sorted list such as <code>['tenant']</code>.</p>
      <code>collection</code> (a LIST) or the row as <code>instance</code> (a RETRIEVE);</li>
 <li>each callable <code>Affordance</code> condition, the spec's own and those
      a selector's <code>affordances</code> map to, handed only the call's seeds:
-     <code>user</code>, <code>progress</code>, <code>call_context</code>, <code>request</code>, <code>view</code>
-     and a seed <code>pool_seeds</code> registers, never an argument
+     <code>user</code>, <code>impersonator</code>, <code>progress</code>, <code>call_context</code>,
+     <code>request</code>, <code>view</code> and a seed <code>pool_seeds</code> registers, never an argument
      (<code>ambient_pool</code>); a condition on the row binds nothing;</li>
 <li>the output selector, handed the service's return as <code>instance</code>
      and <code>result</code> and what every pool carries, never an argument nor
@@ -20212,8 +20363,9 @@ unmet here as it is refused at the call. An exception it raises propagates:
 this answers the question, and a condition that cannot be answered is not a
 <code>no</code>.</p>
 <p><strong>On a spec declaring</strong> <code>context_arguments</code> a condition naming anything
-but <code>user</code> or <code>progress</code>, or taking <code>**kwargs</code> where <code>reserved</code> holds a
-seed beyond those, which it may read, is skipped too, as one on the row is: it may read
+but <code>user</code>, <code>progress</code> or <code>impersonator</code>, or taking <code>**kwargs</code> where
+<code>reserved</code> holds a seed beyond those, which it may read, is skipped
+too, as one on the row is: it may read
 <code>view</code>, <code>request</code> or <code>call_context</code>, or a registered seed whose resolver
 does, and that context is built from arguments nobody has sent yet, so
 <code>build</code> is never asked here. A condition should name the values it reads: one
@@ -20222,7 +20374,7 @@ taking only <code>**kwargs</code> is handed the pool's seeds, never the call's <
 call's arguments build
 (test_dispatch_enforces_a_condition_the_listing_skipped), so such an
 operation may be offered and then refused. A condition naming only
-<code>user</code> or <code>progress</code> is asked as on any spec
+<code>user</code>, <code>progress</code> or <code>impersonator</code> is asked as on any spec
 (test_one_reading_only_the_principal_is_still_asked_beside_context_arguments), and
 one naming a seed is skipped
 (test_a_condition_naming_a_seed_is_skipped_at_listing_and_enforced_at_dispatch).</p>
@@ -20450,7 +20602,7 @@ the row - returns <code>None</code> before the hop: a transport asks this for ev
 operation it lists, and most declare nothing. <code>spec</code> may be a
 <a class="autorefs autorefs-internal" title="SpecSource" href="#django_service_specs.specs.spec_source.SpecSource"><code>SpecSource</code></a>, read as
 the spec it compiles to. On a spec declaring <code>context_arguments</code> a
-condition naming anything but <code>user</code> or <code>progress</code>, or taking <code>**kwargs</code>
+condition naming anything but <code>user</code>, <code>progress</code> or <code>impersonator</code>, or taking <code>**kwargs</code>
 where <code>reserved</code> holds a seed beyond those, is skipped here as there, and
 dispatch enforces it at the call
 (test_a_condition_on_a_context_no_arguments_built_is_skipped_here_too).</p>
@@ -20816,6 +20968,17 @@ check keeps there about one link is never read as another's
 (test_what_a_check_keeps_about_one_link_never_answers_for_another); but
 each copy starts from what the context holds already, so an answer kept
 there earlier answers for every link.</p>
+<p><strong>A principal logged in as another</strong> is an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>,
+and no method is handed that either: <code>principal</code> is the subject, the
+person the call runs as. A keyword <code>impersonator</code> is handed the person
+really making it, and <code>None</code> on any other call, so a check can refuse what
+only the person themselves may do on one row or at one amount.</p>
 <p><code>message</code> is what
 <a class="autorefs autorefs-internal" title="NotPermitted" href="#django_service_specs.authorization.not_permitted.NotPermitted"><code>NotPermitted</code></a>
 says when this check refuses; <code>None</code> keeps the generic wording.</p>
@@ -21220,6 +21383,8 @@ the generic wording.</p>
 
 
     <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="django_service_specs.types.composite_principal.CompositePrincipal">CompositePrincipal</span></code></p>
 
 
 
@@ -21234,7 +21399,13 @@ target-level checks too; the first refusal refuses the call:</p>
 <div class="language-text highlight"><pre><span></span><code>dispatch(spec, principal=ActingFor((staff, customer)), arguments=arguments)
 </code></pre></div>
 <p>That is delegation: the call may do only what every link may. It is not
-logging in as someone, where the principal is that user alone.</p>
+logging in as someone, which is
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>.</p>
 <p><strong>A permission check never sees one.</strong> It is asked about one link at a time,
 so a check that reads <code>principal</code> needs no change to judge one principal
 acting for another. A check that reads <code>request.user</code>, or any identity
@@ -21298,8 +21469,8 @@ every link again with
             <td>
               <div class="doc-md-description">
                 <p><code>chain</code> is neither a tuple nor a list, or a link is
-<code>None</code> or itself an <code>ActingFor</code>: whoever the inner chain names
-belongs in this one, link by link.</p>
+<code>None</code>, an <code>Impersonating</code> or itself an <code>ActingFor</code>: whoever an
+inner chain names belongs in this one, link by link.</p>
               </div>
             </td>
           </tr>
@@ -21311,6 +21482,148 @@ belongs in this one, link by link.</p>
               <div class="doc-md-description">
                 <p><code>chain</code> has fewer than two links. A principal acting for
 nobody is handed to dispatch as itself.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="django_service_specs.types.impersonating.Impersonating" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Impersonating</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#django_service_specs.types.impersonating.Impersonating" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="django_service_specs.types.composite_principal.CompositePrincipal">CompositePrincipal</span></code></p>
+
+
+
+        <p>A principal logged in as another: the call runs as <code>subject</code>, and <code>actor</code> is behind it.</p>
+<p>Handed to <code>dispatch</code>, <code>adispatch</code> or any function a transport runs ahead
+of them, as <code>principal</code>:</p>
+<div class="language-text highlight"><pre><span></span><code>dispatch(spec, principal=Impersonating(staff, customer), arguments=arguments)
+</code></pre></div>
+<p><strong>Refused until the project says who may.</strong> The policy
+<code>SERVICE_SPECS_IMPERSONATION_POLICY</code> names is asked <code>(actor, subject)</code> on
+every call, after both people are found active and before anything of the
+spec's runs. With no policy named, or one answering false, the call is
+<code>NotPermitted</code>. A spec declaring <code>allow_impersonation=False</code> then refuses it.</p>
+<p><strong>Everything after that sees the subject.</strong> The permission checks are asked
+about <code>subject</code> alone, and <code>user</code>, the <code>principal</code> of a Validator's and a
+presenter's contexts, and what a seed's resolver reads are that person, so a
+spec written for one user runs unchanged. This is the opposite of an
+<a class="autorefs autorefs-internal" title="ActingFor
+
+
+  
+      dataclass
+  " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>, where
+every link must be allowed and <code>user</code> is the chain: here the actor's own
+permissions decide nothing, and the policy is the only gate on them.</p>
+<p><strong>The actor is read by name.</strong> A check, a condition, a provider, a selector, a
+service or a seed's resolver declaring <code>impersonator</code> is handed <code>actor</code>, and
+<code>None</code> on every other call. The name is reserved, so no caller can send it,
+and a callable taking <code>**kwargs</code> is not handed it. <code>request.user</code> is
+whoever the transport put there, which the kernel does not change.</p>
+<p>A <code>Grant</code> or a seeds carrier covers the <code>Impersonating</code> it was minted for,
+by identity, and never the subject alone.</p>
+<p><strong>Not serializable</strong>: pickling one raises <code>TypeError</code>. A queue carries a
+<code>(kind, id)</code> pair for each person and the worker resolves both with
+<a class="autorefs autorefs-internal" title="resolve_impersonating" href="#django_service_specs.authorization.resolve_impersonating.resolve_impersonating"><code>resolve_impersonating</code></a>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.types.impersonating.Impersonating.actor">actor</span></code></td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The person really making the call.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="django_service_specs.types.impersonating.Impersonating.subject">subject</span></code></td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The person the call runs as.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>either side is <code>None</code>, an <code>ActingFor</code> or an <code>Impersonating</code>.</p>
               </div>
             </td>
           </tr>
@@ -21381,7 +21694,15 @@ another operation or another user covers nothing, and dispatch refuses it.</p>
 the principal is the chain itself. A grant for one of its links does not
 cover it, and one for it covers none of its links. So a transport mints a
 grant for a chain only after it has checked every link: the grant says that
-each may run the spec, and dispatch does not ask again.</p>
+each may run the spec, and dispatch does not ask again. One for an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a> covers
+that object, never its subject alone, and dispatch asks the project's policy
+and the spec's <code>allow_impersonation</code> whatever the grant says.</p>
 <p><code>target_checked</code> says the target-level checks ran too -
 <code>has_object_permission</code> on a row, <code>has_scope_permission</code> on a set or
 on nothing - which a transport can only claim once it has resolved the
@@ -21721,6 +22042,16 @@ sync - raises <code>ImproperlyConfigured</code> rather than being read as a pass
   " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
 every check's <code>has_permission</code> must pass for every link, asked one link at a
 time from the first, each with a copy of <code>call_context</code> of its own.</p>
+<p>For an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+both people's deactivation, the project's policy and the spec's
+<code>allow_impersonation</code> are asked first, grant or none, and each check is then
+asked about the subject.</p>
 <p><code>arguments</code> is handed to each check's method that declares a keyword
 of that name, and to no other, so a check that declares none is asked
 without it. Dispatch passes the call's
@@ -21877,6 +22208,16 @@ in as <code>target=</code>, so never on the list a selector spec reads.</p>
   " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
 every check's <code>has_scope_permission</code> must pass for every link, asked one link at a
 time from the first, each with a copy of <code>call_context</code> of its own.</p>
+<p>For an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+both people's deactivation, the project's policy and the spec's
+<code>allow_impersonation</code> are asked first, grant or none, and each check is then
+asked about the subject.</p>
 <p><code>arguments</code> is handed to each check's method that declares a keyword
 of that name, and to no other, so a check that declares none is asked
 without it. Dispatch passes the call's
@@ -22185,6 +22526,16 @@ place is simpler than asserting an invariant this module cannot enforce.</p>
   " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
 every check's <code>has_object_permission</code> must pass for every link, asked one link at a
 time from the first, each with a copy of <code>call_context</code> of its own.</p>
+<p>For an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+both people's deactivation, the project's policy and the spec's
+<code>allow_impersonation</code> are asked first, grant or none, and each check is then
+asked about the subject.</p>
 <p><code>arguments</code> is handed to each check's method that declares a keyword
 of that name, and to no other, so a check that declares none is asked
 without it. Dispatch passes the call's
@@ -22614,6 +22965,88 @@ is looked up.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="django_service_specs.authorization.resolve_impersonating.resolve_impersonating" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resolve_impersonating</span>
+
+
+<a href="#django_service_specs.authorization.resolve_impersonating.resolve_impersonating" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">resolve_impersonating</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">identifiers</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">principal_resolvers</span><span class="p">:</span> <span class="n">PrincipalResolvers</span> <span class="o">=</span> <span class="n">DEFAULT_PRINCIPAL_RESOLVERS</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Impersonating</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The impersonation <code>identifiers</code> name, both people looked up again.</p>
+<p>What a worker calls with what its payload carried, a <code>(kind, id)</code> pair for
+each person under the name of their side:</p>
+<div class="language-text highlight"><pre><span></span><code>{"actor": ["user", 7], "subject": ["user", 42]}
+</code></pre></div>
+<p>The sides are named rather than ordered so that the payload says what it is:
+<a class="autorefs autorefs-internal" title="resolve_acting_for" href="#django_service_specs.authorization.resolve_acting_for.resolve_acting_for"><code>resolve_acting_for</code></a>
+refuses this mapping, and this refuses its list of pairs, so neither is ever
+read back as the other. The pairs may come back from JSON as lists.</p>
+<p>Nothing is trusted from when the call was queued: each person is resolved
+through
+<a class="autorefs autorefs-internal" title="resolve" href="#django_service_specs.authorization.principal_resolvers.PrincipalResolvers.resolve"><code>PrincipalResolvers.resolve</code></a>,
+and the policy is asked again when the <code>Impersonating</code> is dispatched.
+Resolving queries, so an async caller hops once with <code>sync_to_async</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PrincipalUnavailable (django_service_specs.authorization.principal_unavailable.PrincipalUnavailable)" href="#django_service_specs.authorization.principal_unavailable.PrincipalUnavailable">PrincipalUnavailable</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>either pair names no one who may act.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImproperlyConfigured">ImproperlyConfigured</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>no resolver is registered for a pair's kind.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>identifiers</code> is not a mapping of exactly <code>actor</code> and
+<code>subject</code>, or one is not a list or tuple of two. Refused before
+anyone is looked up.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="django_service_specs.authorization.is_deactivated.is_deactivated" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">is_deactivated</span>
 
@@ -22637,8 +23070,8 @@ of the first seed resolver, the <code>authorize</code> functions handed
 <code>pool_seeds</code> and <code>form_keywords</code>, which refuse as dispatch does; and
 <code>bind_arguments</code> handed <code>pool_seeds</code>, first, as dispatch. Those four
 read it through <code>refuse_deactivated</code> in <code>authorization/utils.py</code>.
-It is public
-so that a transport in a distribution of its own refuses exactly the
+For an <code>Impersonating</code> every one of them reads it, ahead of the policy.
+It is public so that a transport in a distribution of its own refuses exactly the
 principals dispatch refuses, by calling this rather than restating it, as
 django-spec-html's entry points do with <code>request.user</code> before the
 request is read.
@@ -22652,7 +23085,14 @@ without a cycle.</p>
   " href="#django_service_specs.authorization.acting_for.ActingFor"><code>ActingFor</code></a>
 <strong>is deactivated when any of its links is</strong>, first, last or between, so a
 reader that asks this about a chain refuses it as it would the link
-(test_a_chain_is_deactivated_when_any_link_is).</p>
+(test_a_chain_is_deactivated_when_any_link_is). An
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a> is when
+either person is.</p>
 <p>Both attributes are read with <code>getattr</code> rather than assumed, because a
 principal is whatever a transport hands over:</p>
 <ul>
@@ -23966,16 +24406,25 @@ step has them.</p>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="s2">"result"</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="s2">"queryset"</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="s2">"progress"</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="s2">"call_context"</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="s2">"shapes"</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="p">}</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="s2">"impersonator"</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="s2">"call_context"</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="s2">"shapes"</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="p">}</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The names dispatch seeds into a callable's keyword pool, which no argument may use.</p>
-<p><code>user</code> is the principal, <code>progress</code> the caller's progress reporter,
+<p><code>user</code> is the principal, <code>impersonator</code> the person behind it where the call is an
+<a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a> and <code>None</code>
+otherwise, handed by name and never through <code>**kwargs</code>, <code>progress</code> the caller's
+progress reporter,
 <code>data</code> the validated values, <code>instance</code> and <code>collection</code> the resolved
 target, <code>result</code> the service's return (in an output selector's pool, where
 <code>instance</code> is that return too, as djangorestframework-services binds it) and
@@ -24010,6 +24459,7 @@ test_a_seed_resolver_naming_the_shapes_is_handed_none,
 test_a_filter_naming_the_shapes_is_handed_none; a helper's row services
 are handed its <code>**kwargs</code>, which
 test_a_catch_all_is_never_handed_the_shapes keeps free of the seed). The seven besides those two
+and <code>impersonator</code>
 are the names <code>djangorestframework-services</code> seeds for the same values, so a callable
 written for it runs under this kernel unchanged.</p>
 <p><code>progress</code> is in every pool, and live only where there is work to report on:
@@ -24141,6 +24591,10 @@ resolver when it is registered, but a plain <code>def</code> handing back a
 coroutine - a decorated <code>async def</code>, a partial over one - looks sync
 until it answers. Nothing awaits a pool entry, and a coroutine is truthy,
 so a condition reading it would read an unmet condition as met.</p>
+<p><code>user</code> is the principal as the transport handed it to dispatch. For an
+<code>Impersonating</code> the pool's <code>user</code> is its subject and <code>impersonator</code> its
+actor, which is <code>None</code> for any other principal. No policy is asked here: this
+builds a pool and decides nothing about who may act.</p>
 <p><code>progress</code> is the caller's reporter, and defaults to <code>null_progress</code>
 rather than to <code>None</code>, so a declared reporter is always callable - see
 <code>ProgressReporter</code>. Only <code>None</code> is replaced: a reporter that happens to
@@ -29447,10 +29901,10 @@ what it describes:</p>
   other spec callable and returns a <code>bool</code>. It is sync-only, declared
   with <code>def</code>: it is never awaited, so an <code>async def</code> one is refused
   when the affordance is declared. It sees the pool's seeds
-  only: <code>user</code>, <code>progress</code> and any registered pool seed, an HTTP
-  adapter's <code>request</code> among them. Never the call's target or input, and
-  never a client argument - the caller does not get to decide whether the
-  operation is available.</li>
+  only: <code>user</code>, <code>impersonator</code>, <code>progress</code>, <code>call_context</code> and any
+  registered pool seed, an HTTP adapter's <code>request</code> among them.
+  Never the call's target or input, and never a client argument - the
+  caller does not get to decide whether the operation is available.</li>
 </ul>
 <p><strong>A Python callable over the row is refused, and that refusal is the design.</strong>
 A predicate the ORM cannot read has to run once per row, which turns every

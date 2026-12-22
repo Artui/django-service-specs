@@ -1026,6 +1026,20 @@ behaviour.</p>
   <code>call_context</code> dict for each link, or keys the answers it keeps by principal,
   since the copies dispatch makes per link start from what the dict already holds,
   and an answer cached there earlier answers for every link.</li>
+<li><strong>A principal logged in as another.</strong> A transport that serves impersonated calls
+  hands <code>dispatch</code>, and each function it runs first, the
+  <a class="autorefs autorefs-internal" title="Impersonating
+
+
+  
+      dataclass
+  " href="../reference/#django_service_specs.types.impersonating.Impersonating"><code>Impersonating</code></a>
+  itself, one object for the whole call, never the subject alone: a grant covers
+  that object only, and handed the subject no policy is asked and the actor is
+  lost (<a href="../dispatching/#logged-in-as-someone">logged in as someone</a>). A transport
+  that asks checks of its own asks them of the subject, after <code>authorize</code>, which
+  asks the policy. It reads the actor from its own session or token, never from an
+  argument or a header the caller sets.</li>
 <li><strong>A step that can stop a call.</strong> A spec's preconditions run in whichever process
   dispatches the call, so a transport that queues one runs them in its worker, after
   the call is accepted. <a href="../dispatching/#stopping-a-call">Stopping a call</a> says what

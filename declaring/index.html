@@ -1277,7 +1277,7 @@ sequence.</p>
 <p>The service, the selector, <code>extend_queryset</code>, the providers, the preconditions
 and a pool seed's resolver are all called the same way: with the keywords their signature declares, picked from a
 pool dispatch builds for the call, and nothing else. A callable that takes
-<code>**kwargs</code> receives the whole pool but <code>call_context</code> and <code>shapes</code>, which
+<code>**kwargs</code> receives the whole pool but <code>call_context</code>, <code>shapes</code> and <code>impersonator</code>, which
 reach a callable only by their names.</p>
 <table>
 <thead>
@@ -1292,6 +1292,11 @@ reach a callable only by their names.</p>
 <td><code>user</code></td>
 <td>The principal</td>
 <td>Every callable</td>
+</tr>
+<tr>
+<td><code>impersonator</code></td>
+<td><a href="../dispatching/#logged-in-as-someone">Who is logged in as the principal</a>, or <code>None</code></td>
+<td>Every callable that names it, never a <code>**kwargs</code> catch-all</td>
 </tr>
 <tr>
 <td><code>progress</code></td>
@@ -1365,7 +1370,7 @@ reach a callable only by their names.</p>
 </tr>
 </tbody>
 </table>
-<p>The fixed names - <code>user</code>, <code>progress</code>, <code>data</code>, <code>instance</code>, <code>collection</code>,
+<p>The fixed names - <code>user</code>, <code>impersonator</code>, <code>progress</code>, <code>data</code>, <code>instance</code>, <code>collection</code>,
 <code>result</code>, <code>queryset</code>, <code>call_context</code> and <code>shapes</code> - are
 <a class="autorefs autorefs-internal" title="RESERVED_POOL_SEEDS
 
@@ -2231,7 +2236,7 @@ methods, and two more methods, an attribute and a property with defaults:</p>
   check does - and the target is there so that an update's check can exclude
   the row being updated. The context also says whether the call is
   <a href="#partial-updates"><code>partial</code></a>, and carries the call's resolved seeds as
-  <code>ambient</code>: <code>user</code>, <code>progress</code> and every seed registered through
+  <code>ambient</code>: <code>user</code>, <code>impersonator</code>, <code>progress</code> and every seed registered through
   <code>PoolSeeds</code>, such as an HTTP adapter's <code>request</code>, for a library whose
   validation reads what its caller registered. It is read-only at its top
   level; its values are the call's own live objects, which a Validator must
@@ -2662,8 +2667,8 @@ arguments and builds the view from them:</p>
   " href="../reference/#django_service_specs.specs.context_arguments.ContextArguments"><code>ContextArguments</code></a>
 has two fields. <code>parameters</code> are listed in the caller's schema as the spec's
 own, ahead of the others, and no provider relaxes a required one. <code>build</code> is
-handed, by name, the <code>user</code>, these <code>arguments</code> and the transport's
-<code>call_context</code>, and returns the entries to add to
+handed, by name, the <code>user</code>, these <code>arguments</code>, the transport's
+<code>call_context</code> and the <code>impersonator</code>, and returns the entries to add to
 <a href="../dispatching/#arguments-that-build-the-context">this call's context</a>. The
 arguments stop there: no check, provider, selector, Validator or service is
 handed one.</p>

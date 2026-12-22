@@ -1185,7 +1185,7 @@ cannot drift from what it describes:</p>
   relations included, and is answered in SQL: every condition on the row in
   one query, however many are declared. A <code>NULL</code> is not true.</li>
 <li><strong>A callable</strong> is a condition on nothing in particular. It is called with
-  the pool seeds it names - <code>user</code>, <code>progress</code> and any registered
+  the pool seeds it names - <code>user</code>, <code>impersonator</code>, <code>progress</code> and any registered
   <a class="autorefs autorefs-internal" title="PoolSeeds
 
 
@@ -1249,7 +1249,7 @@ for the first callable condition not met now, or <code>None</code>.</p>
 is no row; they go on being answered at the call. On a
 spec declaring
 <a href="../dispatching/#arguments-that-build-the-context"><code>context_arguments</code></a>, a
-condition naming anything but <code>user</code> or <code>progress</code>, or taking <code>**kwargs</code> where
+condition naming anything but <code>user</code>, <code>progress</code> or <code>impersonator</code>, or taking <code>**kwargs</code> where
 a seed beyond those is registered, is skipped the same way: it may read <code>view</code>,
 <code>request</code> or <code>call_context</code>, or a registered seed whose resolver does (and
 <code>**kwargs</code> is handed every registered seed, though nothing per call), and only
