@@ -100,8 +100,8 @@ def bind_arguments(
     ``ImproperlyConfigured``
     (test_an_unmarked_read_named_like_a_registered_seed_is_refused_only_with_the_seeds).
     The Validator's ``ambient`` is the pool dispatch hands it: ``user``,
-    ``progress`` as the no-op reporter, since no call is running, and every
-    registered seed, each resolved once for the principal against
+    ``impersonator``, ``progress`` as the no-op reporter, since no call is
+    running, and every registered seed, each resolved once for the principal against
     ``call_context``, so a ``FormValidator``'s ``form_kwargs`` naming a seed
     is handed it
     (test_a_form_kwargs_naming_a_registered_seed_is_handed_it). A Validator
