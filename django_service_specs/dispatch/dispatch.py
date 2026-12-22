@@ -68,6 +68,13 @@ def dispatch(
     link. Everything else the call runs is handed the chain as ``user``, and
     picks the link it means.
 
+    It may be an
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating],
+    one person logged in as another. Both are checked for deactivation, then the
+    project's policy and the spec's ``allow_impersonation`` are asked, each
+    refusing as ``NotPermitted``, and every step after that reads the subject as the
+    principal and hands the actor to whatever names ``impersonator``.
+
     Then the same seven steps for both kinds of spec, and for ``adispatch``:
 
     1. [`check_arguments`][django_service_specs.parameters.check_arguments.check_arguments]

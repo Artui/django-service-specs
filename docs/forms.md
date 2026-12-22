@@ -380,6 +380,8 @@ The callable binds through the pool, as a selector or a service does, naming
 what it wants:
 
 - `user`, the principal, on every path;
+- `impersonator`, [who is logged in as the principal](dispatching.md#logged-in-as-someone),
+  or `None`;
 - `progress`, the call's reporter, or
   [`null_progress`][django_service_specs.pool.null_progress.null_progress]
   where there is none;
@@ -406,8 +408,8 @@ principal, so a page checking a form scoped by a seed before it posts binds
 it as the post will. Handed none, or with a
 [`ValidationContext`][django_service_specs.validation.validation_context.ValidationContext]
 built by hand, there are no seeds, so a callable naming one gives it a
-default or fails with Python's own `TypeError`; `user` and `progress` are
-there still.
+default or fails with Python's own `TypeError`; `user`, `impersonator` and `progress`
+are there still.
 [`form_keywords`][django_service_specs.adapters.forms.form_keywords.form_keywords]
 is the off-dispatch path for building the form itself: it resolves the seeds
 of the `pool_seeds=` it is handed that the callable would be handed. `bind_arguments` names the `target=` it is passed as dispatch

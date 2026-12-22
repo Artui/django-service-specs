@@ -324,7 +324,7 @@ class TestEveryStage:
             call_context={"request": _Marker("request"), "view": _Marker("view")},
         )
         assert validator.ambient is not None
-        assert set(validator.ambient) == {"user", "progress"}
+        assert set(validator.ambient) == {"user", "impersonator", "progress"}
 
 
 def _owned_by_the_request(*, pk: int, request: Any) -> Any:

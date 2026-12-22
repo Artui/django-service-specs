@@ -32,7 +32,7 @@ def test_the_per_call_names_and_the_ambient_seeds_partition_the_reserved_names()
     # ``types/`` cannot import ``pool/``, so the per-call names are written out rather than derived.
     assert PER_CALL_POOL_NAMES - {"serializer"} <= RESERVED_POOL_SEEDS
     ambient = RESERVED_POOL_SEEDS - PER_CALL_POOL_NAMES
-    assert ambient == {"user", "progress", "call_context"}
+    assert ambient == {"user", "impersonator", "progress", "call_context"}
 
 
 def test_a_condition_naming_the_shapes_is_refused_at_its_declaration() -> None:

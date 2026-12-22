@@ -17,6 +17,7 @@ from django_service_specs.specs.check_permissions import check_permissions
 from django_service_specs.specs.context_arguments import ContextArguments
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.utils import (
+    check_allow_impersonation,
     check_call_seeds,
     check_changes,
     check_context_arguments,
@@ -261,6 +262,14 @@ class ServiceSpec(AffordanceDeclarer):
             a check, a provider or the service. ``None``, the default, leaves the
             call's context the transport's own dict. Declared
             here alone: a nested selector declaring its own is refused.
+        allow_impersonation: Whether the spec may be run by someone logged in as
+            another, an
+            [`Impersonating`][django_service_specs.types.impersonating.Impersonating].
+            ``True``, the default, leaves it to the project's policy; ``False``
+            refuses the call as ``NotPermitted`` once the policy has allowed it,
+            for what only the person themselves may do: a password, a payment, a
+            consent. Declared here alone: ``False`` on a nested selector is
+            refused.
     """
 
     service: Callable[..., Any]
@@ -288,6 +297,7 @@ class ServiceSpec(AffordanceDeclarer):
     progress_reporter: Callable[..., Any] | None = None
     metadata: Mapping[str, Any] | None = None
     context_arguments: ContextArguments | None = None
+    allow_impersonation: bool = True
 
     def __post_init__(self) -> None:
         # Never awaited, so an ``async def`` one would hand dispatch a coroutine.
@@ -344,6 +354,7 @@ class ServiceSpec(AffordanceDeclarer):
             self, "preconditions", check_preconditions(self.preconditions, label=label)
         )
         check_metadata(self.metadata, label=label)
+        check_allow_impersonation(self.allow_impersonation, label=label)
         beside = _beside_the_target(self) + self.shapes
         if self.many:
             beside += Parameters.of(_the_list(self))
@@ -721,6 +732,12 @@ def _check_nested(spec: ServiceSpec) -> None:
                 f"{label} declares context_arguments, which a nested selector's call never "
                 "carries: this ServiceSpec's call is the one whose context they build. Declare "
                 "them on this ServiceSpec, and nest spec.derive(context_arguments=None)."
+            )
+        if not nested.allow_impersonation:
+            raise ImproperlyConfigured(
+                f"{label} declares allow_impersonation=False, which a nested selector's call never "
+                "reads: this ServiceSpec's call is the one refused. Declare it on this "
+                "ServiceSpec, and nest spec.derive(allow_impersonation=True)."
             )
         if nested.progress_reporter is not None:
             raise ImproperlyConfigured(

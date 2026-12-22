@@ -3,8 +3,12 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from django_service_specs.dispatch.authorize import authorize
-from django_service_specs.dispatch.authorize_scope import authorize_scope
+from django_service_specs.authorization.utils import (
+    CLASS_LEVEL,
+    SCOPE_LEVEL,
+    admit_impersonation,
+)
+from django_service_specs.dispatch.ask_checks import ask_checks
 from django_service_specs.dispatch.grant import Grant
 from django_service_specs.dispatch.utils import asks_scope_of_nothing
 from django_service_specs.pool.pool_seeds import PoolSeeds
@@ -80,18 +84,21 @@ def authorize_without_arguments(
     """
     spec = kernel_spec(spec)
     call_context = {} if call_context is None else call_context
-    granted = authorize(
+    admit_impersonation(spec, principal)
+    granted = ask_checks(
         spec,
         principal,
+        CLASS_LEVEL,
         grant=grant,
         arguments=None,
         call_context=call_context,
         pool_seeds=pool_seeds,
     )
     if asks_scope_of_nothing(spec):
-        authorize_scope(
+        ask_checks(
             spec,
             principal,
+            SCOPE_LEVEL,
             None,
             grant=replace(granted, target_checked=False),
             arguments=None,

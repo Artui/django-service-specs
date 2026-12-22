@@ -60,6 +60,15 @@ behaviour.
   `call_context` dict for each link, or keys the answers it keeps by principal,
   since the copies dispatch makes per link start from what the dict already holds,
   and an answer cached there earlier answers for every link.
+- **A principal logged in as another.** A transport that serves impersonated calls
+  hands `dispatch`, and each function it runs first, the
+  [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+  itself, one object for the whole call, never the subject alone: a grant covers
+  that object only, and handed the subject no policy is asked and the actor is
+  lost ([logged in as someone](dispatching.md#logged-in-as-someone)). A transport
+  that asks checks of its own asks them of the subject, after `authorize`, which
+  asks the policy. It reads the actor from its own session or token, never from an
+  argument or a header the caller sets.
 - **A step that can stop a call.** A spec's preconditions run in whichever process
   dispatches the call, so a transport that queues one runs them in its worker, after
   the call is accepted. [Stopping a call](dispatching.md#stopping-a-call) says what

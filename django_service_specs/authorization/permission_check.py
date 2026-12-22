@@ -70,6 +70,13 @@ class PermissionCheck(abc.ABC):
     each copy starts from what the context holds already, so an answer kept
     there earlier answers for every link.
 
+    **A principal logged in as another** is an
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating],
+    and no method is handed that either: ``principal`` is the subject, the
+    person the call runs as. A keyword ``impersonator`` is handed the person
+    really making it, and ``None`` on any other call, so a check can refuse what
+    only the person themselves may do on one row or at one amount.
+
     ``message`` is what
     [`NotPermitted`][django_service_specs.authorization.not_permitted.NotPermitted]
     says when this check refuses; ``None`` keeps the generic wording.

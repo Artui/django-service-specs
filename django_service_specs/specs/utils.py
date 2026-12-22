@@ -83,6 +83,14 @@ def check_metadata(metadata: Mapping[str, Any] | None, *, label: str) -> None:
         )
 
 
+def check_allow_impersonation(value: Any, *, label: str) -> None:
+    """Refuse an ``allow_impersonation`` that is no bool, which would be read for truth."""
+    if not isinstance(value, bool):
+        raise ImproperlyConfigured(
+            f"{label}.allow_impersonation must be True or False; got {describe(value)}."
+        )
+
+
 def check_context_arguments(value: Any, beside: Parameters, *, label: str) -> None:
     """Refuse ``context_arguments`` of another type, or naming a parameter in ``beside``."""
     if value is None:

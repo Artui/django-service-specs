@@ -104,6 +104,7 @@ def test_seeds_resolve_before_the_call_s_own_entries_exist() -> None:
 
     assert pool == {
         "user": PRINCIPAL,
+        "impersonator": None,
         "progress": null_progress,
         "seen": ["progress", "user"],
         "pk": 1,

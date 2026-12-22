@@ -63,7 +63,7 @@ cannot drift from what it describes:
   relations included, and is answered in SQL: every condition on the row in
   one query, however many are declared. A `NULL` is not true.
 - **A callable** is a condition on nothing in particular. It is called with
-  the pool seeds it names - `user`, `progress` and any registered
+  the pool seeds it names - `user`, `impersonator`, `progress` and any registered
   [pool seed][django_service_specs.pool.pool_seeds.PoolSeeds], like
   `read_only` above - and never with the call's target, its validated values
   or a client's argument: the caller does not get to decide whether the
@@ -120,7 +120,7 @@ Conditions on the row are skipped without a query, because at list time there
 is no row; they go on being answered at the call. On a
 spec declaring
 [`context_arguments`](dispatching.md#arguments-that-build-the-context), a
-condition naming anything but `user` or `progress`, or taking `**kwargs` where
+condition naming anything but `user`, `progress` or `impersonator`, or taking `**kwargs` where
 a seed beyond those is registered, is skipped the same way: it may read `view`,
 `request` or `call_context`, or a registered seed whose resolver does (and
 `**kwargs` is handed every registered seed, though nothing per call), and only

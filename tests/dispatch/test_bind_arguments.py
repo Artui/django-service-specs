@@ -591,6 +591,7 @@ def test_the_validator_s_ambient_is_the_one_dispatch_hands_it() -> None:
         == dict(on.ambient)
         == {
             "user": PRINCIPAL,
+            "impersonator": None,
             "progress": null_progress,
             "tenant": SEEDED,
         }
@@ -605,7 +606,8 @@ def test_the_validator_s_ambient_is_dispatch_s_with_any_registry(
     spec = ServiceSpec(service=service, validator=validator)
     bind_arguments(spec, {"title": "t"}, principal=PRINCIPAL, pool_seeds=seeds)
     ((_, context),) = validator.calls
-    expected = {} if seeds is None else {"user": PRINCIPAL, "progress": null_progress}
+    seeded = {"user": PRINCIPAL, "impersonator": None, "progress": null_progress}
+    expected = {} if seeds is None else seeded
     assert dict(context.ambient) == expected
 
 

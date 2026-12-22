@@ -25,7 +25,7 @@ class ValidationContext:
     principal and a target is a whole call.
 
     ``ambient`` is the call's base pool as dispatch resolved it: ``user``,
-    ``progress`` and every registered seed - an HTTP adapter's ``request``,
+    ``impersonator``, ``progress`` and every registered seed - an HTTP adapter's ``request``,
     a view it registers, a tenant - read-only at its top level. Its values
     are the call's own live objects - the principal itself, for one - so a
     Validator must not mutate them

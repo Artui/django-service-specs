@@ -105,10 +105,13 @@ async def adispatch(
     disagree about who may act.
 
     ``principal`` may be an
-    [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor], as in
-    ``dispatch``. ``principal_id`` names one user and never a chain: a worker
+    [`ActingFor`][django_service_specs.authorization.acting_for.ActingFor] or an
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating], as in
+    ``dispatch``. ``principal_id`` names one user and never either: a worker
     resolves the pairs it carried with
-    [`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for],
+    [`resolve_acting_for`][django_service_specs.authorization.resolve_acting_for.resolve_acting_for]
+    or
+    [`resolve_impersonating`][django_service_specs.authorization.resolve_impersonating.resolve_impersonating],
     in a hop of its own, and passes the result as ``principal``.
 
     ``progress`` reaches the run as it does under ``dispatch``, including an

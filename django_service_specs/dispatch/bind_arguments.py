@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
-from django_service_specs.authorization.utils import refuse_deactivated
+from django_service_specs.authorization.utils import admit_impersonation, refuse_deactivated
 from django_service_specs.dispatch.utils import (
     ContextNotFound,
     build_context,
@@ -22,6 +22,7 @@ from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.specs.spec_source import SpecSource
 from django_service_specs.types.unknown_arguments import UnknownArguments
+from django_service_specs.types.utils import IMPERSONATOR, impersonator_of
 
 
 def bind_arguments(
@@ -112,6 +113,11 @@ def bind_arguments(
     often, a page re-checking a form on each edit, pays each resolver per bind.
     A spec with no Validator resolves none, since nothing it binds reads one
     (test_a_service_spec_with_no_validator_resolves_no_seed).
+    An
+    [`Impersonating`][django_service_specs.types.impersonating.Impersonating]
+    is refused as dispatch refuses one, before anything else: either person
+    deactivated, the project's policy, then the spec's ``allow_impersonation``.
+
     A deactivated principal is refused with ``PrincipalUnavailable`` first,
     as dispatch refuses one: before the seat refusal and the shape check, for
     every kind of spec and any registry, so no seed resolves for it
@@ -164,6 +170,7 @@ def bind_arguments(
         ContextRowNotFound: ``build`` found no row, a ``ServiceNotFound``.
     """
     spec = kernel_spec(spec)
+    admit_impersonation(spec, principal)
     context = {} if call_context is None else call_context
     parameters = spec.parameters(call_context=context)
     if pool_seeds is not None:
@@ -182,7 +189,8 @@ def bind_arguments(
             context = build_context(spec, spec.context_arguments, principal, taken, context)
         except ContextNotFound as missing:
             raise ContextRowNotFound from missing
-    ambient: dict[str, Any] = {}
+    actor = impersonator_of(principal)
+    ambient: dict[str, Any] = {} if actor is None else {IMPERSONATOR: actor}
     if pool_seeds is not None and spec.validator is not None:
         ambient = seeded_base(
             principal, progress=None, pool_seeds=pool_seeds, early={}, call_context=context

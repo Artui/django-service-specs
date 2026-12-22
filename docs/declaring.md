@@ -22,12 +22,13 @@ sequence.
 The service, the selector, `extend_queryset`, the providers, the preconditions
 and a pool seed's resolver are all called the same way: with the keywords their signature declares, picked from a
 pool dispatch builds for the call, and nothing else. A callable that takes
-`**kwargs` receives the whole pool but `call_context` and `shapes`, which
+`**kwargs` receives the whole pool but `call_context`, `shapes` and `impersonator`, which
 reach a callable only by their names.
 
 | Name | Holds | In the pool of |
 | --- | --- | --- |
 | `user` | The principal | Every callable |
+| `impersonator` | [Who is logged in as the principal](dispatching.md#logged-in-as-someone), or `None` | Every callable that names it, never a `**kwargs` catch-all |
 | `progress` | The transport's progress reporter, or `null_progress` | Every callable; the caller's reporter only in the run's pool and its spec's callable affordance conditions' |
 | each validated value, by name | What the Validator returned | The service |
 | `data` | The Validator's `data`: the validated values as one mapping, or the instance a `DataclassValidator` or a `PydanticValidator` built | The service |
@@ -43,7 +44,7 @@ reach a callable only by their names.
 | `call_context` | [The call's context](dispatching.md#the-calls-context): the transport's dict, or a fresh one | Every callable dispatch resolves that names it, a `filter_set`'s `__init__` included, never a `**kwargs` catch-all; not a seed's resolver |
 | `shapes` | [The call's shapes](dispatching.md#the-calls-shapes): what the caller sent for the spec's `shapes`, read-only, empty on a spec declaring none | Every callable dispatch resolves that names it but an affordance condition and a write's target selector, never a `**kwargs` catch-all; not a seed's resolver, a `filter_set` or the Validator |
 
-The fixed names - `user`, `progress`, `data`, `instance`, `collection`,
+The fixed names - `user`, `impersonator`, `progress`, `data`, `instance`, `collection`,
 `result`, `queryset`, `call_context` and `shapes` - are
 [reserved][django_service_specs.pool.reserved_pool_seeds.RESERVED_POOL_SEEDS]:
 a parameter declared under one is refused, and so is a validated value
@@ -819,7 +820,7 @@ methods, and two more methods, an attribute and a property with defaults:
   check does - and the target is there so that an update's check can exclude
   the row being updated. The context also says whether the call is
   [`partial`](#partial-updates), and carries the call's resolved seeds as
-  `ambient`: `user`, `progress` and every seed registered through
+  `ambient`: `user`, `impersonator`, `progress` and every seed registered through
   `PoolSeeds`, such as an HTTP adapter's `request`, for a library whose
   validation reads what its caller registered. It is read-only at its top
   level; its values are the call's own live objects, which a Validator must
@@ -1108,8 +1109,8 @@ docs/examples/context_arguments.py:copy
 [`ContextArguments`][django_service_specs.specs.context_arguments.ContextArguments]
 has two fields. `parameters` are listed in the caller's schema as the spec's
 own, ahead of the others, and no provider relaxes a required one. `build` is
-handed, by name, the `user`, these `arguments` and the transport's
-`call_context`, and returns the entries to add to
+handed, by name, the `user`, these `arguments`, the transport's
+`call_context` and the `impersonator`, and returns the entries to add to
 [this call's context](dispatching.md#arguments-that-build-the-context). The
 arguments stop there: no check, provider, selector, Validator or service is
 handed one.
