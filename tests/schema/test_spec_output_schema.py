@@ -35,6 +35,8 @@ from tests.dispatch.utils import (
     notes_of,
 )
 from tests.dispatch_app.models import Note
+from tests.output import raw_values
+from tests.output.raw_values import RawInvoicePresenter, admits, summed
 from tests.output.utils import HANDLE_DESCRIPTION, INVOICE, PROJECTED_SCHEMA, InvoicePresenter
 from tests.schema.utils import NoteTitle, nothing, walk, write
 from tests.specs.utils import Foreign, Titled
@@ -675,9 +677,6 @@ class TestRawValues:
     @pytest.mark.parametrize("row", ["ROW", "NULLS"])
     @pytest.mark.parametrize("leaving", [None, "net", "note", "iban"])
     def test_both_payloads_of_a_shaped_spec_meet_it(self, row: str, leaving: str | None) -> None:
-        from tests.output import raw_values
-        from tests.output.raw_values import RawInvoicePresenter, admits, summed
-
         spec = ServiceSpec(
             service=lambda: getattr(raw_values, row),
             permissions=OPEN,
@@ -695,8 +694,6 @@ class TestRawValues:
             assert admits(schema, present_for_audience(spec, result, projection=shown))
 
     def test_a_shaped_raw_side_requires_nothing(self) -> None:
-        from tests.output.raw_values import RawInvoicePresenter
-
         spec = retrieve(presenter=RawInvoicePresenter(), shapes=FIELDS)
 
         schema = spec_output_schema(
@@ -749,8 +746,6 @@ class TestRawValues:
         assert schema["properties"]["value"][union] == [{"type": "object"}, choice, True]
 
     def test_it_lands_on_a_pages_items(self) -> None:
-        from tests.output.raw_values import RawInvoicePresenter
-
         spec = listing(presenter=RawInvoicePresenter())
         projection = audience_projection_for_spec(spec)
 
@@ -763,8 +758,6 @@ class TestRawValues:
         assert "anyOf" in item_of(schema)["properties"]["net"]
 
     def test_it_changes_nothing_by_default_or_with_no_projection(self) -> None:
-        from tests.output.raw_values import RawInvoicePresenter
-
         spec = retrieve(presenter=RawInvoicePresenter())
         projection = audience_projection_for_spec(spec)
 

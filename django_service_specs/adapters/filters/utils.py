@@ -6,7 +6,7 @@ from typing import Any
 def import_django_filters() -> Any:
     """django-filter, or an ``ImportError`` naming the extra that installs it."""
     try:
-        import django_filters
+        import django_filters  # noqa: PLC0415 - the ``filter`` extra, which may not be installed
     except ImportError as exc:
         raise ImportError(
             "Reading a FilterSet's filters requires the `django-filter` package. "

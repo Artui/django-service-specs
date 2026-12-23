@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, ClassVar
 
 from django_service_specs.authorization.utils import (
     CLASS_LEVEL,
@@ -22,7 +23,9 @@ class AllOf(_Combinator):
     wording.
     """
 
-    _asks = {method: ((method, filled),) for method, filled in QUESTIONS}
+    _asks: ClassVar[Mapping[str, tuple[tuple[str, int], ...]]] = {
+        method: ((method, filled),) for method, filled in QUESTIONS
+    }
 
     def has_permission(self, principal: Any, spec: Any, **offered: Any) -> bool:
         return all(

@@ -4,15 +4,15 @@ from typing import Any
 
 import pytest
 
+from django_service_specs import raw_values_schema
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
+from tests.output.raw_values import invoice_projection
 
 
 def schema_of(projection: AudienceProjection) -> Any:
-    from django_service_specs import raw_values_schema
-
     return raw_values_schema(projection)
 
 
@@ -22,8 +22,6 @@ def listed(projection: AudienceProjection) -> list[str]:
 
 
 def test_it_is_an_optional_boolean_that_says_when_to_ask() -> None:
-    from tests.output.raw_values import invoice_projection
-
     schema = schema_of(invoice_projection())
 
     assert schema.keys() == {"type", "description"}
@@ -34,8 +32,6 @@ def test_it_is_an_optional_boolean_that_says_when_to_ask() -> None:
 
 
 def test_it_names_every_field_it_changes_with_its_unit_and_no_other() -> None:
-    from tests.output.raw_values import invoice_projection
-
     assert listed(invoice_projection()) == [
         "net (US dollars)",
         "fee (US dollars)",

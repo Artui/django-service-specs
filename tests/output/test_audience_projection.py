@@ -9,6 +9,7 @@ from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.output.project_payload import project_payload
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
+from tests.output.raw_values import FORMATTED_ROW, MASK, RAW_ROW, ROW, invoice_projection
 
 MONEY = ValueFormatter(str, produces="string")
 
@@ -102,8 +103,6 @@ class TestRaw:
         assert projection.raw().nested["lines"].formatter("net") is None
 
     def test_a_masking_formatter_that_did_not_opt_in_stays(self) -> None:
-        from tests.output.raw_values import MASK, ROW, invoice_projection
-
         raw = invoice_projection().raw()
 
         assert raw.formatter("iban") is MASK
@@ -112,32 +111,24 @@ class TestRaw:
         assert project_payload(ROW, raw)["payer"] == "****'n'}"
 
     def test_a_hidden_field_stays_absent(self) -> None:
-        from tests.output.raw_values import ROW, invoice_projection
-
         payload = project_payload(ROW, invoice_projection().raw())
 
         assert payload.keys() == ROW.keys() - {"token", "vault"}
         assert "token" not in payload["total"]
 
     def test_a_handle_is_unchanged(self) -> None:
-        from tests.output.raw_values import ROW, invoice_projection
-
         projection = invoice_projection()
 
         assert projection.raw().fields["ref"] is projection.fields["ref"]
         assert project_payload(ROW, projection.raw())["ref"] == ROW["ref"]
 
     def test_the_payload_is_each_modes_own(self) -> None:
-        from tests.output.raw_values import FORMATTED_ROW, RAW_ROW, ROW, invoice_projection
-
         projection = invoice_projection()
 
         assert project_payload(ROW, projection) == FORMATTED_ROW
         assert project_payload(ROW, projection.raw()) == RAW_ROW
 
     def test_it_offers_no_more_once_raw(self) -> None:
-        from tests.output.raw_values import invoice_projection
-
         raw = invoice_projection().raw()
 
         assert not raw.offers_raw_values()
