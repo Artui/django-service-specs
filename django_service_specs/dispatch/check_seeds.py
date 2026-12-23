@@ -552,7 +552,8 @@ def _every_check(seat: _Seat, signature: inspect.Signature, keys: ProviderKeys |
         problems.append(
             f"{seat.label} requires the keyword(s) {optional}, declared as optional reads "
             f"that nothing else fills, so a call leaving one out {seat.omitted}. "
-            "Declare the read required, or give the keyword a default."
+            "Declare the read required and drop any default it declares, or give the keyword a "
+            "default."
         )
     return problems
 

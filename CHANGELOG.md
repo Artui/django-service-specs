@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] — 2026-12-22
+
+### Changed
+
+- **`check_seeds` says to drop a read's default.** A read declaring a default is optional even
+  with `required=True`, so its refusal over a keyword with no default now reads "Declare the read
+  required and drop any default it declares, or give the keyword a default." The old advice left
+  such a read refused. Which specs are refused does not change; a test comparing the whole message
+  needs the new words.
+
 ## [0.50.0] — 2026-12-22
 
 ### Added
@@ -3495,7 +3505,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.50.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.51.0...HEAD
+[0.51.0]: https://github.com/Artui/django-service-specs/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Artui/django-service-specs/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Artui/django-service-specs/compare/v0.48.0...v0.49.0
 [0.48.0]: https://github.com/Artui/django-service-specs/compare/v0.47.0...v0.48.0
