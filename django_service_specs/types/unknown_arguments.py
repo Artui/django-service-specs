@@ -27,8 +27,8 @@ class UnknownArguments(str, Enum):
     PASSTHROUGH = "passthrough"
     """Kept as a name, and refused as a policy.
 
-    It is here for the current release of djangorestframework-services, whose
-    published transports compare a policy against it by identity: with the
+    It is here for djangorestframework-services 0.62.1, that package's last
+    release, whose transports compare a policy against it by identity: with the
     member, that comparison is false for either policy, where its absence
     would raise ``AttributeError``. It is never run.
     [`check_arguments`][django_service_specs.parameters.check_arguments.check_arguments]

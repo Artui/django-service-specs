@@ -7,7 +7,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Final, TypeVar, Union, get_args, get_origin
 
-import typing_extensions
 from django.core.exceptions import ImproperlyConfigured
 from typing_extensions import get_type_hints
 
@@ -41,8 +40,7 @@ from django_service_specs.types.utils import callable_name, is_row_condition
 
 _SERVICE_SOURCE: Final = "ServiceSpec.service"
 _SEQUENCES: Final = (list, tuple, Sequence)
-# ``typing_extensions.Any`` is its own object before Python 3.11.
-_ANY_ELEMENT: Final = (None, Any, typing_extensions.Any, object)
+_ANY_ELEMENT: Final = (None, Any, object)
 _BY_KEYWORD: Final = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
 
 # The keys dispatch writes into a pool as literals, mirrored here. Each is

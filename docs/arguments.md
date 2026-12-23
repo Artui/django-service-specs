@@ -175,8 +175,8 @@ There is no third policy that passes an undeclared argument through. Reaching a
 callable is exactly what the closed set prevents: on a read, with no Validator
 in front of it, it would let a caller supply a keyword the operation's author
 never offered. The enum does carry a third member, `PASSTHROUGH`, kept as a
-name for the transports of the current djangorestframework-services release,
-which compare a policy against it. It is not a policy: every function that
+name for the transports of djangorestframework-services 0.62.1, that package's
+last release, which compare a policy against it. It is not a policy: every function that
 takes one raises `ValueError` for it rather than running it as `IGNORE`.
 
 `dispatch`, `adispatch`, `check_call` and `bind_arguments` each take
@@ -444,8 +444,7 @@ a whole sits in an `InvalidArguments` tree too. A service's own refusal that
 names no field (`ServiceError` itself) is a 422: the request was understood
 and refused, which is not the same as malformed.
 
-The statuses are djangorestframework-services'. A transport answering over
-HTTP need not write its own ladder:
+A transport answering over HTTP need not write its own ladder:
 [django-spec-html](https://artui.github.io/django-spec-html/) ships one, and
 [its documentation](https://artui.github.io/django-spec-html/http/#refusals) has the whole of it.
 

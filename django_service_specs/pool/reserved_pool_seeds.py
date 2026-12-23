@@ -24,7 +24,7 @@ otherwise, handed by name and never through ``**kwargs``, ``progress`` the calle
 progress reporter,
 ``data`` the validated values, ``instance`` and ``collection`` the resolved
 target, ``result`` the service's return (in an output selector's pool, where
-``instance`` is that return too, as djangorestframework-services binds it) and
+``instance`` is that return too) and
 ``queryset`` what ``extend_queryset`` shapes. ``call_context`` is the call's
 context: the one plain ``dict`` the transport handed ``dispatch``, or a fresh
 one per call when it handed none, which every callable dispatch resolves -
@@ -57,7 +57,7 @@ test_a_filter_naming_the_shapes_is_handed_none; a helper's row services
 are handed its ``**kwargs``, which
 test_a_catch_all_is_never_handed_the_shapes keeps free of the seed). The seven besides those two
 and ``impersonator``
-are the names ``djangorestframework-services`` seeds for the same values, so a callable
+are the names ``djangorestframework-services`` seeded for the same values, so a callable
 written for it runs under this kernel unchanged.
 
 ``progress`` is in every pool, and live only where there is work to report on:

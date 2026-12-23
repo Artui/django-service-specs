@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, ClassVar
 
 from django_service_specs.authorization.utils import (
     CLASS_LEVEL,
@@ -38,7 +39,7 @@ class AnyOf(_Combinator):
     the generic wording.
     """
 
-    _asks = {
+    _asks: ClassVar[Mapping[str, tuple[tuple[str, int], ...]]] = {
         CLASS_LEVEL[0]: (CLASS_LEVEL,),
         OBJECT_LEVEL[0]: (CLASS_LEVEL, OBJECT_LEVEL),
         SCOPE_LEVEL[0]: (CLASS_LEVEL, SCOPE_LEVEL),

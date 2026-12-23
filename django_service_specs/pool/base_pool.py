@@ -58,7 +58,7 @@ def base_pool(
     rather than to ``None``, so a declared reporter is always callable - see
     ``ProgressReporter``. Only ``None`` is replaced: a reporter that happens to
     be falsy, such as a list-backed recorder that is empty until its first
-    report, is seeded as it is, where djangorestframework-services' ``or``
+    report, is seeded as it is, where an ``or``
     would swap it for ``null_progress`` and drop every report. A seed's
     resolver sees it like any other entry.
 

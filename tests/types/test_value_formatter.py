@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-from datetime import datetime, timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -93,7 +92,7 @@ class TestTimestamp:
             assert ValueFormatter.timestamp().apply("2026-01-31T13:05:09Z") == "31 Jan 2026 14:05"
 
     def test_an_aware_datetime_is_rendered_as_its_string_is(self) -> None:
-        moment = datetime(2026, 1, 31, 13, 5, 9, tzinfo=dt_timezone.utc)
+        moment = datetime(2026, 1, 31, 13, 5, 9, tzinfo=UTC)
 
         with timezone.override("Asia/Tokyo"):
             assert ValueFormatter.timestamp().apply(moment) == "31 Jan 2026 22:05"

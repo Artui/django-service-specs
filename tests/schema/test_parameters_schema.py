@@ -22,6 +22,7 @@ from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.schema.parameters_schema import parameters_schema
 from django_service_specs.types.unknown_arguments import UnknownArguments
 from django_service_specs.types.unset import UNSET
+from django_service_specs.types.utils import PARAMETER_SCHEMA_KEYWORDS
 from tests.adapters.filters.utils import NoteFilters
 from tests.schema.utils import walk
 
@@ -823,8 +824,6 @@ class TestJsonSchemaExtra:
 
     def test_the_keywords_refused_are_the_ones_the_builder_states(self) -> None:
         """Every top-level key a node can carry from its fields is refused, and nothing else is."""
-        from django_service_specs.types.utils import PARAMETER_SCHEMA_KEYWORDS
-
         catalogue = Parameters.of(
             Parameter("tags", "array", items="string", min_length=1, max_length=3),
             Parameter(

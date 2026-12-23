@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, ClassVar
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -29,7 +30,7 @@ class NoneOf(_Combinator):
     the generic wording.
     """
 
-    _asks = {
+    _asks: ClassVar[Mapping[str, tuple[tuple[str, int], ...]]] = {
         CLASS_LEVEL[0]: (CLASS_LEVEL,),
         OBJECT_LEVEL[0]: (),
         SCOPE_LEVEL[0]: (),

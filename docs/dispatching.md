@@ -101,8 +101,7 @@ The order is the design, and each place reads as if it could move:
 - **Affordances come after object-level authorization and validation**, so a
   principal who may not see the row is never told what state it is in. They
   come before the run's transaction opens, so a refusal never opens one.
-  Preconditions follow them, in the same place, as djangorestframework-services
-  orders the two.
+  Preconditions follow them, in the same place.
 
 ### The service's pool
 
@@ -235,9 +234,8 @@ or raised `DoesNotExist` or `Http404`. A list output selector raising `Http404`
 is a fault for the same reason, and raises a `RuntimeError` chained from it.
 
 The output selector is called from the base pool plus the service's return,
-under two names: `result`, and `instance`, as djangorestframework-services
-binds it. They are one value, whatever the service returned, `None` included,
-so a re-read declares whichever its author wrote. `instance` there is what the
+under two names: `result` and `instance`. They are one value,
+whatever the service returned, `None` included, so a re-read declares whichever its author wrote. `instance` there is what the
 service returned, not the target it acted on, which the result carries as
 `result.instance`.
 
@@ -711,7 +709,7 @@ otherwise dispatch still runs `has_object_permission` on the row it resolves.
 the arguments make the selector find may be one the transport never
 checked. Dispatch runs the check on the row the call returns, shaped and
 annotated, and the scope check on the list it returns, whatever the grant
-says, as djangorestframework-services checks the row its selector returned.
+says.
 **On a spec declaring `context_arguments` a grant covers the spec and the
 principal, and not the scope its arguments build**: the grant of one call's
 prelude handed to a call sending other arguments would run the first call's

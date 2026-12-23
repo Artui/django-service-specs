@@ -3,11 +3,15 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from asgiref.sync import sync_to_async
+from django.apps import apps
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 
 from django_service_specs.mutations.acreate_from_input import acreate_from_input
 from django_service_specs.mutations.aupdate_from_input import aupdate_from_input
 from django_service_specs.mutations.create_from_input import create_from_input
+from django_service_specs.mutations.nested_writes import _content_type_for
 from django_service_specs.mutations.update_from_input import update_from_input
 from django_service_specs.relations.child_spec import ChildSpec
 from django_service_specs.relations.generic_relation_spec import GenericRelationSpec
@@ -314,18 +318,11 @@ class TestTheAsyncPathWritesTheSameWay:
 
 async def _content_type(model: type[Any]) -> Any:
     """The parent's content type, fetched off the event loop."""
-    from asgiref.sync import sync_to_async
-    from django.contrib.contenttypes.models import ContentType
-
     return await sync_to_async(ContentType.objects.get_for_model, thread_sensitive=True)(model)
 
 
 class TestTheContentTypeAppIsAGate:
     def test_the_lookup_names_the_missing_app_and_the_remedy(self, monkeypatch: Any) -> None:
-        from django.apps import apps
-
-        from django_service_specs.mutations.nested_writes import _content_type_for
-
         monkeypatch.setattr(apps, "is_installed", lambda label: False)
         with pytest.raises(ImproperlyConfigured) as excinfo:
             _content_type_for(Catalog())

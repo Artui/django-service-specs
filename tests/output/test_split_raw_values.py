@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from django_service_specs import split_raw_values
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.output.audience_projection import AudienceProjection
 from django_service_specs.output.field_marking import FieldMarking
@@ -21,8 +22,6 @@ def offering() -> AudienceProjection:
 
 
 def split(arguments: dict[str, Any], projection: AudienceProjection) -> Any:
-    from django_service_specs import split_raw_values
-
     return split_raw_values(arguments, projection)
 
 

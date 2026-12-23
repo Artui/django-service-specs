@@ -184,7 +184,7 @@ def test_validate_decodes_into_the_declared_types() -> None:
         "ratio": 0.5,
         "active": True,
         "price": Decimal("12.50"),
-        "at": dt.datetime(2024, 6, 1, 12, tzinfo=dt.timezone.utc),
+        "at": dt.datetime(2024, 6, 1, 12, tzinfo=dt.UTC),
         "on": dt.date(2024, 6, 1),
         "status": Status.DRAFT,
         "priority": Priority.HIGH,
@@ -267,7 +267,7 @@ def test_an_offset_less_date_time_is_made_aware_in_the_current_time_zone() -> No
     # USE_TZ and naive: the one combination that converts.
     at = DataclassValidator(_When).validate({"at": "2024-06-01T12:00:00"}, CONTEXT)["at"]
     assert at.utcoffset() == dt.timedelta(hours=2)
-    assert at == dt.datetime(2024, 6, 1, 10, tzinfo=dt.timezone.utc)
+    assert at == dt.datetime(2024, 6, 1, 10, tzinfo=dt.UTC)
 
 
 @override_settings(TIME_ZONE="Europe/Paris")

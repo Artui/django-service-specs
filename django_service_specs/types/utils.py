@@ -66,11 +66,10 @@ suffix a parameter's refusal adds.
 # ``tests/types/test_utils.py`` holds the partition, so a name reserved later has
 # to be placed on one side of it.
 #
-# ``serializer`` is djangorestframework-services' per-call name for the bound
-# input serializer, which this kernel never seeds. It stays here because that
-# package re-exports these functions in place of its own, and hands them a pool
-# with ``serializer`` in it and a reserved set naming it: without it, a condition
-# taking ``**kwargs`` would be handed the call's input there.
+# ``serializer`` is the name django-spec-rest's Validator binds the call's input
+# serializer under, which this kernel never seeds. It is listed so that a condition
+# naming it is refused at its declaration, and so that a caller whose ``reserved``
+# names it never has it handed to a condition taking ``**kwargs``.
 PER_CALL_POOL_NAMES: Final = frozenset(
     {"data", "instance", "collection", "result", "queryset", SHAPES, "serializer"}
 )

@@ -28,11 +28,6 @@ def present_for_audience(
     first: the projection applies to the presented value and never to the
     value it was presented from.
 
-    djangorestframework-services' ``render_for_audience`` is the same
-    composition over its serializer render, and takes the ``view``,
-    ``request`` and ``many`` that render reads. This is named apart so that
-    neither package's name means two signatures.
-
     ``projection`` is the output's resolved markings. Omit it and one is read
     off the spec; a transport that registers its tools up front builds it
     once with

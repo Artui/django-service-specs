@@ -310,7 +310,7 @@ the backend's message can quote another row's values.
 
 A row service written for another library may raise that library's own
 validation error, which this package cannot name: the one
-`djangorestframework-services` registers is DRF's `ValidationError`. Register
+`django-spec-rest` registers is DRF's `ValidationError`. Register
 the class with a function reading its detail, and a relation write re-roots it
 as it does its own two:
 

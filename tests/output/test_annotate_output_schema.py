@@ -14,7 +14,16 @@ from django_service_specs.schema.output_schema import output_schema
 from django_service_specs.types.field_audience import FieldAudience
 from django_service_specs.types.value_formatter import ValueFormatter
 from tests.dispatch.test_audience_projection_for_spec import of
-from tests.output.raw_values import admits
+from tests.output import raw_values
+from tests.output.raw_values import (
+    FORMATTED_ROW,
+    RAW_ROW,
+    admits,
+    dollars,
+    invoice,
+    summed,
+)
+from tests.output.raw_values import invoice_projection as raw_invoice_projection
 from tests.output.test_project_payload import invoice_projection
 from tests.output.utils import HANDLE_DESCRIPTION, INVOICE, PROJECTED_SCHEMA
 
@@ -619,9 +628,7 @@ class TestRawValues:
     """One schema for a call that asked for raw values and one that did not."""
 
     def test_an_opted_in_field_is_either_side_under_its_own_description(self) -> None:
-        from tests.output.raw_values import invoice, invoice_projection
-
-        schema = annotate(output_schema(invoice()), invoice_projection(), raw_values=True)
+        schema = annotate(output_schema(invoice()), raw_invoice_projection(), raw_values=True)
 
         assert schema["properties"]["net"] == {
             "title": "Net",
@@ -647,9 +654,7 @@ class TestRawValues:
         }
 
     def test_the_raw_side_of_a_choice_titles_its_values(self) -> None:
-        from tests.output.raw_values import invoice, invoice_projection
-
-        schema = annotate(output_schema(invoice()), invoice_projection(), raw_values=True)
+        schema = annotate(output_schema(invoice()), raw_invoice_projection(), raw_values=True)
 
         assert schema["properties"]["state"]["anyOf"][1]["oneOf"] == [
             {"const": "PENDING_REVIEW", "title": "Awaiting review"},
@@ -657,17 +662,13 @@ class TestRawValues:
         ]
 
     def test_a_field_inside_a_list_of_rows_is_either_side_too(self) -> None:
-        from tests.output.raw_values import invoice, invoice_projection
-
-        schema = annotate(output_schema(invoice()), invoice_projection(), raw_values=True)
+        schema = annotate(output_schema(invoice()), raw_invoice_projection(), raw_values=True)
 
         net = schema["properties"]["lines"]["items"]["properties"]["net"]
         assert [side.get("examples") for side in net["anyOf"]] == [["$9.99"], None]
 
     def test_the_raw_side_of_an_object_is_its_raw_payload_and_says_each_unit(self) -> None:
-        from tests.output.raw_values import invoice, invoice_projection
-
-        schema = annotate(output_schema(invoice()), invoice_projection(), raw_values=True)
+        schema = annotate(output_schema(invoice()), raw_invoice_projection(), raw_values=True)
 
         raw = schema["properties"]["total"]["anyOf"][1]
         assert raw["required"] == ["net", "iban", "note"]
@@ -682,8 +683,6 @@ class TestRawValues:
 
     @pytest.mark.parametrize("own", ["The net", "The net."])
     def test_a_nested_raw_fields_unit_follows_its_own_description(self, own: str) -> None:
-        from tests.output.raw_values import dollars, summed
-
         schema = {"properties": {"total": {"properties": {"net": {"type": "string"}}}}}
         net = AudienceProjection(fields={"net": FieldMarking.formatted(dollars(), own)})
         projection = AudienceProjection(
@@ -698,10 +697,7 @@ class TestRawValues:
 
     @pytest.mark.parametrize("which", ["ROW", "NULLS"])
     def test_both_payloads_meet_it(self, which: str) -> None:
-        from tests.output import raw_values
-        from tests.output.raw_values import admits, invoice, invoice_projection
-
-        projection = invoice_projection()
+        projection = raw_invoice_projection()
         schema = annotate(output_schema(invoice()), projection, raw_values=True)
         row = getattr(raw_values, which)
 
@@ -725,23 +721,13 @@ class TestRawValues:
         ],
     )
     def test_a_wrongly_typed_value_is_refused(self, wrong: dict[str, Any]) -> None:
-        from tests.output.raw_values import RAW_ROW, admits, invoice, invoice_projection
-
-        schema = annotate(output_schema(invoice()), invoice_projection(), raw_values=True)
+        schema = annotate(output_schema(invoice()), raw_invoice_projection(), raw_values=True)
 
         assert admits(schema, RAW_ROW)
         assert not admits(schema, {**RAW_ROW, **wrong})
 
     def test_without_it_the_formatted_side_is_the_whole_field(self) -> None:
-        from tests.output.raw_values import (
-            FORMATTED_ROW,
-            RAW_ROW,
-            admits,
-            invoice,
-            invoice_projection,
-        )
-
-        schema = annotate(output_schema(invoice()), invoice_projection())
+        schema = annotate(output_schema(invoice()), raw_invoice_projection())
 
         assert schema["properties"]["net"] == {
             "title": "Net",

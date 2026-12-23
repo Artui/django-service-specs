@@ -11,6 +11,7 @@ from django_service_specs.output.field_marking import FieldMarking
 from django_service_specs.output.output import Output, OutputField
 from django_service_specs.schema.output_schema import output_schema
 from django_service_specs.types.field_audience import FieldAudience
+from django_service_specs.types.utils import OUTPUT_FIELD_SCHEMA_KEYWORDS
 from tests.schema.utils import walk
 
 PUBLISHER = Output((OutputField("name", "string"),))
@@ -326,8 +327,6 @@ class TestJsonSchemaExtra:
 
     def test_the_keywords_refused_are_the_ones_the_builder_states(self) -> None:
         """As on input: every top-level key a node can carry from its fields is refused."""
-        from django_service_specs.types.utils import OUTPUT_FIELD_SCHEMA_KEYWORDS
-
         catalogue = Output(
             (
                 OutputField("tags", "array", items="string"),

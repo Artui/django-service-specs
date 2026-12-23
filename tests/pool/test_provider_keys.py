@@ -8,14 +8,16 @@ from typing import (
     Any,
     ForwardRef,
     Generic,
+    NotRequired,
     Optional,
+    Required,
     TypeVar,
     Union,
     get_type_hints,
 )
 
 import pytest
-from typing_extensions import NotRequired, ReadOnly, Required, TypedDict
+from typing_extensions import ReadOnly, TypedDict
 from typing_extensions import TypeVar as TypeVarWithDefault
 
 from django_service_specs.pool.provider_keys import provider_keys
@@ -115,8 +117,8 @@ class _MaybeOptionalUnionScope(TypedDict):
 
 
 # Each wrapper around the union. ``typing_extensions``' hints strip all four on
-# every supported Python, which the standard library's did not do for
-# ``NotRequired`` on 3.10, so each spelling holds that the stripping happens.
+# every supported Python, which the standard library's do not for
+# ``ReadOnly`` before 3.13, so each spelling holds that the stripping happens.
 class _MaybeNotRequiredScope(TypedDict):
     tenant: NotRequired[str | UnsetType]
     region: str

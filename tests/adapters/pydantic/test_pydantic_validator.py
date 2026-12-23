@@ -236,7 +236,7 @@ class TestValidate:
             "ratio": 0.5,
             "active": True,
             "price": Decimal("12.50"),
-            "at": dt.datetime(2024, 6, 1, 12, tzinfo=dt.timezone.utc),
+            "at": dt.datetime(2024, 6, 1, 12, tzinfo=dt.UTC),
             "on": dt.date(2024, 6, 1),
             "status": Status.DRAFT,
             "priority": Priority.HIGH,

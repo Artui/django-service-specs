@@ -79,7 +79,7 @@ class TestAmbientPool:
         assert ambient_pool(pool, reserved=RESERVED_POOL_SEEDS) == {"user": "ada", "progress": "p"}
 
     def test_a_drf_adapters_serializer_is_never_ambient(self) -> None:
-        # djangorestframework-services hands these a pool holding the bound serializer.
+        # Withheld even from a caller whose ``reserved`` names it.
         pool = {"user": "ada", "request": "r", "serializer": "bound"}
         reserved = RESERVED_POOL_SEEDS | {"request", "serializer"}
         assert ambient_pool(pool, reserved=reserved) == {"user": "ada", "request": "r"}

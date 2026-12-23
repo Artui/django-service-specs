@@ -33,8 +33,9 @@ stored label can never disagree with the object it describes.
 
 The `spec` may also be any object with an `as_kernel_spec()` method, a
 [`SpecSource`][django_service_specs.specs.spec_source.SpecSource]:
-djangorestframework-services' spec is one, and so is every `ServiceSpec` and
-`SelectorSpec`, each compiling to itself. It is registered as it is, with no
+a library's own spec, compiled from the serializer and permission classes it
+declares, is one, and so is every `ServiceSpec` and `SelectorSpec`, each
+compiling to itself. It is registered as it is, with no
 wrapper, and kept as registered, so `entry.spec` and `specs()` hand back the
 object itself. `dispatch`, `adispatch`, `check_call`, `bind_arguments`,
 `present`, `apresent`, `present_for_audience`, `resolve_target`, the three

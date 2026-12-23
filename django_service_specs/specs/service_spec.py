@@ -3,10 +3,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Self
 
 from django.core.exceptions import ImproperlyConfigured
-from typing_extensions import Self
 
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.output.output import Output
@@ -38,8 +37,8 @@ from django_service_specs.types.utils import callable_name, check_callable, is_r
 from django_service_specs.validation.validator import Validator
 from django_service_specs.validation.validator_parameters import validator_parameters
 
-# The default ``many_argument``, djangorestframework-services' own, so a spec
-# moving between the two packages keeps the argument a caller sends.
+# The default ``many_argument``, which was djangorestframework-services' too, so a
+# spec moved from that package keeps the argument a caller sends.
 _DEFAULT_MANY_ARGUMENT = "items"
 # ASCII by the class rather than ``str.isidentifier``, which admits any
 # Unicode letter a header, a form field or a shell may not carry.

@@ -10,10 +10,9 @@ class SpecSource(Protocol):
     """An object that compiles itself to a ``ServiceSpec`` or ``SelectorSpec``.
 
     The seam for a library that declares operations in its own vocabulary -
-    djangorestframework-services' spec, compiled from a serializer and
-    permission classes - so its declaration is handed to ``dispatch``, the
-    registry, the schemas and the rest as it is, with no wrapper of this
-    package's around it.
+    a spec compiled from a serializer and permission classes, say - so its
+    declaration is handed to ``dispatch``, the registry, the schemas and the
+    rest as it is, with no wrapper of this package's around it.
 
     ``ServiceSpec`` and ``SelectorSpec`` satisfy it too: each compiles to
     itself, which is how
