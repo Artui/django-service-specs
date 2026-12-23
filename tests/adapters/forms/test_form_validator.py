@@ -975,7 +975,7 @@ class TestValidate:
             "count": 3,
             "ratio": 1.0,
             "price": Decimal("12.5"),
-            "at": dt.datetime(2024, 6, 1, 10, 0, tzinfo=dt.timezone.utc),
+            "at": dt.datetime(2024, 6, 1, 10, 0, tzinfo=dt.UTC),
             "on": None,
             "starts": None,
             "lasts": None,
@@ -1250,9 +1250,9 @@ class TestTheFormIsBoundToAPost:
             (forms.DateField(), dt.date(2024, 6, 1), "2024-06-01", dt.date(2024, 6, 1)),
             (
                 forms.DateTimeField(),
-                dt.datetime(2024, 6, 1, 12, 30, tzinfo=dt.timezone.utc),
+                dt.datetime(2024, 6, 1, 12, 30, tzinfo=dt.UTC),
                 "2024-06-01T12:30:00+00:00",
-                dt.datetime(2024, 6, 1, 12, 30, tzinfo=dt.timezone.utc),
+                dt.datetime(2024, 6, 1, 12, 30, tzinfo=dt.UTC),
             ),
             (forms.TimeField(), dt.time(9, 15, 30), "09:15:30", dt.time(9, 15, 30)),
             (

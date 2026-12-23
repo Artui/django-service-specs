@@ -10,7 +10,6 @@ from typing import Any, ClassVar, Optional, TypedDict, TypeVar, Union
 
 import django_filters
 import pytest
-import typing_extensions
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Q
 
@@ -2031,7 +2030,6 @@ class TestAnArrayReadWithNoItems:
         [
             list[Any],
             list[object],
-            list[typing_extensions.Any],
             list,
             Sequence[Any] | None,
             tuple[int, int],
@@ -2045,7 +2043,6 @@ class TestAnArrayReadWithNoItems:
         ids=[
             "list-of-any",
             "list-of-object",
-            "list-of-typing-extensions-any",
             "bare-list",
             "Sequence-of-any-or-none",
             "fixed-tuple",

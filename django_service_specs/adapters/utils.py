@@ -67,8 +67,7 @@ def choice_type(values: tuple[Any, ...], annotation: Any, *, where: str, support
 
 def unmappable(annotation: Any, *, where: str, supported: str) -> ImproperlyConfigured:
     """The refusal of an annotation with no JSON type, naming the field and what is read."""
-    plain = isinstance(annotation, type) and typing.get_origin(annotation) is None
-    name = annotation.__qualname__ if plain else repr(annotation)
+    name = annotation.__qualname__ if isinstance(annotation, type) else repr(annotation)
     return ImproperlyConfigured(
         f"{where}: {name} has no JSON type this adapter can declare. Use {supported}."
     )
@@ -97,10 +96,10 @@ def rows_of(value: Any) -> Any:
 
 
 def choice_labels(enum_cls: type[Enum] | None) -> tuple[tuple[Any, str], ...] | None:
-    """Each value of a Django ``Choices`` enum with its label, or ``None``."""
+    """Each value of a Django ``Choices`` enum with its label, a lazy one still lazy."""
     if enum_cls is None or not issubclass(enum_cls, Choices):
         return None
-    return tuple((member.value, member.label) for member in enum_cls)
+    return tuple((member.value, typing.cast(str, member.label)) for member in enum_cls)
 
 
 def choice_pairs(

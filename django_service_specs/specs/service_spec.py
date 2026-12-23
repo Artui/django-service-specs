@@ -3,10 +3,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Self
 
 from django.core.exceptions import ImproperlyConfigured
-from typing_extensions import Self
 
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.output.output import Output
