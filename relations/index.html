@@ -1565,7 +1565,7 @@ the backend's message can quote another row's values.</p>
 <h3 id="a-refusal-from-another-library">A refusal from another library<a class="headerlink" href="#a-refusal-from-another-library" title="Permanent link">&para;</a></h3>
 <p>A row service written for another library may raise that library's own
 validation error, which this package cannot name: the one
-<code>djangorestframework-services</code> registers is DRF's <code>ValidationError</code>. Register
+<code>django-spec-rest</code> registers is DRF's <code>ValidationError</code>. Register
 the class with a function reading its detail, and a relation write re-roots it
 as it does its own two:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">django_service_specs</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChildSpec</span><span class="p">,</span> <span class="n">create_from_input</span><span class="p">,</span> <span class="n">register_row_error</span>

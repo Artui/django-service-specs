@@ -1073,8 +1073,9 @@ stored label can never disagree with the object it describes.</p>
 <h2 id="a-declaration-of-another-librarys">A declaration of another library's<a class="headerlink" href="#a-declaration-of-another-librarys" title="Permanent link">&para;</a></h2>
 <p>The <code>spec</code> may also be any object with an <code>as_kernel_spec()</code> method, a
 <a class="autorefs autorefs-internal" title="SpecSource" href="../reference/#django_service_specs.specs.spec_source.SpecSource"><code>SpecSource</code></a>:
-djangorestframework-services' spec is one, and so is every <code>ServiceSpec</code> and
-<code>SelectorSpec</code>, each compiling to itself. It is registered as it is, with no
+a library's own spec, compiled from the serializer and permission classes it
+declares, is one, and so is every <code>ServiceSpec</code> and <code>SelectorSpec</code>, each
+compiling to itself. It is registered as it is, with no
 wrapper, and kept as registered, so <code>entry.spec</code> and <code>specs()</code> hand back the
 object itself. <code>dispatch</code>, <code>adispatch</code>, <code>check_call</code>, <code>bind_arguments</code>,
 <code>present</code>, <code>apresent</code>, <code>present_for_audience</code>, <code>resolve_target</code>, the three

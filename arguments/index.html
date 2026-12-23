@@ -1220,8 +1220,8 @@ instead, at every level:</p>
 callable is exactly what the closed set prevents: on a read, with no Validator
 in front of it, it would let a caller supply a keyword the operation's author
 never offered. The enum does carry a third member, <code>PASSTHROUGH</code>, kept as a
-name for the transports of the current djangorestframework-services release,
-which compare a policy against it. It is not a policy: every function that
+name for the transports of djangorestframework-services 0.62.1, that package's
+last release, which compare a policy against it. It is not a policy: every function that
 takes one raises <code>ValueError</code> for it rather than running it as <code>IGNORE</code>.</p>
 <p><code>dispatch</code>, <code>adispatch</code>, <code>check_call</code> and <code>bind_arguments</code> each take
 <code>unknown_arguments=</code>.</p>
@@ -1678,8 +1678,7 @@ list detail goes under <code>non_field_errors</code>, where a message about the 
 a whole sits in an <code>InvalidArguments</code> tree too. A service's own refusal that
 names no field (<code>ServiceError</code> itself) is a 422: the request was understood
 and refused, which is not the same as malformed.</p>
-<p>The statuses are djangorestframework-services'. A transport answering over
-HTTP need not write its own ladder:
+<p>A transport answering over HTTP need not write its own ladder:
 <a href="https://artui.github.io/django-spec-html/">django-spec-html</a> ships one, and
 <a href="https://artui.github.io/django-spec-html/http/#refusals">its documentation</a> has the whole of it.</p>
 <p>Configuration errors are neither family. A spec with no permission check, a

@@ -1745,8 +1745,7 @@ stands.</p>
 <li><strong>Affordances come after object-level authorization and validation</strong>, so a
   principal who may not see the row is never told what state it is in. They
   come before the run's transaction opens, so a refusal never opens one.
-  Preconditions follow them, in the same place, as djangorestframework-services
-  orders the two.</li>
+  Preconditions follow them, in the same place.</li>
 </ul>
 <h3 id="the-services-pool">The service's pool<a class="headerlink" href="#the-services-pool" title="Permanent link">&para;</a></h3>
 <p>A write's service, its affordances and its preconditions are handed one pool,
@@ -1905,9 +1904,8 @@ is <code>None</code> under <code>kind="instance"</code> instead, whether the re-
 or raised <code>DoesNotExist</code> or <code>Http404</code>. A list output selector raising <code>Http404</code>
 is a fault for the same reason, and raises a <code>RuntimeError</code> chained from it.</p>
 <p>The output selector is called from the base pool plus the service's return,
-under two names: <code>result</code>, and <code>instance</code>, as djangorestframework-services
-binds it. They are one value, whatever the service returned, <code>None</code> included,
-so a re-read declares whichever its author wrote. <code>instance</code> there is what the
+under two names: <code>result</code> and <code>instance</code>. They are one value,
+whatever the service returned, <code>None</code> included, so a re-read declares whichever its author wrote. <code>instance</code> there is what the
 service returned, not the target it acted on, which the result carries as
 <code>result.instance</code>.</p>
 <h2 id="presenting">Presenting<a class="headerlink" href="#presenting" title="Permanent link">&para;</a></h2>
@@ -2488,7 +2486,7 @@ otherwise dispatch still runs <code>has_object_permission</code> on the row it r
 the arguments make the selector find may be one the transport never
 checked. Dispatch runs the check on the row the call returns, shaped and
 annotated, and the scope check on the list it returns, whatever the grant
-says, as djangorestframework-services checks the row its selector returned.
+says.
 <strong>On a spec declaring <code>context_arguments</code> a grant covers the spec and the
 principal, and not the scope its arguments build</strong>: the grant of one call's
 prelude handed to a call sending other arguments would run the first call's

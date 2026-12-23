@@ -11237,10 +11237,9 @@ Django's <code>PermissionDenied</code> as <code>NotPermitted</code>, and <code>H
 
         <p>An object that compiles itself to a <code>ServiceSpec</code> or <code>SelectorSpec</code>.</p>
 <p>The seam for a library that declares operations in its own vocabulary -
-djangorestframework-services' spec, compiled from a serializer and
-permission classes - so its declaration is handed to <code>dispatch</code>, the
-registry, the schemas and the rest as it is, with no wrapper of this
-package's around it.</p>
+a spec compiled from a serializer and permission classes, say - so its
+declaration is handed to <code>dispatch</code>, the registry, the schemas and the
+rest as it is, with no wrapper of this package's around it.</p>
 <p><code>ServiceSpec</code> and <code>SelectorSpec</code> satisfy it too: each compiles to
 itself, which is how
 <a class="autorefs autorefs-internal" title="kernel_spec" href="#django_service_specs.specs.kernel_spec.kernel_spec"><code>kernel_spec</code></a> tells a
@@ -11628,9 +11627,9 @@ what it states holds only where the spec's Validator enforces it
 (test_it_is_advertised_and_not_enforced_by_the_shape_check).
 It takes no part in the hash, as <code>default</code> does not, and still in equality.</p>
 <p><code>reflected</code> says the parameter was read off a callable's signature
-rather than written by an author, as djangorestframework-services reads a
-selector's, a target lookup's or a spread service's parameters into
-<code>reads</code>. It counts on a <code>reads</code> parameter alone - a selector spec's,
+rather than written by an author, as a library reading a selector's, a
+target lookup's or a spread service's parameters into <code>reads</code> does.
+It counts on a <code>reads</code> parameter alone - a selector spec's,
 a target selector's or a service spec's - and only at dispatch: a
 reflected read named like a seed the call's <code>pool_seeds</code> registers
 leaves that call's argument set, and the seed fills it, where an unmarked
@@ -18135,10 +18134,6 @@ identically rather than each growing its own post-processor. <code>spec</code> a
 <code>result</code> mean exactly what they mean to <code>present</code>, which this calls
 first: the projection applies to the presented value and never to the
 value it was presented from.</p>
-<p>djangorestframework-services' <code>render_for_audience</code> is the same
-composition over its serializer render, and takes the <code>view</code>,
-<code>request</code> and <code>many</code> that render reads. This is named apart so that
-neither package's name means two signatures.</p>
 <p><code>projection</code> is the output's resolved markings. Omit it and one is read
 off the spec; a transport that registers its tools up front builds it
 once with
@@ -20147,8 +20142,7 @@ optional.</p>
 and for <code>spec_input_schema</code>'s <code>required</code>, so the schema never asks for
 a field dispatch would not refuse absent, nor leaves one out that it
 would. Made optional at every depth - an object's fields and an array's
-rows included - as djangorestframework-services relaxes only its
-serializer. The spec's <code>reads</code> and its target selector's keep their
+rows included. The spec's <code>reads</code> and its target selector's keep their
 <code>required</code>, as its <code>context_arguments</code> do
 (test_a_partial_spec_keeps_them_required): a partial update still names the row it updates
 (test_a_partial_call_omitting_the_target_s_pk_is_refused_at_the_shape_check).
@@ -21761,8 +21755,8 @@ covers that object and the spec it compiles to, and a grant minted for
 the compiled spec covers the object, since each compiles once. Any
 other object is covered exactly when it compiles to that very spec:
 objects are compiled each on its own, so where a library compiles
-each declaration afresh, as djangorestframework-services does, a grant
-covers one declaration and not another that compares equal to it.</p>
+each declaration afresh, a grant covers one declaration and not another
+that compares equal to it.</p>
 
 
     </div>
@@ -24427,7 +24421,7 @@ otherwise, handed by name and never through <code>**kwargs</code>, <code>progres
 progress reporter,
 <code>data</code> the validated values, <code>instance</code> and <code>collection</code> the resolved
 target, <code>result</code> the service's return (in an output selector's pool, where
-<code>instance</code> is that return too, as djangorestframework-services binds it) and
+<code>instance</code> is that return too) and
 <code>queryset</code> what <code>extend_queryset</code> shapes. <code>call_context</code> is the call's
 context: the one plain <code>dict</code> the transport handed <code>dispatch</code>, or a fresh
 one per call when it handed none, which every callable dispatch resolves -
@@ -24460,7 +24454,7 @@ test_a_filter_naming_the_shapes_is_handed_none; a helper's row services
 are handed its <code>**kwargs</code>, which
 test_a_catch_all_is_never_handed_the_shapes keeps free of the seed). The seven besides those two
 and <code>impersonator</code>
-are the names <code>djangorestframework-services</code> seeds for the same values, so a callable
+are the names <code>djangorestframework-services</code> seeded for the same values, so a callable
 written for it runs under this kernel unchanged.</p>
 <p><code>progress</code> is in every pool, and live only where there is work to report on:
 a service's run, and a selector spec's own selector. In a target or output
@@ -24599,7 +24593,7 @@ builds a pool and decides nothing about who may act.</p>
 rather than to <code>None</code>, so a declared reporter is always callable - see
 <code>ProgressReporter</code>. Only <code>None</code> is replaced: a reporter that happens to
 be falsy, such as a list-backed recorder that is empty until its first
-report, is seeded as it is, where djangorestframework-services' <code>or</code>
+report, is seeded as it is, where an <code>or</code>
 would swap it for <code>null_progress</code> and drop every report. A seed's
 resolver sees it like any other entry.</p>
 <p><strong>An adapter that dispatches callables through this package must build its
@@ -25020,9 +25014,7 @@ parameters itself, per mount or per toolset, describes them with a
 and subtracts its <code>names()</code> beside this set: those are parameters the
 spec declares and the caller is still not asked for.</p>
 <p>A <a class="autorefs autorefs-internal" title="SpecSource" href="#django_service_specs.specs.spec_source.SpecSource"><code>SpecSource</code></a> owns
-what the spec it compiles to owns. djangorestframework-services' own
-reading adds the keys its reflected
-input markers hide, which this package does not read.</p>
+what the spec it compiles to owns.</p>
 
 
     </div>
@@ -31726,8 +31718,8 @@ a policy, and every function taking one refuses it.</p>
     <div class="doc doc-contents ">
 
         <p>Kept as a name, and refused as a policy.</p>
-<p>It is here for the current release of djangorestframework-services, whose
-published transports compare a policy against it by identity: with the
+<p>It is here for djangorestframework-services 0.62.1, that package's last
+release, whose transports compare a policy against it by identity: with the
 member, that comparison is false for either policy, where its absence
 would raise <code>AttributeError</code>. It is never run.
 <a class="autorefs autorefs-internal" title="check_arguments" href="#django_service_specs.parameters.check_arguments.check_arguments"><code>check_arguments</code></a>
