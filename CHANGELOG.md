@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.0] — 2026-12-23
+
 ### Removed
 
 - **Python 3.10.** `requires-python` is `>=3.11`; Python 3.10 reached its end of life in
@@ -3511,7 +3513,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.51.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.52.0...HEAD
+[0.52.0]: https://github.com/Artui/django-service-specs/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/Artui/django-service-specs/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Artui/django-service-specs/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/Artui/django-service-specs/compare/v0.48.0...v0.49.0
