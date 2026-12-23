@@ -153,9 +153,9 @@ class Parameter:
     It takes no part in the hash, as ``default`` does not, and still in equality.
 
     ``reflected`` says the parameter was read off a callable's signature
-    rather than written by an author, as djangorestframework-services reads a
-    selector's, a target lookup's or a spread service's parameters into
-    ``reads``. It counts on a ``reads`` parameter alone - a selector spec's,
+    rather than written by an author, as a library reading a selector's, a
+    target lookup's or a spread service's parameters into ``reads`` does.
+    It counts on a ``reads`` parameter alone - a selector spec's,
     a target selector's or a service spec's - and only at dispatch: a
     reflected read named like a seed the call's ``pool_seeds`` registers
     leaves that call's argument set, and the seed fills it, where an unmarked

@@ -621,8 +621,7 @@ NOT_REEXPORTED_BY_DRFS = frozenset(
         "AFFORDANCES_KEY",
         # A transport's binding of declared parameters to server values: the
         # transports that bind call these from this package, and
-        # djangorestframework-services neither wraps nor re-exports them. A
-        # drfs release that starts to take them moves them into the pinned table.
+        # djangorestframework-services neither wraps nor re-exports them.
         "ServerArguments",
         # A mount's declaration of the arguments that build a call's context:
         # drfs has a view for every call and neither wraps nor re-exports it.

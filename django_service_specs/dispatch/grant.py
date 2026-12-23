@@ -63,8 +63,8 @@ class Grant:
         the compiled spec covers the object, since each compiles once. Any
         other object is covered exactly when it compiles to that very spec:
         objects are compiled each on its own, so where a library compiles
-        each declaration afresh, as djangorestframework-services does, a grant
-        covers one declaration and not another that compares equal to it.
+        each declaration afresh, a grant covers one declaration and not another
+        that compares equal to it.
         """
         return self.principal is principal and kernel_spec(self.spec) is kernel_spec(spec)
 

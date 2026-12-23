@@ -96,9 +96,7 @@ def server_owned_keys(
     spec declares and the caller is still not asked for.
 
     A [`SpecSource`][django_service_specs.specs.spec_source.SpecSource] owns
-    what the spec it compiles to owns. djangorestframework-services' own
-    reading adds the keys its reflected
-    input markers hide, which this package does not read.
+    what the spec it compiles to owns.
     """
     spec = kernel_spec(spec)
     owned: set[str] = set(pool_seeds.reserved)

@@ -522,8 +522,8 @@ rows, and a row that is neither a model instance nor a mapping.
 
 A target lookup - a service spec's `instance_selector_spec` or
 `collection_selector_spec` - that declares `affordances` has its rows answered
-too, as djangorestframework-services' dispatch answers them, and nothing
-presents them: a service spec presents only its output selector's answers. The
+too, and nothing presents them: a service spec presents only its output
+selector's answers. The
 declaration costs a subquery, or a query of its own when the lookup returns a
 bare row, and buys nothing. Declare the answers on the read that lists the
 rows, or on the output selector.

@@ -16,8 +16,7 @@ def relax_partial(spec: ServiceSpec | SelectorSpec, parameters: Parameters) -> P
     and for ``spec_input_schema``'s ``required``, so the schema never asks for
     a field dispatch would not refuse absent, nor leaves one out that it
     would. Made optional at every depth - an object's fields and an array's
-    rows included - as djangorestframework-services relaxes only its
-    serializer. The spec's ``reads`` and its target selector's keep their
+    rows included. The spec's ``reads`` and its target selector's keep their
     ``required``, as its ``context_arguments`` do
     (test_a_partial_spec_keeps_them_required): a partial update still names the row it updates
     (test_a_partial_call_omitting_the_target_s_pk_is_refused_at_the_shape_check).

@@ -38,7 +38,7 @@ array of ``"object"``.
 
 Appearances are counted per path, not per model: the same address model under
 ``billing`` and ``shipping`` is on two paths and is described in full on both.
-Four is drfs' ``_MAX_SERIALIZER_APPEARANCES``, so a pydantic declaration and a
+Four is django-spec-rest's ``MAX_SERIALIZER_APPEARANCES``, so a pydantic declaration and a
 DRF one are cut at the same depth.
 
 Truncation costs the **shape check** its depth and nothing else. The kernel
