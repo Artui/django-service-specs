@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-import copy
 import math
-import uuid
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import KW_ONLY, dataclass, field
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
 
+from django_service_specs.parameters.canonical_choices import canonical_choices
+from django_service_specs.parameters.checked_json_schema_extra import checked_json_schema_extra
 from django_service_specs.types.unset import UNSET
-from django_service_specs.types.utils import PARAMETER_SCHEMA_KEYWORDS, is_json_native
+from django_service_specs.types.utils import PARAMETER_SCHEMA_KEYWORDS
 
 JSON_TYPES = frozenset({"string", "integer", "number", "boolean", "array", "object"})
 """The types a parameter may declare: JSON's own, because that is what crosses
@@ -39,71 +39,6 @@ refusal of the arguments, where a lookup handed one would raise Django's
 ``ValidationError`` from inside the ORM, which no transport maps. A UUID
 that passes is handed on in its canonical spelling, and a declared choice is
 held in it too, so a listed id matches in any spelling it is sent in."""
-
-
-def canonical_choices(
-    fmt: str | None, pairs: Iterable[tuple[Any, Any]]
-) -> tuple[tuple[Any, Any], ...]:
-    """The ``pairs`` of each choice, in the spelling a value of ``fmt`` is handed on in."""
-    kept: list[tuple[Any, Any]] = []
-    seen: set[str] = set()
-    for choice, paired in pairs:
-        canonical = _uuid_spelling(fmt, choice)
-        if canonical is None:
-            kept.append((choice, paired))
-        elif canonical not in seen:
-            seen.add(canonical)
-            kept.append((canonical, paired))
-    return tuple(kept)
-
-
-def checked_json_schema_extra(
-    where: str, extra: Any, owned: Mapping[str, tuple[str, ...]]
-) -> dict[str, Any] | None:
-    """``extra`` as a declaration's own ``dict``, or ``None``; refused if no schema carries it."""
-    if extra is None:
-        return None
-    if not isinstance(extra, Mapping):
-        raise ImproperlyConfigured(
-            f"{where}: json_schema_extra is {type(extra).__name__}, not a mapping of JSON Schema "
-            "keywords to their values."
-        )
-    named = [key for key in extra if not isinstance(key, str)]
-    if named:
-        raise ImproperlyConfigured(
-            f"{where}: json_schema_extra keys must be strings; got {named!r}. Each is a JSON "
-            "Schema keyword."
-        )
-    stated = sorted(owned.keys() & extra.keys())
-    if stated:
-        each = " ".join(
-            f"json_schema_extra states {key!r}, which the schema takes from "
-            f"{' and '.join(owned[key])}."
-            for key in stated
-        )
-        raise ImproperlyConfigured(
-            f"{where}: {each} Declare each on its field: json_schema_extra carries only the "
-            "keywords no field spells, so the schema never advertises what the declaration "
-            "does not say."
-        )
-    for key, value in extra.items():
-        if not is_json_native(value):
-            raise ImproperlyConfigured(
-                f"{where}: json_schema_extra[{key!r}] is no JSON value: it holds a value of a "
-                "type JSON cannot carry, at some depth. Every transport encodes the schema as "
-                "JSON; state it as a string, number, boolean, null, list or object."
-            )
-    return copy.deepcopy(dict(extra))
-
-
-def _uuid_spelling(fmt: str | None, choice: Any) -> str | None:
-    """The canonical spelling of a ``uuid`` choice, or ``None`` for one this leaves as listed."""
-    if fmt != "uuid" or not isinstance(choice, str):
-        return None
-    try:
-        return str(uuid.UUID(choice))
-    except ValueError:
-        return None
 
 
 @dataclass(frozen=True)

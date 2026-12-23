@@ -34,7 +34,8 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
   subpackage's `__init__`, which loads that whole subpackage, so what every subpackage imports
   has to sit where that loads nothing more. This is why `DispatchError` and `Affordance` are
   there, and not in `dispatch/` and `affordances/`.
-- An exception lives in the subpackage that raises it. There is no `exceptions/`.
+- An exception lives with the concern it reports, which is not always where it is raised:
+  `ActionUnavailable` is in `services/`. There is no `exceptions/`.
 - To break an import ring, move the part that names the spec above the spec (`authorize` and
   `Grant` are in `dispatch/` for this), move the shared base into `types/`, or keep the
   recursive group in one file (`Parameters` with `Parameter`, `mutations/nested_writes.py`). A
@@ -58,9 +59,10 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
   around a service's refusal while its run continues, so a denial declared as one becomes a
   result the model retries. An MCP server also tells a malformed argument from a broken
   business rule by this difference.
-- **Dispatch checks permissions unless it is handed a `Grant`**, which covers one spec and one
-  principal by identity and refuses to be pickled, so it cannot cross a queue. Do not add a flag
-  that skips the check.
+- **Dispatch runs the class-level check unless it is handed a `Grant`**, which covers one spec
+  and one principal by identity and refuses to be pickled, so it cannot cross a queue. The
+  object and scope checks still run, unless the grant says `target_checked` and the caller
+  passes that `target`. Do not add a flag that skips a check.
 - **A spec with no declared permissions is refused**, at registration and at dispatch: outside
   HTTP there is no view to inherit a policy from. `permissions=[Unrestricted()]` says that
   anyone may run it.
@@ -74,7 +76,7 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
   object-level check, because their refusal describes the row's state.
 - **`gettext_noop` in `types/utils.py` is not Django's**, which needs configured settings when
   the module is imported. Keep the name: `makemessages` looks for it.
-- **The public enums are `(str, Enum)`, not `StrEnum`**, which would change what `str()` of a
+- **The public string enums are `(str, Enum)`, not `StrEnum`**, which would change what `str()` of a
   member returns.
 
 ## Tests
@@ -88,8 +90,8 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 
 ## Types
 
-- `Any` only where Django's own type is `Any`, and for the spec handed to a `PermissionCheck`,
-  which `authorization/` cannot name without an import ring.
+- `Any` only where the value can be anything (a principal, a caller's argument), and for the
+  spec handed to a `PermissionCheck`, which `authorization/` cannot name without an import ring.
 
 ## Releasing
 
@@ -97,4 +99,4 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
   is a PR from `release/X.Y.Z` that includes `make release-bump VERSION=X.Y.Z`.
 - If a release job fails, re-run it. It finishes what is missing, so never push the tag by hand.
 - PyPI trusts the workflow file `release.yml` and the environment `pypi` by name. Renaming
-  either breaks the next release, and no check here fails first.
+  either breaks the next release, and no check here notices the environment's name.

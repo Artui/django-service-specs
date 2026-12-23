@@ -142,7 +142,7 @@ ignore = ["E203", "E231", "F811", "E722", "E741", "UP040", "UP042", "UP046", "UP
 # Annotations and ``ClassVar`` are what a consumer type-checks against; Django's
 # declarative lists (``fields``, ``list_display``) are the idiom in a test or an example.
 "tests/**" = ["ANN", "RUF012"]
-"docs/**" = ["ANN", "RUF012"]
+"docs/**" = ["RUF012"]
 # These tests write the guard on purpose: they prove how a provider whose
 # annotation names something unresolvable at run time is read, which is what
 # user code with a guarded import looks like.

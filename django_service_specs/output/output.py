@@ -7,12 +7,9 @@ from typing import Any
 from django.core.exceptions import ImproperlyConfigured
 
 from django_service_specs.output.field_marking import FieldMarking
-from django_service_specs.parameters.parameters import (
-    FORMATS,
-    JSON_TYPES,
-    canonical_choices,
-    checked_json_schema_extra,
-)
+from django_service_specs.parameters.canonical_choices import canonical_choices
+from django_service_specs.parameters.checked_json_schema_extra import checked_json_schema_extra
+from django_service_specs.parameters.parameters import FORMATS, JSON_TYPES
 from django_service_specs.types.utils import OUTPUT_FIELD_SCHEMA_KEYWORDS
 
 _OUTPUT_TYPES = JSON_TYPES | {"any"}

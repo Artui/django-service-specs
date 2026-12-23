@@ -36,7 +36,7 @@ repos:
 
       - id: import-from-the-defining-module
         name: "inside the package, import a name from the module that defines it"
-        entry: '^\s*(from\s+django_service_specs(\.(?!(settings|version)\b)\w+)?\s+import|import\s+django_service_specs\b)'
+        entry: '^\s*(from\s+django_service_specs(\.(?!(settings|version)\b)\w+|\.adapters\.(?!utils\b)\w+)?\s+import|import\s+django_service_specs\b)'
         language: pygrep
         files: '^django_service_specs/.*\.py$'
         exclude: '(^|/)__init__\.py$'
