@@ -38,12 +38,9 @@ dependencies = [
     # Django is the base, and the only framework: no DRF, here or in any group below,
     # because dispatch without DRF is the reason the package exists and a test
     # environment with DRF installed could not notice the kernel reaching for
-    # it. The floor matches djangorestframework-services', which depends on
-    # this package, so it cannot be raised past what that package supports.
+    # it. The floor is the oldest Django the test matrix runs.
     "django>=4.2",
-    # ``provider_keys`` reads its declarations through ``typing_extensions``,
-    # and the floor is djangorestframework-services', which depends on this
-    # package and cannot be asked to raise it.
+    # ``provider_keys`` reads its declarations through ``typing_extensions``.
     "typing_extensions>=4.14",
     # ``DataclassValidator`` reads a string's length from ``MinLen``, ``MaxLen`` and
     # ``Len``, the vocabulary pydantic reads too, so one annotation means one length
@@ -62,9 +59,7 @@ pydantic = [
 ]
 filter = [
     # For ``SelectorSpec.filter_set``, whose filters are read as Parameters. The
-    # core never imports django-filter, so the extra is opt-in. The floor is
-    # djangorestframework-services', which this package's selector spec must
-    # accept filter sets from unchanged.
+    # core never imports django-filter, so the extra is opt-in.
     "django-filter>=23.1",
 ]
 
