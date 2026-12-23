@@ -67,8 +67,9 @@ suffix a parameter's refusal adds.
 # to be placed on one side of it.
 #
 # ``serializer`` is the name django-spec-rest's Validator binds the call's input
-# serializer under, which this kernel never seeds. Without it here, a condition
-# taking ``**kwargs`` would be handed the call's input there.
+# serializer under, which this kernel never seeds. It is listed so that a condition
+# naming it is refused at its declaration, and so that a caller whose ``reserved``
+# names it never has it handed to a condition taking ``**kwargs``.
 PER_CALL_POOL_NAMES: Final = frozenset(
     {"data", "instance", "collection", "result", "queryset", SHAPES, "serializer"}
 )

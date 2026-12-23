@@ -90,8 +90,8 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 
 ## Types
 
-- `Any` only where the value can be anything (a principal, a caller's argument), and for the
-  spec handed to a `PermissionCheck`, which `authorization/` cannot name without an import ring.
+- Name the type where it has one, rather than `Any`. The spec handed to a `PermissionCheck`
+  stays `Any`, because `authorization/` cannot name it without an import ring.
 
 ## Releasing
 
