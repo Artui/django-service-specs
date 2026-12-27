@@ -330,7 +330,7 @@ def _seats(spec: ServiceSpec | SelectorSpec, pool_seeds: PoolSeeds) -> list[_Sea
         seat = _Seat(source, target.selector, target.reads, target.kwargs, everywhere)
         seats += _selector_provider(target, source, everywhere)
         seats += _selector_seats(target, seat, conditions)
-    provided = everywhere | target_entry(spec, None).keys()
+    provided = everywhere.union(target_entry(spec, None))
     reads = _handed(spec.reads, spec.kwargs)
     seats += _provided("ServiceSpec.input_data", spec.input_data, reads, provided)
     seats += _provided("ServiceSpec.kwargs", spec.kwargs, reads, provided)
@@ -339,7 +339,7 @@ def _seats(spec: ServiceSpec | SelectorSpec, pool_seeds: PoolSeeds) -> list[_Sea
         spec.service,
         spec.reads,
         spec.kwargs,
-        everywhere | {"data"} | target_entry(spec, None).keys(),
+        provided | {"data"},
         validated=spec.validator is not None,
     )
     seats += _conditions("ServiceSpec.affordances", spec.affordances, conditions)
