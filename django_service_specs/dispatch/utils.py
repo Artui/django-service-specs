@@ -205,7 +205,7 @@ def seeded_base(
     call_context: Mapping[str, Any],
 ) -> dict[str, Any]:
     """``seeded_pool``, taking the seeds already resolved for a check as they are."""
-    seeds = pool_seeds if not early else only_seeds(pool_seeds, pool_seeds.names - early.keys())
+    seeds = pool_seeds if not early else only_seeds(pool_seeds, pool_seeds.names.difference(early))
     pool = seeded_pool(user=principal, seeds=seeds, call_context=call_context, progress=progress)
     pool.update(early)
     return pool
@@ -1243,7 +1243,7 @@ def prepare_service(
         if validator is not None and not spec.partial and not spec.many
         else frozenset()
     )
-    fillable = (declared_reads | asked) - checked.keys()
+    fillable = (declared_reads | asked).difference(checked)
     kwargs = call_keywords(spec.service, pool, fillable=fillable)
     enforce_affordances(
         spec,
