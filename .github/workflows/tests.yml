@@ -236,9 +236,6 @@ jobs:
         run: uv sync --all-groups --python ${{ matrix.python-version }}
       - name: Pin Django ${{ matrix.django-version }}
         run: uv pip install --reinstall-package django "django~=${{ matrix.django-version }}.0"
-      - name: Temporary failure of one pair
-        if: matrix.python-version == '3.14' && matrix.django-version == '6.1'
-        run: exit 1
       - name: pytest
         run: |
           uv run --no-sync pytest \
