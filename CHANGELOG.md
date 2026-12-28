@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] — 2026-12-28
+
 ### Added
 
 - **`ServerArguments.withheld` takes the path of a field inside a parameter**, such as
@@ -3530,7 +3532,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SpecRegistry`: a named, taggable set of specs for a project exposing
   operations over more than one transport.
 
-[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.52.0...HEAD
+[Unreleased]: https://github.com/Artui/django-service-specs/compare/v0.53.0...HEAD
+[0.53.0]: https://github.com/Artui/django-service-specs/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/Artui/django-service-specs/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/Artui/django-service-specs/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/Artui/django-service-specs/compare/v0.49.0...v0.50.0
