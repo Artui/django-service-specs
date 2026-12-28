@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from django_service_specs.dispatch.utils import checked_server_values
+from django_service_specs.dispatch.utils import checked_server_values, without_path
 from django_service_specs.specs.kernel_spec import kernel_spec
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
@@ -19,7 +19,7 @@ def apply_server_arguments(
     call_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """``arguments`` as dispatch should receive them under ``server``: a new dict, the input
-    untouched.
+    untouched at every level.
 
     For a transport to call on every call, before
     [`dispatch`][django_service_specs.dispatch.dispatch.dispatch] or
@@ -34,6 +34,12 @@ def apply_server_arguments(
        never offered - ``"null"`` for an integer it could not see - therefore
        never reaches the shape check and cannot refuse the call. Held by
        test_a_malformed_value_for_a_withheld_name_never_reaches_the_shape_check.
+       A withheld path drops the field it names, in every element of a list
+       it crosses, whatever the spec declares
+       (test_the_nested_value_never_reaches_the_service,
+       test_it_holds_for_a_field_declared_only_to_a_call); a value of
+       another shape goes on as sent, for the shape check to refuse
+       (test_a_value_the_path_does_not_fit_goes_on_as_sent).
     2. **The bound values are laid over what is left**, so a bound name
        holds the server's value whatever the caller sent, and a withheld one
        is absent. Held by test_a_bound_value_outranks_the_caller_s, which
@@ -77,6 +83,8 @@ def apply_server_arguments(
     """
     names = server.names()
     applied = {key: value for key, value in arguments.items() if key not in names}
+    for name in server.withheld:
+        applied = without_path(applied, name.split("."))
     if server.values:
         spec = kernel_spec(spec)
         applied.update(

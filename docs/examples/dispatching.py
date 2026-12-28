@@ -448,6 +448,37 @@ def offered(schema: Mapping[str, Any], server: ServerArguments) -> list[str]:
 # --8<-- [end:server_arguments]
 
 
+# --8<-- [start:withheld_path]
+@dataclass
+class Address:
+    city: str
+    verified: bool = False
+
+
+@dataclass
+class Move:
+    address: Address
+
+
+def move(*, data: Move) -> Move:
+    return data
+
+
+move_spec = ServiceSpec(
+    service=move, permissions=[IsSignedIn()], validator=DataclassValidator(Move)
+)
+unverified = ServerArguments(withheld=frozenset({"address.verified"}))
+check_server_arguments(move_spec, unverified)  # once, where the transport is built
+
+
+def move_as_a_caller(user: Any, arguments: Mapping[str, Any]) -> DispatchResult:
+    applied = apply_server_arguments(move_spec, arguments, unverified)
+    return dispatch(move_spec, principal=user, arguments=applied)
+
+
+# --8<-- [end:withheld_path]
+
+
 # --8<-- [start:admit_check]
 class InClub(PermissionCheck):
     """Admits a member of the club the route names, read from a seed."""

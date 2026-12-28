@@ -31,7 +31,8 @@ happened to install.
   [`server_owned_keys`][django_service_specs.specs.server_owned_keys.server_owned_keys]
   for the seeds the transport dispatches with, and the `names()` of its
   [`ServerArguments`][django_service_specs.types.server_arguments.ServerArguments] -
-  is neither offered nor required, and a parameter a provider may fill,
+  is neither offered nor required, a withheld path such as `address.secret` at
+  the level it names, and a parameter a provider may fill,
   [`provider_reached`][django_service_specs.dispatch.provider_reached.provider_reached],
   is offered and not required. A read a provider requires itself stays
   required, though the provider may fill it: a provider is handed only what

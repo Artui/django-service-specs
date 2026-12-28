@@ -55,6 +55,7 @@ from django_service_specs import (
     kernel_spec,
     present,
     server_owned_keys,
+    spec_caller_input_schema,
     spec_input_schema,
     spec_output_schema,
     update_from_input,
@@ -826,6 +827,16 @@ class TestDispatching:
             check_server_arguments(
                 dispatching.notes_by_spec, ServerArguments(withheld=frozenset({"author_pk"}))
             )
+
+    def test_a_withheld_path_is_neither_offered_nor_taken(self, ada: Any) -> None:
+        sent = {"address": {"city": "Riga", "verified": True}}
+        moved = dispatching.move_as_a_caller(ada, sent).value
+        assert moved.address == dispatching.Address(city="Riga", verified=False)
+        assert sent["address"]["verified"] is True
+        schema = spec_caller_input_schema(
+            dispatching.move_spec, server_arguments=dispatching.unverified
+        )
+        assert list(schema["properties"]["address"]["properties"]) == ["city"]
 
     def test_a_seed_reaches_the_service_and_no_caller_can_supply_it(self, ada: Any) -> None:
         result = dispatching.create_signed_note(ada, "Hello")

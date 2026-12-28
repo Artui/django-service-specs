@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable, Iterable, Mapping
+import operator
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Final, Literal, cast
@@ -1354,3 +1355,17 @@ def checked_server_values(
             "correct it; bind the spelling the declaration takes, such as a UUID's or a "
             "date's string."
         ) from refused
+
+
+def without_path(value: Any, path: Sequence[str]) -> Any:
+    """``value`` less the field ``path`` names in it, or ``value`` itself where it holds none."""
+    name, *rest = path
+    if isinstance(value, list | tuple):
+        rows = [without_path(row, path) if isinstance(row, Mapping) else row for row in value]
+        return value if all(map(operator.is_, rows, value)) else rows
+    if not isinstance(value, Mapping) or name not in value:
+        return value
+    if not rest:
+        return {key: kept for key, kept in value.items() if key != name}
+    inner = without_path(value[name], rest)
+    return value if inner is value[name] else {**value, name: inner}
