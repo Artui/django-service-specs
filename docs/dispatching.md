@@ -1370,7 +1370,8 @@ the schema too.
   `partial`. This holds even inside an optional parameter, since every call
   sending that parameter would be refused;
 - one of the `choices` of a parameter around it holds the field, since the
-  value left without it is no longer that choice.
+  schema would still offer it there, and the value left without it is not the
+  choice the caller sent.
 
 **A path reaches only as deep as the declaration describes.** It names one
 field, so in a declaration that nests in itself each depth is a path of its

@@ -145,8 +145,8 @@ def check_server_arguments(
        A row field an untyped ``input_data`` may fill is not demanded
        (test_nor_can_one_in_a_row_unless_a_provider_may_fill_it).
     6. **A path to a field a choice of a parameter around it holds**: the
-       value left once the field is dropped is no longer that choice, so the
-       shape check would refuse every call sending it
+       schema would still offer the field in that choice, and the value left
+       once it is dropped is not the choice the caller sent
        (test_a_field_a_choice_around_it_holds_cannot_be_withheld).
     7. **A bound value its parameter refuses**, checked as the shape check
        checks it, so a server value in its Python form - a ``uuid.UUID``, a
@@ -261,9 +261,9 @@ def check_server_arguments(
     if chosen:
         raise ImproperlyConfigured(
             f"{label}: ServerArguments withholds {', '.join(chosen)}, which a choice of a "
-            "parameter around it holds: the value left once the field is dropped is no longer "
-            "that choice, so the shape check refuses every call sending it. Take the field out "
-            "of the choices, or withhold the whole parameter."
+            "parameter around it holds: the schema would still offer the field in that choice, "
+            "and the value left once it is dropped is not the choice the caller sent. Take the "
+            "field out of the choices, or withhold the whole parameter."
         )
     checked_server_values(spec, parameters, server.values)
 
