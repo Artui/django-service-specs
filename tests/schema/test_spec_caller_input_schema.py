@@ -1156,6 +1156,30 @@ def test_a_withheld_path_reaches_a_many_spec_s_rows_and_not_a_read_of_the_name()
     assert sorted(schema["required"]) == ["owner", "rows"]
 
 
+@pytest.mark.parametrize(
+    ("examples", "stated"),
+    [
+        ([{"city": "Riga"}, {"tier": "gold"}], [{"city": "Riga"}]),
+        ([{"tier": "gold"}], None),
+        ([{"city": "Riga"}], [{"city": "Riga"}]),
+    ],
+)
+def test_an_example_holding_a_withheld_field_is_not_stated(examples: Any, stated: Any) -> None:
+    extra = {"examples": examples}
+    rows = {"examples": [[example] for example in examples]}
+    spec = _service(
+        validator=Fields(
+            Parameter("a", "object", fields=_ADDRESS_FIELDS, json_schema_extra=extra),
+            Parameter("b", "array", items=_ADDRESS_FIELDS, json_schema_extra=rows),
+        )
+    )
+    schema = spec_caller_input_schema(spec, server_arguments=_withholding("a.tier", "b.tier"))
+
+    assert schema["properties"]["a"].get("examples") == stated
+    in_rows = None if stated is None else [[example] for example in stated]
+    assert schema["properties"]["b"].get("examples") == in_rows
+
+
 def test_a_default_holding_a_withheld_field_is_not_stated() -> None:
     # It would offer the field, and beside ``additionalProperties: false`` be no valid value.
     default = {"city": "Riga", "tier": "gold"}

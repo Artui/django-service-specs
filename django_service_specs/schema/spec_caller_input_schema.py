@@ -51,7 +51,9 @@ def spec_caller_input_schema(
       (test_a_withheld_path_is_not_offered_at_its_own_level_alone,
       test_a_withheld_path_reaches_a_many_spec_s_rows_and_not_a_read_of_the_name).
       A ``default`` around it that holds the field is left out too
-      (test_a_default_holding_a_withheld_field_is_not_stated). This does
+      (test_a_default_holding_a_withheld_field_is_not_stated), and so is
+      each of its ``examples`` that does
+      (test_an_example_holding_a_withheld_field_is_not_stated). This does
       not check that binding: ``check_server_arguments`` does, once, when the
       transport is built. A ``many`` spec's list is the one name
       ``server_owned_keys`` lists that is not withheld: a provider annotated
@@ -165,6 +167,12 @@ def _withhold_path(node: dict[str, Any], path: Sequence[str]) -> None:
     """Take the field ``path`` names out of ``node``, a schema this call built."""
     if "default" in node and without_path(node["default"], path) is not node["default"]:
         del node["default"]
+    examples = node.get("examples", ())
+    kept = [example for example in examples if without_path(example, path) is example]
+    if len(kept) < len(examples):
+        node["examples"] = kept
+        if not kept:
+            del node["examples"]
     node = node.get("items", node)
     name, *rest = path
     properties = node.get("properties", {})

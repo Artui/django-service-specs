@@ -26,7 +26,13 @@ class ServerArguments:
       dotted name is a path to a field inside a parameter: ``address.secret``
       in an object, ``lines.secret`` in every element of a list or every row
       of a ``many`` spec, with no marker for the list. A path names one field;
-      the same field at another depth is another path. ``values`` takes none.
+      the same field at another depth is another path, and paths end where the
+      declaration stops describing fields: a Validator that takes values
+      deeper than it describes, as ``PydanticValidator`` does for a model that
+      contains itself, still takes the field there unless the parameter the
+      description ends at is withheld too
+      (test_a_path_ends_where_the_declaration_stops_describing_fields).
+      ``values`` takes none.
 
     It is a value and does nothing on its own. A transport calls
     [`check_server_arguments`][django_service_specs.dispatch.check_server_arguments.check_server_arguments]

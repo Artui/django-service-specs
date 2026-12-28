@@ -13,10 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `address.secret`. A path crosses a list with no marker: `lines.secret` withholds the field in
   every element of a nested list, and in every row of a `many` spec. `apply_server_arguments`
   drops what the caller sent for it, and `spec_caller_input_schema` leaves it out at its own
-  level, along with a `default` around it that holds it. `check_server_arguments`, which refused
-  every such path before, now refuses one that names nothing, one under a name the binding
-  already takes, one a seed or a provider answers, and one to a required field with no default.
-  `values` still takes top-level names alone.
+  level, along with a `default` or an `examples` entry around it that holds it.
+  `check_server_arguments`, which refused every such path before, now refuses one that names
+  nothing, one under a name the binding already takes, one a seed or a provider answers, one to
+  a required field with no default, and one to a field that one of the `choices` around it
+  holds. A path reaches only as deep as the declaration describes, which for a pydantic model
+  that contains itself is four levels; the docs say how to close the rest. `values` still takes
+  top-level names alone.
 - **`ServerArguments.names()` lists a withheld path as written.** A transport that subtracts it
   from a schema of its own has to take the nested field out itself; one that uses
   `spec_caller_input_schema` owes nothing.

@@ -45,7 +45,8 @@ SEED = "a registered pool seed occupies"
 PROVIDER = "a provider is annotated to fill or may fill"
 UNFILLABLE = "which no call could then do without"
 BAD_VALUE = "a value its parameter refuses"
-ALL = (UNDECLARED, BOTH, SEED, PROVIDER, UNFILLABLE, BAD_VALUE)
+IN_A_CHOICE = "which a choice of a parameter around it holds"
+ALL = (UNDECLARED, BOTH, SEED, PROVIDER, UNFILLABLE, IN_A_CHOICE, BAD_VALUE)
 
 
 def notes_in(**kwargs: Any) -> QuerySet[Note]:
@@ -517,6 +518,10 @@ def withholding(*names: str) -> ServerArguments:
     return ServerArguments(withheld=frozenset(names))
 
 
+class _FillsGeo(TypedDict):
+    geo: dict[str, Any]
+
+
 class _FillsSecret(TypedDict):
     secret: str
 
@@ -535,6 +540,10 @@ def fill_secret() -> _FillsSecret:
 
 def may_fill_secret() -> _MaySecret:
     return {"secret": "s"}
+
+
+def fill_geo() -> _FillsGeo:
+    return {"geo": {}}
 
 
 def fill_address() -> _FillsAddress:
@@ -634,6 +643,11 @@ class TestAWithheldPath:
         only(message, PROVIDER)
         assert "rows.secret" in message
 
+    def test_so_is_a_path_inside_a_row_field_a_provider_fills(self, check: Check) -> None:
+        message = refusal(check, rows_of(input_data=fill_geo), withholding("rows.geo.secret"))
+        only(message, PROVIDER)
+        assert "rows.geo.secret" in message
+
     def test_a_provider_s_key_reaches_a_row_s_own_fields_alone(self, check: Check) -> None:
         # ``secret`` inside ``geo``, and inside another parameter's rows, are other fields.
         check(rows_of(input_data=fill_secret), withholding("rows.geo.secret"))
@@ -672,6 +686,44 @@ class TestAWithheldPath:
             service=service, permissions=OPEN, validator=DeclaredToACall(NESTING[0]), atomic=False
         )
         only(refusal(check, spec, withholding("address.secret")), UNDECLARED)
+
+    @pytest.mark.parametrize(
+        ("parameter", "path"),
+        [
+            (Parameter("a", "object", fields=FIELDS, choices=[{}, {"secret": "s"}]), "a.secret"),
+            (Parameter("a", "array", items=FIELDS, choices=[{"secret": "s"}]), "a.secret"),
+            (
+                Parameter("a", "object", fields=FIELDS, choices=[{"geo": {"secret": "s"}}]),
+                "a.geo.secret",
+            ),
+            (
+                Parameter(
+                    "a",
+                    "object",
+                    fields=Parameters.of(
+                        Parameter(
+                            "geo",
+                            "object",
+                            fields=Parameters.of(SECRET),
+                            choices=[{"secret": "s"}],
+                        )
+                    ),
+                ),
+                "a.geo.secret",
+            ),
+        ],
+    )
+    def test_a_field_a_choice_around_it_holds_cannot_be_withheld(
+        self, check: Check, parameter: Parameter, path: str
+    ) -> None:
+        message = refusal(check, writing(parameter), withholding(path))
+        only(message, IN_A_CHOICE)
+        assert f"withholds {path}, which" in message
+
+    def test_a_field_no_choice_around_it_holds_may_be(self, check: Check) -> None:
+        choices = [{"tier": "gold"}, {"geo": {}}]
+        spec = writing(Parameter("a", "object", fields=FIELDS, choices=choices))
+        check(spec, withholding("a.secret", "a.geo.secret"))
 
     def test_a_top_level_name_that_holds_a_dot_is_that_name(self, check: Check) -> None:
         check(writing(Parameter("a.b", "string")), ServerArguments(values={"a.b": "x"}))

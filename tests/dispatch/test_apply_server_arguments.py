@@ -8,13 +8,17 @@ from typing import Any
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
+from pydantic import BaseModel
 
+from django_service_specs.adapters.pydantic.pydantic_validator import PydanticValidator
 from django_service_specs.authorization.permission_check import PermissionCheck
 from django_service_specs.dispatch.adispatch import adispatch
 from django_service_specs.dispatch.apply_server_arguments import apply_server_arguments
+from django_service_specs.dispatch.check_server_arguments import check_server_arguments
 from django_service_specs.dispatch.dispatch import dispatch
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.parameters.parameters import Parameter, Parameters
+from django_service_specs.schema.spec_caller_input_schema import spec_caller_input_schema
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
@@ -331,6 +335,11 @@ def ordering(record: Record, parameters: Parameters = ORDER, **kwargs: Any) -> S
     )
 
 
+class _Tree(BaseModel):
+    child: _Tree | None = None
+    secret: str = "none"
+
+
 class TestAWithheldPath:
     """``address.secret`` withholds the field inside, through a list as through an object."""
 
@@ -355,6 +364,41 @@ class TestAWithheldPath:
         server = ServerArguments(withheld=frozenset({"lines.secret"}))
         dispatch(spec, principal=ada, arguments=apply_server_arguments(spec, sent, server))
         assert record.calls[0]["data"] == [{"sku": "a"}, {"sku": "b"}]
+
+    def test_a_path_ends_where_the_declaration_stops_describing_fields(self, ada: Any) -> None:
+        # Pydantic validates past the depth it describes, so the last object it names goes whole.
+        record = Record()
+        spec = ServiceSpec(service=record, permissions=OPEN, validator=PydanticValidator(_Tree))
+        named = ["secret", "child.secret", "child.child.secret", "child.child.child.secret"]
+        beyond = "child.child.child.child"
+        with pytest.raises(ImproperlyConfigured, match="does not declare"):
+            check_server_arguments(spec, ServerArguments(withheld=frozenset({f"{beyond}.secret"})))
+
+        def secrets(*names: str) -> list[str]:
+            server = ServerArguments(withheld=frozenset(names))
+            check_server_arguments(spec, server)
+            sent: dict[str, Any] = {"secret": "sent"}
+            for _ in range(5):
+                sent = {"secret": "sent", "child": sent}
+            dispatch(spec, principal=ada, arguments=apply_server_arguments(spec, sent, server))
+            found, node = [], record.calls[-1]["data"]
+            while node is not None:
+                found.append(node.secret)
+                node = node.child
+            return found
+
+        assert secrets(*named) == ["none"] * 4 + ["sent"] * 2
+        assert secrets(*named, beyond) == ["none"] * 4
+
+    def test_a_declared_name_that_holds_a_dot_takes_the_nested_field_too(self) -> None:
+        nested = Parameter("a", "object", fields=Parameters.of(Parameter("b", "string")))
+        spec = ordering(Record(), Parameters.of(Parameter("a.b", "string"), nested))
+        sent = {"a.b": "x", "a": {"b": "y", "c": 1}}
+        server = ServerArguments(withheld=frozenset({"a.b"}))
+        assert apply_server_arguments(spec, sent, server) == {"a": {"c": 1}}
+        offered = spec_caller_input_schema(spec, server_arguments=server)["properties"]
+        assert set(offered) == {"a"}
+        assert offered["a"]["properties"] == {}
 
     def test_the_caller_s_input_is_untouched_at_every_level(self) -> None:
         sent = {"address": {"secret": "x"}, "lines": [{"sku": "a", "secret": "x"}]}

@@ -14,6 +14,7 @@ from django_service_specs.dispatch.utils import (
     reach,
     server_arguments_label,
     split_seed_named,
+    without_path,
 )
 from django_service_specs.parameters.parameters import Parameter, Parameters
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
@@ -47,8 +48,10 @@ def check_server_arguments(
 
     A withheld name may be a dotted path to a field inside a parameter, and
     each rule reads it by the parameter it is inside, or by the field, as its
-    entry says. A top-level parameter whose own name holds a dot is that
-    parameter, never a path.
+    entry says. These checks read a top-level parameter whose own name holds a
+    dot as that parameter, never a path; ``apply_server_arguments`` and
+    ``spec_caller_input_schema`` take a field its name would be the path of too
+    (test_a_declared_name_that_holds_a_dot_takes_the_nested_field_too).
 
     1. **A name that is no top-level parameter of the spec**, read as
        django-spec-html's
@@ -141,7 +144,11 @@ def check_server_arguments(
        test_a_provider_that_may_fill_the_parent_does_not_supply_the_field).
        A row field an untyped ``input_data`` may fill is not demanded
        (test_nor_can_one_in_a_row_unless_a_provider_may_fill_it).
-    6. **A bound value its parameter refuses**, checked as the shape check
+    6. **A path to a field a choice of a parameter around it holds**: the
+       value left once the field is dropped is no longer that choice, so the
+       shape check would refuse every call sending it
+       (test_a_field_a_choice_around_it_holds_cannot_be_withheld).
+    7. **A bound value its parameter refuses**, checked as the shape check
        checks it, so a server value in its Python form - a ``uuid.UUID``, a
        ``date``, a ``Decimal`` - for a parameter that takes the wire's string
        fails here rather than on every call. Held by
@@ -250,6 +257,14 @@ def check_server_arguments(
             "refused it as missing. Bind a top-level parameter's value instead, or give the "
             "parameter a default."
         )
+    chosen = sorted(name for name, path in paths.items() if _in_a_choice(parameters, path))
+    if chosen:
+        raise ImproperlyConfigured(
+            f"{label}: ServerArguments withholds {', '.join(chosen)}, which a choice of a "
+            "parameter around it holds: the value left once the field is dropped is no longer "
+            "that choice, so the shape check refuses every call sending it. Take the field out "
+            "of the choices, or withhold the whole parameter."
+        )
     checked_server_values(spec, parameters, server.values)
 
 
@@ -263,6 +278,15 @@ def _declared_at(parameters: Parameters, path: Sequence[str]) -> Parameter | Non
         if level is None:
             return None
     return level.get(name)
+
+
+def _in_a_choice(parameters: Parameters, path: Sequence[str]) -> bool:
+    """Whether a choice of any parameter ``path`` goes through holds the field it names."""
+    return any(
+        without_path(choice, path[depth:]) is not choice
+        for depth in range(1, len(path))
+        for choice in cast(Parameter, _declared_at(parameters, path[:depth])).choices or ()
+    )
 
 
 def _row_reach(spec: ServiceSpec | SelectorSpec) -> tuple[frozenset[str], frozenset[str]]:

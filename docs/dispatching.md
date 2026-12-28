@@ -1356,7 +1356,8 @@ docs/examples/dispatching.py:withheld_path
 The field is not offered at its own level of the schema, and a value the
 caller sends for it is dropped before anything reads it. The rest of the
 parameter goes on as sent, and the caller's own mapping is not changed. A
-`default` around the field that holds it is left out of the schema too.
+`default` or an `examples` entry around the field that holds it is left out of
+the schema too.
 
 `check_server_arguments` refuses a path at startup when
 
@@ -1367,11 +1368,21 @@ parameter goes on as sent, and the caller's own mapping is not changed. A
   `input_data` may fill that field in a `many` spec's rows;
 - the field is required and declares no default, on a spec that is not
   `partial`. This holds even inside an optional parameter, since every call
-  sending that parameter would be refused.
+  sending that parameter would be refused;
+- one of the `choices` of a parameter around it holds the field, since the
+  value left without it is no longer that choice.
 
-`values` takes no path: bind the whole parameter. A path names one field, so
-in a declaration that nests in itself each depth is a path of its own.
-`names()` lists a path as written, so a transport that asks whether a binding
+**A path reaches only as deep as the declaration describes.** It names one
+field, so in a declaration that nests in itself each depth is a path of its
+own, and the paths end where the description does. `PydanticValidator`
+describes [a model that contains itself](pydantic.md#a-model-that-contains-itself)
+four times on one path, and pydantic validates every level below. For a `Node`
+with a `child` and a `secret`, withholding `secret`, `child.secret`,
+`child.child.secret` and `child.child.child.secret` still lets a caller set the
+one a level deeper. Withhold `child.child.child.child` as well, the parameter
+the description ends at, and no depth is left.
+
+`values` takes no path: bind the whole parameter. `names()` lists a path as written, so a transport that asks whether a binding
 is empty is told it is not. A transport that builds its own schema by
 subtracting `names()` must take the field out itself, which
 `spec_caller_input_schema` does for it.
