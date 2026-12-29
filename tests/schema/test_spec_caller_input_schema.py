@@ -1092,3 +1092,129 @@ def test_a_field_offered_under_a_context_is_one_dispatch_takes_under_it() -> Non
     with pytest.raises(InvalidArguments) as refused:
         dispatch(spec, principal=make_user("bob"), arguments=arguments)
     assert set(refused.value.detail) == {"extra"}
+
+
+_ADDRESS_FIELDS = Parameters.of(
+    _required("city"),
+    Parameter("tier", "string", required=True),
+    Parameter("geo", "object", fields=Parameters.of(_required("secret"))),
+)
+
+
+def _withholding(*names: str) -> ServerArguments:
+    return ServerArguments(withheld=frozenset(names))
+
+
+def _nested(**address: Any) -> ServiceSpec:
+    return _service(
+        validator=Fields(
+            Parameter("address", "object", fields=_ADDRESS_FIELDS, **address),
+            Parameter("lines", "array", items=_ADDRESS_FIELDS, nullable=True),
+            _required("city"),
+        )
+    )
+
+
+def test_a_withheld_path_is_not_offered_at_its_own_level_alone() -> None:
+    schema = spec_caller_input_schema(
+        _nested(), server_arguments=_withholding("address.tier", "lines.tier")
+    )
+
+    offered = schema["properties"]
+    for node in (offered["address"], offered["lines"]["items"]):
+        assert list(node["properties"]) == ["city", "geo"]
+        assert node["required"] == ["city"]
+        assert node["additionalProperties"] is False
+    assert list(offered) == ["address", "lines", "city"]
+    assert schema["required"] == ["city"]
+
+
+def test_a_withheld_path_leaves_no_empty_required() -> None:
+    schema = spec_caller_input_schema(
+        _nested(), server_arguments=_withholding("address.geo.secret")
+    )
+
+    geo = schema["properties"]["address"]["properties"]["geo"]
+    assert geo == {"type": "object", "properties": {}, "additionalProperties": False}
+    in_a_row = schema["properties"]["lines"]["items"]["properties"]["geo"]
+    assert list(in_a_row["properties"]) == ["secret"]
+
+
+def test_a_withheld_path_reaches_a_many_spec_s_rows_and_not_a_read_of_the_name() -> None:
+    spec = _service(
+        validator=_title_and_owner(),
+        many=True,
+        many_argument="rows",
+        reads=Parameters.of(_required("owner", "integer")),
+    )
+
+    schema = spec_caller_input_schema(spec, server_arguments=_withholding("rows.owner"))
+
+    row = schema["properties"]["rows"]["items"]
+    assert (list(row["properties"]), row["required"]) == (["title"], ["title"])
+    assert "owner" in schema["properties"]
+    assert sorted(schema["required"]) == ["owner", "rows"]
+
+
+@pytest.mark.parametrize(
+    ("examples", "stated"),
+    [
+        ([{"city": "Riga"}, {"tier": "gold"}], [{"city": "Riga"}]),
+        ([{"tier": "gold"}], None),
+        ([{"city": "Riga"}], [{"city": "Riga"}]),
+    ],
+)
+def test_an_example_holding_a_withheld_field_is_not_stated(examples: Any, stated: Any) -> None:
+    extra = {"examples": examples}
+    rows = {"examples": [[example] for example in examples]}
+    spec = _service(
+        validator=Fields(
+            Parameter("a", "object", fields=_ADDRESS_FIELDS, json_schema_extra=extra),
+            Parameter("b", "array", items=_ADDRESS_FIELDS, json_schema_extra=rows),
+        )
+    )
+    schema = spec_caller_input_schema(spec, server_arguments=_withholding("a.tier", "b.tier"))
+
+    assert schema["properties"]["a"].get("examples") == stated
+    in_rows = None if stated is None else [[example] for example in stated]
+    assert schema["properties"]["b"].get("examples") == in_rows
+
+
+def test_a_default_holding_a_withheld_field_is_not_stated() -> None:
+    # It would offer the field, and beside ``additionalProperties: false`` be no valid value.
+    default = {"city": "Riga", "tier": "gold"}
+
+    def address(spec: ServiceSpec, *names: str) -> dict[str, Any]:
+        server = _withholding(*names)
+        return spec_caller_input_schema(spec, server_arguments=server)["properties"]["address"]
+
+    spec = _nested(default=default)
+    assert "default" not in address(spec, "address.tier")
+    assert address(spec, "address.geo.secret")["default"] == default
+    assert address(spec, "lines.tier")["default"] == default
+    assert default == {"city": "Riga", "tier": "gold"}
+
+
+@pytest.mark.parametrize(
+    "parameter",
+    [
+        Parameter("a", "object", fields=_ADDRESS_FIELDS, default={"geo": {}}),
+        Parameter("a", "array", items=_ADDRESS_FIELDS, default=[{"geo": {}}]),
+    ],
+)
+def test_a_default_that_does_not_hold_the_withheld_field_is_still_stated(
+    parameter: Parameter,
+) -> None:
+    schema = spec_caller_input_schema(
+        _service(validator=Fields(parameter)), server_arguments=_withholding("a.geo.secret")
+    )
+
+    assert schema["properties"]["a"]["default"] == parameter.default
+
+
+@pytest.mark.parametrize("path", ["nope.tier", "address.nope", "city.tier", "address.city.tier"])
+def test_a_path_that_names_nothing_changes_no_schema(path: str) -> None:
+    # ``check_server_arguments`` refuses it; describing does not check the binding.
+    assert spec_caller_input_schema(
+        _nested(), server_arguments=_withholding(path)
+    ) == spec_caller_input_schema(_nested())

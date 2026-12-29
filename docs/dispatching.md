@@ -1263,7 +1263,9 @@ says so for one spec, in two parts:
   the wire's spelling, as a caller's value would: a UUID's, a date's or a
   decimal's string rather than a `uuid.UUID`, a `date` or a `Decimal`.
 - **`withheld`** names are taken from no one. The parameter is absent, so
-  the callable's own default answers, as for any argument nobody sent.
+  the callable's own default answers, as for any argument nobody sent. A
+  dotted name is the path of a field inside a parameter, and withholds that
+  field alone: see [a field inside a parameter](#a-field-inside-a-parameter).
 
 Each name is a parameter the spec declares, so every reader of the call sees
 the one value: the permission checks, the selector or service, and a `kwargs`
@@ -1279,7 +1281,7 @@ docs/examples/dispatching.py:server_arguments
    [`check_server_arguments`][django_service_specs.dispatch.check_server_arguments.check_server_arguments]
    refuses a binding that cannot mean what it says, with
    `ImproperlyConfigured`, naming the spec's callable: a name that is no
-   top-level parameter, so not a field inside a `many` spec's rows; one both
+   top-level parameter, unless it is a withheld path; one both
    bound and withheld; one a pool seed occupies; a `reflected` read a seed
    fills, which binding or withholding would do nothing for; one a typed
    provider fills or may fill, whose answer dispatch would keep over the bound value on any
@@ -1321,10 +1323,10 @@ docs/examples/dispatching.py:server_arguments
    less a `many` spec's list, which dispatch demands of the caller whatever a
    provider is annotated to fill.
    [`spec_input_schema`][django_service_specs.schema.spec_input_schema.spec_input_schema]
-   takes no binding and lists every parameter as declared. Only the top level
-   loses them: a binding names no row field of a `many` spec, which
-   `check_server_arguments` refuses, so a row field sharing a bound read's
-   name is still offered in each row.
+   takes no binding and lists every parameter as declared. A name takes
+   nothing from any level but its own, so a row field sharing a bound read's
+   name is still offered in each row, and a withheld path is left out at the
+   level it names.
 
 Dispatch itself takes no binding. The helpers are synchronous and pure, and
 the applied mapping is ordinary arguments, so `dispatch` and `adispatch`
@@ -1337,6 +1339,54 @@ check's refusal as its cause, never as `InvalidArguments`. A client refusal
 would ask the caller to fix a value it neither sent nor can see. That is
 where this parts from a route's captured kwargs, which are a client's 400:
 the client chose the URL, and nobody but the server chose a bound value.
+
+### A field inside a parameter
+
+A withheld name may be a dotted path, for a caller who may send an address
+but not the `verified` flag inside it. **A path crosses a list with no
+marker**: `lines.discount` withholds the field in every element of a nested
+list, and in every row of a `many` spec whose list is `lines`.
+
+```python
+--8<--
+docs/examples/dispatching.py:withheld_path
+--8<--
+```
+
+The field is not offered at its own level of the schema, and a value the
+caller sends for it is dropped before anything reads it. The rest of the
+parameter goes on as sent, and the caller's own mapping is not changed. A
+`default` or an `examples` entry around the field that holds it is left out of
+the schema too.
+
+`check_server_arguments` refuses a path at startup when
+
+- any of its names is not declared where the path looks for it, or it goes
+  through a parameter that declares no fields;
+- it lies under a name the binding already binds or withholds;
+- a pool seed or a provider answers the parameter it is inside, or
+  `input_data` may fill that field in a `many` spec's rows;
+- the field is required and declares no default, on a spec that is not
+  `partial`. This holds even inside an optional parameter, since every call
+  sending that parameter would be refused;
+- one of the `choices` of a parameter around it holds the field, since the
+  schema would still offer it there, and the value left without it is not the
+  choice the caller sent.
+
+**A path reaches only as deep as the declaration describes.** It names one
+field, so in a declaration that nests in itself each depth is a path of its
+own, and the paths end where the description does. `PydanticValidator`
+describes [a model that contains itself](pydantic.md#a-model-that-contains-itself)
+four times on one path, and pydantic validates every level below. For a `Node`
+with a `child` and a `secret`, withholding `secret`, `child.secret`,
+`child.child.secret` and `child.child.child.secret` still lets a caller set the
+one a level deeper. Withhold `child.child.child.child` as well, the parameter
+the description ends at, and no depth is left.
+
+`values` takes no path: bind the whole parameter. `names()` lists a path as written, so a transport that asks whether a binding
+is empty is told it is not. A transport that builds its own schema by
+subtracting `names()` must take the field out itself, which
+`spec_caller_input_schema` does for it.
 
 ## The async entry point
 

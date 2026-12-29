@@ -22,7 +22,17 @@ class ServerArguments:
       replaces a declared default.
     - ``withheld`` names are neither offered nor taken: the caller's value is
       dropped and nothing takes its place, so the parameter is absent and the
-      callable's own default answers, as for any argument nobody sent.
+      callable's own default answers, as for any argument nobody sent. A
+      dotted name is a path to a field inside a parameter: ``address.secret``
+      in an object, ``lines.secret`` in every element of a list or every row
+      of a ``many`` spec, with no marker for the list. A path names one field;
+      the same field at another depth is another path, and paths end where the
+      declaration stops describing fields: a Validator that takes values
+      deeper than it describes, as ``PydanticValidator`` does for a model that
+      contains itself, still takes the field there unless the parameter the
+      description ends at is withheld too
+      (test_a_path_ends_where_the_declaration_stops_describing_fields).
+      ``values`` takes none.
 
     It is a value and does nothing on its own. A transport calls
     [`check_server_arguments`][django_service_specs.dispatch.check_server_arguments.check_server_arguments]
@@ -69,5 +79,9 @@ class ServerArguments:
 
         What a transport subtracts from the ``properties`` and the ``required``
         of the input schema it advertises, so the caller is offered none of them.
+        A withheld path is here as written: it takes nothing from the top
+        level, and says that the binding is not empty.
+        [`spec_caller_input_schema`][django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema]
+        takes the field out at its own level.
         """
         return frozenset(self.values) | self.withheld

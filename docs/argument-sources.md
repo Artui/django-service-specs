@@ -55,6 +55,8 @@ each `server_owned` name, and a capture of one; the mount lays the server's
 values afterwards, through
 [`apply_server_arguments`][django_service_specs.dispatch.apply_server_arguments.apply_server_arguments]
 or its provider. A route capturing such a name is refused at registration (P1).
+A withheld path, such as `address.secret`, is no top-level name, so
+`merge_sources` leaves the field in and `apply_server_arguments` drops it.
 
 **P4. The URL names the resource; the caller's other channels may repeat it but
 not contradict it.** Where a route capture fills a parameter and the caller

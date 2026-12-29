@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 from django_service_specs.dispatch.provider_reached import provider_reached
-from django_service_specs.dispatch.utils import reach
+from django_service_specs.dispatch.utils import reach, without_path
 from django_service_specs.pool.pool_seeds import DEFAULT_POOL_SEEDS, PoolSeeds
 from django_service_specs.schema.spec_input_schema import spec_input_schema
 from django_service_specs.specs.kernel_spec import kernel_spec
@@ -45,7 +45,15 @@ def spec_caller_input_schema(
       (test_a_validator_field_named_for_a_registered_seed_is_offered); and
       the ``names()`` of the transport's ``server_arguments``, bound and
       withheld alike
-      (test_bound_and_withheld_server_arguments_are_not_offered). This does
+      (test_bound_and_withheld_server_arguments_are_not_offered), a withheld
+      path at the level it names, in an object, a list's elements or a
+      ``many`` spec's rows
+      (test_a_withheld_path_is_not_offered_at_its_own_level_alone,
+      test_a_withheld_path_reaches_a_many_spec_s_rows_and_not_a_read_of_the_name).
+      A ``default`` around it that holds the field is left out too
+      (test_a_default_holding_a_withheld_field_is_not_stated), and so is
+      each of its ``examples`` that does
+      (test_an_example_holding_a_withheld_field_is_not_stated). This does
       not check that binding: ``check_server_arguments`` does, once, when the
       transport is built. A ``many`` spec's list is the one name
       ``server_owned_keys`` lists that is not withheld: a provider annotated
@@ -76,9 +84,10 @@ def spec_caller_input_schema(
     stay apart. A row's relaxing never reaches the top, where the list and
     the reads stay as dispatch demands them
     (test_a_row_s_relaxing_stays_out_of_the_top_level). Nor does the top's
-    withheld set reach a row: ``check_server_arguments`` refuses binding a
-    row field, a registered seed's name leaves a row field of that name the
-    caller's, and ``kwargs`` is merged into the service's pool, never a row
+    withheld set reach a row, but for a path that names a field there:
+    ``check_server_arguments`` refuses binding a row field, a registered
+    seed's name leaves a row field of that name the caller's, and ``kwargs``
+    is merged into the service's pool, never a row
     (test_a_read_bound_by_the_server_leaves_a_row_field_of_its_name_offered,
     test_a_registered_seed_leaves_a_row_field_of_its_name_offered,
     test_an_untyped_kwargs_leaves_every_row_as_declared). Dispatch agrees row
@@ -148,7 +157,34 @@ def spec_caller_input_schema(
     if server_arguments is not None:
         withheld |= server_arguments.names()
     relaxed = provider_reached(spec, call_context=call_context)
-    return _asked(schema, withheld=withheld, relaxed=relaxed)
+    asked = _asked(schema, withheld=withheld, relaxed=relaxed)
+    for name in server_arguments.withheld if server_arguments is not None else ():
+        _withhold_path(asked, name.split("."))
+    return asked
+
+
+def _withhold_path(node: dict[str, Any], path: Sequence[str]) -> None:
+    """Take the field ``path`` names out of ``node``, a schema this call built."""
+    if "default" in node and without_path(node["default"], path) is not node["default"]:
+        del node["default"]
+    examples = node.get("examples", ())
+    kept = [example for example in examples if without_path(example, path) is example]
+    if len(kept) < len(examples):
+        node["examples"] = kept
+        if not kept:
+            del node["examples"]
+    node = node.get("items", node)
+    name, *rest = path
+    properties = node.get("properties", {})
+    if name not in properties:
+        return
+    if rest:
+        _withhold_path(properties[name], rest)
+        return
+    del properties[name]
+    required = [other for other in node.pop("required", ()) if other != name]
+    if required:
+        node["required"] = required
 
 
 def _asked(

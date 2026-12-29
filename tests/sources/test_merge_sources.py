@@ -8,6 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from django_service_specs import merge_sources as exported
 from django_service_specs.authorization.unrestricted import Unrestricted
+from django_service_specs.dispatch.apply_server_arguments import apply_server_arguments
 from django_service_specs.parameters.conflicting_arguments import ConflictingArguments
 from django_service_specs.parameters.invalid_arguments import InvalidArguments
 from django_service_specs.parameters.parameters import Parameter, Parameters
@@ -17,6 +18,7 @@ from django_service_specs.sources.source_cases import SOURCE_CASES
 from django_service_specs.specs.selector_spec import SelectorSpec
 from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
+from django_service_specs.types.server_arguments import ServerArguments
 from tests.dispatch.utils import building
 from tests.specs.utils import Foreign, Titled
 
@@ -151,3 +153,15 @@ def test_a_capture_of_a_many_spec_s_list_is_refused_as_route_captures_refuses_it
     spec = ServiceSpec(service=print, permissions=OPEN, validator=Titled(), many=True)
     with pytest.raises(ImproperlyConfigured, match="many spec"):
         merge_sources(spec, route={spec.many_argument: "x"}, sent={})
+
+
+def test_a_withheld_path_outlives_the_merge_and_not_the_binding_applied_after_it() -> None:
+    address = Parameter("address", "object", fields=Parameters.of(Parameter("secret", "string")))
+    spec = _clubs(reads=Parameters.of(address))
+    server = ServerArguments(withheld=frozenset({"address.secret"}))
+    sent = {"address": {"secret": "s"}}
+
+    merged = merge_sources(spec, route={}, sent=sent, server_owned=server.names())
+
+    assert merged == sent
+    assert apply_server_arguments(spec, merged, server) == {"address": {}}

@@ -19,6 +19,7 @@ from django_service_specs.specs.service_spec import ServiceSpec
 from django_service_specs.types.selector_kind import SelectorKind
 from django_service_specs.types.server_arguments import ServerArguments
 from django_service_specs.types.unset import UnsetType
+from django_service_specs.types.utils import CALL_SEEDS_NOTE
 from django_service_specs.validation.validation_context import ValidationContext
 from django_service_specs.validation.validator import Validator
 from tests.dispatch.utils import (
@@ -44,7 +45,8 @@ SEED = "a registered pool seed occupies"
 PROVIDER = "a provider is annotated to fill or may fill"
 UNFILLABLE = "which no call could then do without"
 BAD_VALUE = "a value its parameter refuses"
-ALL = (UNDECLARED, BOTH, SEED, PROVIDER, UNFILLABLE, BAD_VALUE)
+IN_A_CHOICE = "which a choice of a parameter around it holds"
+ALL = (UNDECLARED, BOTH, SEED, PROVIDER, UNFILLABLE, IN_A_CHOICE, BAD_VALUE)
 
 
 def notes_in(**kwargs: Any) -> QuerySet[Note]:
@@ -481,3 +483,251 @@ def test_a_bound_context_argument_may_share_a_provider_s_key(seat: str) -> None:
     check_server_arguments(
         spec.derive(context_arguments=building()), ServerArguments(values={"id": 7})
     )
+
+
+COVERED = "which another of its names already covers"
+
+SECRET = Parameter("secret", "string")
+CODE = Parameter("code", "string", required=True)
+GEO = Parameter("geo", "object", fields=Parameters.of(SECRET))
+FIELDS = Parameters.of(
+    SECRET,
+    CODE,
+    GEO,
+    Parameter("tier", "string", required=True, default="basic"),
+)
+NESTING = (
+    Parameter("address", "object", fields=FIELDS),
+    Parameter("lines", "array", items=FIELDS),
+    Parameter("tags", "array", items="string"),
+    Parameter("extra", "object"),
+)
+
+
+def writing(*parameters: Parameter, **kwargs: Any) -> ServiceSpec:
+    return ServiceSpec(
+        service=service, permissions=OPEN, validator=Declaring(*parameters), **kwargs
+    )
+
+
+def rows_of(**kwargs: Any) -> ServiceSpec:
+    return writing(*FIELDS, many=True, many_argument="rows", **kwargs)
+
+
+def withholding(*names: str) -> ServerArguments:
+    return ServerArguments(withheld=frozenset(names))
+
+
+class _FillsGeo(TypedDict):
+    geo: dict[str, Any]
+
+
+class _FillsSecret(TypedDict):
+    secret: str
+
+
+class _MaySecret(TypedDict):
+    secret: str | UnsetType
+
+
+class _FillsAddress(TypedDict):
+    address: dict[str, Any]
+
+
+def fill_secret() -> _FillsSecret:
+    return {"secret": "s"}
+
+
+def may_fill_secret() -> _MaySecret:
+    return {"secret": "s"}
+
+
+def fill_geo() -> _FillsGeo:
+    return {"geo": {}}
+
+
+def fill_address() -> _FillsAddress:
+    return {"address": {}}
+
+
+def fill_anything() -> dict[str, Any]:
+    return {}
+
+
+class TestAWithheldPath:
+    """A dotted name is a field inside a parameter, held to the rules a top-level name meets."""
+
+    @pytest.mark.parametrize(
+        "path", ["address.secret", "address.geo.secret", "lines.secret", "address.tier"]
+    )
+    def test_a_field_a_call_can_do_without_may_be_withheld(self, check: Check, path: str) -> None:
+        check(writing(*NESTING), withholding(path))
+
+    def test_so_may_a_field_inside_a_many_spec_s_rows(self, check: Check) -> None:
+        check(rows_of(), withholding("rows.secret", "rows.geo.secret"))
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "address.nope",
+            "nope.secret",
+            "address.geo.nope",
+            "address.secret.deeper",
+            "lines.0.secret",
+            "tags.secret",
+            "extra.secret",
+            "address.",
+            ".secret",
+            "address..secret",
+        ],
+    )
+    def test_a_path_that_names_nothing_is_refused(self, check: Check, path: str) -> None:
+        message = refusal(check, writing(*NESTING), withholding(path))
+        only(message, UNDECLARED)
+        assert f"names {path}, which" in message
+
+    def test_a_bound_name_is_top_level_even_where_the_path_exists(self, check: Check) -> None:
+        both = ServerArguments(values={"address.secret": "s"}, withheld=frozenset({"lines.secret"}))
+        message = refusal(check, writing(*NESTING), both)
+        only(message, UNDECLARED)
+        assert "names address.secret, which" in message
+
+    @pytest.mark.parametrize(
+        "server",
+        [
+            ServerArguments(values={"address": {}}, withheld=frozenset({"address.secret"})),
+            withholding("address", "address.secret"),
+            withholding("address.geo", "address.geo.secret"),
+        ],
+    )
+    def test_a_path_under_a_name_already_taken_is_refused(
+        self, check: Check, server: ServerArguments
+    ) -> None:
+        message = refusal(check, writing(*NESTING), server)
+        assert COVERED in message
+        assert ".secret" in message
+
+    def test_a_name_that_only_starts_like_another_is_not_under_it(self, check: Check) -> None:
+        spec = writing(*NESTING, Parameter("add", "string"))
+        check(spec, withholding("add", "address.secret"))
+
+    def test_a_path_into_a_read_a_registered_seed_occupies_is_refused(self, check: Check) -> None:
+        reads = Parameters.of(Parameter("tenant", "object", fields=Parameters.of(SECRET)))
+        message = refusal(
+            check, scoped(reads), withholding("tenant.secret"), pool_seeds=TENANT_SEEDS
+        )
+        only(message, SEED)
+        assert "tenant.secret" in message
+        assert CALL_SEEDS_NOTE not in message
+
+    def test_so_is_one_into_a_reflected_read_a_seed_fills(self, check: Check) -> None:
+        reads = Parameters.of(
+            Parameter("tenant", "object", fields=Parameters.of(SECRET), reflected=True)
+        )
+        message = refusal(
+            check, scoped(reads), withholding("tenant.secret"), pool_seeds=TENANT_SEEDS
+        )
+        assert "fills on every call" in message
+        assert CALL_SEEDS_NOTE not in message
+
+    def test_a_path_into_a_field_a_provider_fills_is_refused(self, check: Check) -> None:
+        spec = writing(*NESTING, input_data=fill_address)
+        only(refusal(check, spec, withholding("address.secret")), PROVIDER)
+        check(spec, withholding("lines.secret"))
+
+    @pytest.mark.parametrize("provider", [fill_secret, may_fill_secret])
+    def test_a_row_field_a_provider_fills_or_may_fill_is_refused(
+        self, check: Check, provider: Any
+    ) -> None:
+        message = refusal(check, rows_of(input_data=provider), withholding("rows.secret"))
+        only(message, PROVIDER)
+        assert "rows.secret" in message
+
+    def test_so_is_a_path_inside_a_row_field_a_provider_fills(self, check: Check) -> None:
+        message = refusal(check, rows_of(input_data=fill_geo), withholding("rows.geo.secret"))
+        only(message, PROVIDER)
+        assert "rows.geo.secret" in message
+
+    def test_a_provider_s_key_reaches_a_row_s_own_fields_alone(self, check: Check) -> None:
+        # ``secret`` inside ``geo``, and inside another parameter's rows, are other fields.
+        check(rows_of(input_data=fill_secret), withholding("rows.geo.secret"))
+        check(writing(*NESTING, input_data=fill_secret), withholding("lines.secret"))
+        reads = Parameters.of(Parameter("lines", "array", items=FIELDS))
+        check(rows_of(input_data=fill_secret, reads=reads), withholding("lines.secret"))
+
+    @pytest.mark.parametrize("path", ["address.code", "lines.code"])
+    def test_a_required_field_with_no_default_cannot_be_withheld(
+        self, check: Check, path: str
+    ) -> None:
+        message = refusal(check, writing(*NESTING), withholding(path))
+        only(message, UNFILLABLE)
+        assert f"withholds {path}, which" in message
+
+    def test_nor_can_one_in_a_row_unless_a_provider_may_fill_it(self, check: Check) -> None:
+        only(refusal(check, rows_of(), withholding("rows.code")), UNFILLABLE)
+        check(rows_of(input_data=fill_anything), withholding("rows.code"))
+
+    def test_a_provider_that_may_fill_the_parent_does_not_supply_the_field(
+        self, check: Check
+    ) -> None:
+        # The caller may still send the parent, and every call that did would be refused.
+        spec = writing(*NESTING, input_data=fill_anything)
+        only(refusal(check, spec, withholding("address.code")), UNFILLABLE)
+        reads = Parameters.of(Parameter("lines", "array", items=FIELDS))
+        many = rows_of(input_data=fill_anything, reads=reads)
+        only(refusal(check, many, withholding("lines.code")), UNFILLABLE)
+
+    def test_a_partial_spec_demands_no_nested_field(self, check: Check) -> None:
+        check(writing(*NESTING, partial=True), withholding("address.code", "lines.code"))
+        check(rows_of(partial=True), withholding("rows.code"))
+
+    def test_a_field_declared_only_to_a_call_is_undeclared(self, check: Check) -> None:
+        spec = ServiceSpec(
+            service=service, permissions=OPEN, validator=DeclaredToACall(NESTING[0]), atomic=False
+        )
+        only(refusal(check, spec, withholding("address.secret")), UNDECLARED)
+
+    @pytest.mark.parametrize(
+        ("parameter", "path"),
+        [
+            (Parameter("a", "object", fields=FIELDS, choices=[{}, {"secret": "s"}]), "a.secret"),
+            (Parameter("a", "array", items=FIELDS, choices=[{"secret": "s"}]), "a.secret"),
+            (
+                Parameter("a", "object", fields=FIELDS, choices=[{"geo": {"secret": "s"}}]),
+                "a.geo.secret",
+            ),
+            (
+                Parameter(
+                    "a",
+                    "object",
+                    fields=Parameters.of(
+                        Parameter(
+                            "geo",
+                            "object",
+                            fields=Parameters.of(SECRET),
+                            choices=[{"secret": "s"}],
+                        )
+                    ),
+                ),
+                "a.geo.secret",
+            ),
+        ],
+    )
+    def test_a_field_a_choice_around_it_holds_cannot_be_withheld(
+        self, check: Check, parameter: Parameter, path: str
+    ) -> None:
+        message = refusal(check, writing(parameter), withholding(path))
+        only(message, IN_A_CHOICE)
+        assert f"withholds {path}, which" in message
+
+    def test_a_field_no_choice_around_it_holds_may_be(self, check: Check) -> None:
+        choices = [{"tier": "gold"}, {"geo": {}}]
+        spec = writing(Parameter("a", "object", fields=FIELDS, choices=choices))
+        check(spec, withholding("a.secret", "a.geo.secret"))
+
+    def test_a_top_level_name_that_holds_a_dot_is_that_name(self, check: Check) -> None:
+        check(writing(Parameter("a.b", "string")), ServerArguments(values={"a.b": "x"}))
+        only(
+            refusal(check, writing(Parameter("a.b", "string", required=True)), withholding("a.b")),
+            UNFILLABLE,
+        )
