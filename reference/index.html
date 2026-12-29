@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -15134,7 +15134,15 @@ exactly what dispatch refuses the caller for leaving out
   (test_a_validator_field_named_for_a_registered_seed_is_offered); and
   the <code>names()</code> of the transport's <code>server_arguments</code>, bound and
   withheld alike
-  (test_bound_and_withheld_server_arguments_are_not_offered). This does
+  (test_bound_and_withheld_server_arguments_are_not_offered), a withheld
+  path at the level it names, in an object, a list's elements or a
+  <code>many</code> spec's rows
+  (test_a_withheld_path_is_not_offered_at_its_own_level_alone,
+  test_a_withheld_path_reaches_a_many_spec_s_rows_and_not_a_read_of_the_name).
+  A <code>default</code> around it that holds the field is left out too
+  (test_a_default_holding_a_withheld_field_is_not_stated), and so is
+  each of its <code>examples</code> that does
+  (test_an_example_holding_a_withheld_field_is_not_stated). This does
   not check that binding: <code>check_server_arguments</code> does, once, when the
   transport is built. A <code>many</code> spec's list is the one name
   <code>server_owned_keys</code> lists that is not withheld: a provider annotated
@@ -15165,9 +15173,10 @@ test_beside_an_untyped_input_data_a_row_requires_nothing). The two levels
 stay apart. A row's relaxing never reaches the top, where the list and
 the reads stay as dispatch demands them
 (test_a_row_s_relaxing_stays_out_of_the_top_level). Nor does the top's
-withheld set reach a row: <code>check_server_arguments</code> refuses binding a
-row field, a registered seed's name leaves a row field of that name the
-caller's, and <code>kwargs</code> is merged into the service's pool, never a row
+withheld set reach a row, but for a path that names a field there:
+<code>check_server_arguments</code> refuses binding a row field, a registered
+seed's name leaves a row field of that name the caller's, and <code>kwargs</code>
+is merged into the service's pool, never a row
 (test_a_read_bound_by_the_server_leaves_a_row_field_of_its_name_offered,
 test_a_registered_seed_leaves_a_row_field_of_its_name_offered,
 test_an_untyped_kwargs_leaves_every_row_as_declared). Dispatch agrees row
@@ -19766,6 +19775,12 @@ fails at startup rather than on the first call that reaches it. Pure and
 synchronous, and it runs no query. The checks run in this order, and the
 first that finds anything raises, naming the spec's kind and callable and
 every name it found, in order:</p>
+<p>A withheld name may be a dotted path to a field inside a parameter, and
+each rule reads it by the parameter it is inside, or by the field, as its
+entry says. These checks read a top-level parameter whose own name holds a
+dot as that parameter, never a path; <code>apply_server_arguments</code> and
+<code>spec_caller_input_schema</code> take a field its name would be the path of too
+(test_a_declared_name_that_holds_a_dot_takes_the_nested_field_too).</p>
 <ol>
 <li><strong>A name that is no top-level parameter of the spec</strong>, read as
    django-spec-html's
@@ -19773,9 +19788,15 @@ every name it found, in order:</p>
    reads a route's kwargs: <code>spec.parameters().names()</code>. So a field
    inside a <code>many</code> spec's rows cannot be bound; a read beside the list
    can. Held by test_every_undeclared_name_is_refused_in_order and
-   test_a_field_inside_a_many_row_is_not_a_top_level_parameter.</li>
+   test_a_field_inside_a_many_row_is_not_a_top_level_parameter. <strong>A
+   withheld path</strong> is refused where any of its names stops resolving, one
+   through a parameter that declares no fields included
+   (test_a_path_that_names_nothing_is_refused), and a bound one always
+   (test_a_bound_name_is_top_level_even_where_the_path_exists).</li>
 <li><strong>A name both bound and withheld</strong>, which asks for a value and for
-   none. Held by test_a_name_both_bound_and_withheld_is_refused.</li>
+   none. Held by test_a_name_both_bound_and_withheld_is_refused. Then <strong>a
+   path under another name of the binding</strong>, which already takes it
+   (test_a_path_under_a_name_already_taken_is_refused).</li>
 <li>
 <p><strong>A name a registered seed occupies</strong>, as dispatch reads one. Only a
    registered seed can reach here, since <code>parameters()</code> refuses the
@@ -19792,6 +19813,9 @@ every name it found, in order:</p>
      binding or a withholding would do nothing. Held by
      test_binding_or_withholding_it_is_refused_as_doing_nothing.</li>
 </ol>
+<p>A path is refused as the read it is inside would be
+   (test_a_path_into_a_read_a_registered_seed_occupies_is_refused,
+   test_so_is_one_into_a_reflected_read_a_seed_fills).</p>
 <p>A top-level Validator field named like a registered seed is not
    refused: it is the caller's argument, so a bound value reaches the
    Validator and <code>data</code> while the seed keeps the service's parameter of
@@ -19818,6 +19842,10 @@ every name it found, in order:</p>
    parameter the caller's, so a bound value reaches it as a caller's
    would, and withholding it meets rule 5
    (test_binding_a_namesake_is_accepted_and_withholding_it_meets_rule_5).
+   A path is refused for the parameter it is inside
+   (test_a_path_into_a_field_a_provider_fills_is_refused) and, on a
+   <code>many</code> spec, for the row field <code>input_data</code> fills or may fill
+   (test_a_row_field_a_provider_fills_or_may_fill_is_refused).
 5. <strong>A withheld name no call could then do without.</strong> Withheld, the
    parameter is absent, so it is refused if the shape check demands it -
    required and declaring no default, read as dispatch relaxes a
@@ -19840,7 +19868,18 @@ every name it found, in order:</p>
    and withholding it is refused
    (test_check_server_arguments_refuses_withholding_a_read_a_provider_requires).
    A typed provider's keys, filled or declinable, were refused by rule 4.
-6. <strong>A bound value its parameter refuses</strong>, checked as the shape check
+   <strong>A path is the shape check's alone</strong>, demanded where its field is
+   required and declares no default, however optional the parameter around
+   it: a caller sending that parameter would be refused every time
+   (test_a_required_field_with_no_default_cannot_be_withheld,
+   test_a_provider_that_may_fill_the_parent_does_not_supply_the_field).
+   A row field an untyped <code>input_data</code> may fill is not demanded
+   (test_nor_can_one_in_a_row_unless_a_provider_may_fill_it).
+6. <strong>A path to a field a choice of a parameter around it holds</strong>: the
+   schema would still offer the field in that choice, and the value left
+   once it is dropped is not the choice the caller sent
+   (test_a_field_a_choice_around_it_holds_cannot_be_withheld).
+7. <strong>A bound value its parameter refuses</strong>, checked as the shape check
    checks it, so a server value in its Python form - a <code>uuid.UUID</code>, a
    <code>date</code>, a <code>Decimal</code> - for a parameter that takes the wire's string
    fails here rather than on every call. Held by
@@ -19904,7 +19943,7 @@ handed that call's dict, checks the value against what the call declares.</p>
     <div class="doc doc-contents first">
 
         <p><code>arguments</code> as dispatch should receive them under <code>server</code>: a new dict, the input
-untouched.</p>
+untouched at every level.</p>
 <p>For a transport to call on every call, before
 <a class="autorefs autorefs-internal" title="dispatch" href="#django_service_specs.dispatch.dispatch.dispatch"><code>dispatch</code></a> or
 <a class="autorefs autorefs-internal" title="adispatch
@@ -19922,7 +19961,13 @@ transport path that does not call it is unbound.</p>
    before anything reads it. A value the caller sends for a name it was
    never offered - <code>"null"</code> for an integer it could not see - therefore
    never reaches the shape check and cannot refuse the call. Held by
-   test_a_malformed_value_for_a_withheld_name_never_reaches_the_shape_check.</li>
+   test_a_malformed_value_for_a_withheld_name_never_reaches_the_shape_check.
+   A withheld path drops the field it names, in every element of a list
+   it crosses, whatever the spec declares
+   (test_the_nested_value_never_reaches_the_service,
+   test_it_holds_for_a_field_declared_only_to_a_call); a value of
+   another shape goes on as sent, for the shape check to refuse
+   (test_a_value_the_path_does_not_fit_goes_on_as_sent).</li>
 <li><strong>The bound values are laid over what is left</strong>, so a bound name
    holds the server's value whatever the caller sent, and a withheld one
    is absent. Held by test_a_bound_value_outranks_the_caller_s, which
@@ -30422,7 +30467,17 @@ provider - sees one value, the server's.</p>
   replaces a declared default.</li>
 <li><code>withheld</code> names are neither offered nor taken: the caller's value is
   dropped and nothing takes its place, so the parameter is absent and the
-  callable's own default answers, as for any argument nobody sent.</li>
+  callable's own default answers, as for any argument nobody sent. A
+  dotted name is a path to a field inside a parameter: <code>address.secret</code>
+  in an object, <code>lines.secret</code> in every element of a list or every row
+  of a <code>many</code> spec, with no marker for the list. A path names one field;
+  the same field at another depth is another path, and paths end where the
+  declaration stops describing fields: a Validator that takes values
+  deeper than it describes, as <code>PydanticValidator</code> does for a model that
+  contains itself, still takes the field there unless the parameter the
+  description ends at is withheld too
+  (test_a_path_ends_where_the_declaration_stops_describing_fields).
+  <code>values</code> takes none.</li>
 </ul>
 <p>It is a value and does nothing on its own. A transport calls
 <a class="autorefs autorefs-internal" title="check_server_arguments" href="#django_service_specs.dispatch.check_server_arguments.check_server_arguments"><code>check_server_arguments</code></a>
@@ -30481,7 +30536,11 @@ of characters rather than one name.</p>
 
         <p>Every name the binding takes from the caller: the bound and the withheld together.</p>
 <p>What a transport subtracts from the <code>properties</code> and the <code>required</code>
-of the input schema it advertises, so the caller is offered none of them.</p>
+of the input schema it advertises, so the caller is offered none of them.
+A withheld path is here as written: it takes nothing from the top
+level, and says that the binding is not empty.
+<a class="autorefs autorefs-internal" title="spec_caller_input_schema" href="#django_service_specs.schema.spec_caller_input_schema.spec_caller_input_schema"><code>spec_caller_input_schema</code></a>
+takes the field out at its own level.</p>
 
 
     </div>
@@ -32410,10 +32469,10 @@ any callable whose <code>__call__</code> is a coroutine function.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate", "content.action.edit", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
